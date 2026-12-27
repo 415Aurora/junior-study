@@ -4,6 +4,20 @@ const Study = (() => {
   const goals = [5, 10, 15, 20];
   const causes = ['概念混淆', '知识遗漏', '审题疏忽', '读图困难', '表达不全'];
   const intervals = [1, 3, 7];
+  const sessionTypes = {
+    daily: '今日练习',
+    random: '随机练习',
+    lesson: '随堂练习',
+    apply: '变式练习',
+    chapter: '整章练习',
+    mix: '自选练习',
+    weak: '重点巩固',
+    topic: '考点练习',
+    review: '订正与回访',
+    transfer: '换题巩固',
+    retry: '本组重练',
+  };
+  const keepSessions = 12;
   const count = (n) => (Number.isSafeInteger(n) && n >= 0 && n < 1e9 ? n : 0);
   const string = (s, n) => (typeof s === 'string' ? s.slice(0, n) : '');
   const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -93,7 +107,117 @@ const Study = (() => {
       const former = pool.filter((q) => !q.extra);
       const legacy = former.length === list.length && list.every((id) => !byQuestion.get(id).extra);
       if ((!legacy && length !== list.length) || list.some((id) => !eligible.has(id))) return null;
-      return { id: p.id, ids: list, index: p.index, score: count(p.score) };
+      const summary = { id: p.id, ids: list, index: p.index, score: count(p.score) };
+      const answered = new Set(list.slice(0, p.index));
+      if (Array.isArray(p.missed))
+        summary.missed = ids(p.missed, answered).slice(0, p.index - summary.score);
+      if (Array.isArray(p.unsure))
+        summary.unsure = ids(p.unsure, answered)
+          .filter((id) => !summary.missed?.includes(id))
+          .slice(0, summary.score);
+      return summary;
+    }
+    function sessionOf(raw) {
+      if (
+        !obj(raw) ||
+        typeof raw.type !== 'string' ||
+        !Object.hasOwn(sessionTypes, raw.type) ||
+        !validDay(raw.day) ||
+        !Number.isSafeInteger(raw.stamp) ||
+        raw.stamp < 1 ||
+        raw.stamp >= 1e14 ||
+        !Array.isArray(raw.ids) ||
+        raw.ids.length > questions.length
+      )
+        return null;
+      const list = ids(raw.ids, byQuestion);
+      if (
+        !list.length ||
+        list.length !== raw.ids.length ||
+        count(raw.score) !== raw.score ||
+        raw.score > list.length
+      )
+        return null;
+      const allowed = new Set(list);
+      const missed = ids(raw.missed, allowed).slice(0, list.length - raw.score);
+      const unsure = ids(raw.unsure, allowed)
+        .filter((id) => !missed.includes(id))
+        .slice(0, raw.score);
+      return {
+        stamp: raw.stamp,
+        day: raw.day,
+        type: raw.type,
+        score: raw.score,
+        ids: list,
+        missed,
+        unsure,
+      };
+    }
+    function finish(state, game, today = day(), stamp = Date.now()) {
+      const prefix = game.id.split('~')[0];
+      const type = byLesson.has(game.id)
+        ? 'lesson'
+        : /^ch\d+$/.test(game.id)
+          ? 'chapter'
+          : Object.hasOwn(sessionTypes, prefix)
+            ? prefix
+            : 'review';
+      const record = sessionOf({
+        stamp,
+        day: today,
+        type,
+        score: game.score,
+        ids: game.items.map((q) => q.id),
+        missed: game.missed,
+        unsure: game.unsure,
+      });
+      if (record) {
+        state.sessions = [record, ...state.sessions.filter((r) => r.stamp !== stamp)].slice(
+          0,
+          keepSessions,
+        );
+      }
+      return record;
+    }
+    function sessionTopics(record) {
+      const byTarget = new Map();
+      if (!record) return [];
+      for (const id of [...record.missed, ...record.unsure]) {
+        const q = byQuestion.get(id);
+        if (!q) continue;
+        const target = q.topic?.id || q.l.id;
+        if (!byTarget.has(target))
+          byTarget.set(target, { id: target, p: q.topic, l: q.l, missed: [], unsure: [] });
+        byTarget.get(target)[record.missed.includes(id) ? 'missed' : 'unsure'].push(q);
+      }
+      return [...byTarget.values()];
+    }
+    function transfer(state, record, today = day()) {
+      const excluded = new Set(record?.ids);
+      const choices = [];
+      for (const g of sessionTopics(record)) {
+        const kinds = new Set([...g.missed, ...g.unsure].map((q) => q.kind));
+        const candidates = questions.filter(
+          (q) => (q.topic?.id || q.l.id) === g.id && !excluded.has(q.id),
+        );
+        const rank = (q) => [
+          state.log[q.id]?.last === today ? 1 : 0,
+          state.attempts[q.id] ? 1 : 0,
+          kinds.has(q.kind) ? 1 : 0,
+          state.attempts[q.id] || 0,
+          rotate(q.id, today),
+        ];
+        const sorted = candidates
+          .map((q) => ({ q, rank: rank(q) }))
+          .sort((a, b) => {
+            for (let i = 0; i < a.rank.length; i++)
+              if (a.rank[i] !== b.rank[i]) return a.rank[i] - b.rank[i];
+            return 0;
+          });
+        if (sorted.length) choices.push(sorted[0].q);
+        if (choices.length === 5) break;
+      }
+      return choices;
     }
     function restore(raw) {
       const data = obj(raw) ? raw : {};
@@ -107,6 +231,9 @@ const Study = (() => {
         view: data.view === 'list' ? 'list' : 'grid',
         attempts: {},
         pending: pendingOf(data.pending),
+        sessions: Array.isArray(data.sessions)
+          ? data.sessions.slice(0, keepSessions).map(sessionOf).filter(Boolean)
+          : [],
         goal: goals.includes(data.goal) ? data.goal : 10,
         scope: ranges.has(data.scope) ? data.scope : 'auto',
         log: {},
@@ -261,12 +388,14 @@ const Study = (() => {
       const focus = focusLesson(state),
         active = new Set([focus.id, ...state.done]);
       const weakIds = new Set(weak(state, today).map((g) => g.id));
+      const hard = new Set(Object.keys(state.recall).filter((id) => state.recall[id].grade !== 'good'));
       const ranked = [];
       for (const q of questions) {
         const r = state.log[q.id];
         const open = state.errors.includes(q.id);
         const due = r?.due && r.due <= today;
-        const related = weakIds.has(q.topic?.id || q.l.id);
+        const fromCard = hard.has(q.topic?.id);
+        const related = fromCard || weakIds.has(q.topic?.id || q.l.id);
         if (
           state.scope === 'auto'
             ? !(active.has(q.l.id) || open || due || related)
@@ -292,7 +421,9 @@ const Study = (() => {
           : due
             ? '到期回访'
             : related
-              ? '关联考点'
+              ? fromCard
+                ? '背卡巩固'
+                : '关联考点'
               : !attempts
                 ? '新题'
                 : '温故';
@@ -394,6 +525,9 @@ const Study = (() => {
         .map(({ p, reason }) => ({ ...p, reason }));
     }
     return {
+      finish,
+      sessionTopics,
+      transfer,
       rateCard,
       cardFlags,
       cardQueue,
@@ -412,7 +546,7 @@ const Study = (() => {
       matches,
     };
   }
-  return { create, day, week, offset, goals, causes, intervals };
+  return { create, day, week, offset, goals, causes, intervals, sessionTypes, keepSessions };
 })();
 if (typeof module !== 'undefined') module.exports = Study;
 else window.Study = Study;

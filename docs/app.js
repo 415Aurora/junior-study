@@ -376,6 +376,20 @@
       title = '今日练习';
       back = href();
       pool = model.daily(state);
+    } else if (id?.startsWith('transfer~') || id?.startsWith('retry~')) {
+      guided = true;
+      back = href('report');
+      const [mode, stamp] = id.split('~');
+      const session = state.sessions.find((r) => String(r.stamp) === stamp);
+      if (session) {
+        title = study.sessionTypes[mode];
+        pool =
+          mode === 'retry'
+            ? session.missed
+                .filter((id) => state.errors.includes(id))
+                .map((id) => model.byQuestion.get(id))
+            : model.transfer(state, session);
+      }
     } else if (id === 'weak' || id?.startsWith('topic~')) {
       guided = true;
       back = href('report');
@@ -458,6 +472,8 @@
       items: selected.map((q) => ({ ...practice.prepare(q, shuffle), order: [] })),
       index: pending?.index || 0,
       score: pending?.score || 0,
+      missed: pending?.missed?.slice() || [],
+      unsure: pending?.unsure?.slice() || [],
     };
     renderQuiz();
   }
@@ -469,13 +485,25 @@
     if (!q) {
       const wrong = total - score,
         next = lesson && lessons[lessons.indexOf(lesson) + 1];
+      const review = !!(game.record?.missed.length || game.record?.unsure.length);
+      const day = state.days[study.day()] || {};
+      const progress = `今天已答 ${day.answers || 0} 题${day.answers >= state.goal ? '，已达到目标。' : `，距目标还差 ${state.goal - (day.answers || 0)} 题。`}`;
+      const feedback = wrong
+        ? `${wrong} 道错题已收进错题本。`
+        : game.unsure.length
+          ? `已安排 ${game.unsure.length} 道题明天回访。`
+          : '';
       main.innerHTML = `<div class="quiz-wrap"><section class="panel result">
         <div class="score">${score} <small>/ ${total}</small></div>
         <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
-        <p>${wrong ? `${wrong} 道错题已收进错题本，看看解析再试一次吧。` : '这组知识点掌握得很好。'}</p>
-        <div class="actions">${wrong ? `<a class="btn primary" href="${href('mistakes')}">去错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
-        ${!game.guided ? '<button class="btn secondary" data-act="again">再练一组</button>' : `<a class="btn secondary" href="${href('report')}">学习报告</a>`}</div>
-        <a class="link" href="${lesson ? back : href()}">${lesson ? '返回本节' : '回到首页'}</a>
+        <p>${feedback}${progress}</p>
+        ${review ? ui.recap(game.record, true) : ''}
+        <div class="actions">
+          ${review ? `<a class="link" href="${href('mistakes')}">错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
+          ${!review && !game.guided ? '<button class="btn secondary" data-act="again">再练一组</button>' : ''}
+          <a class="link" href="${href('report')}">学习报告</a>
+          <a class="link" href="${lesson ? back : href()}">${lesson ? '返回本节' : '回到首页'}</a>
+        </div>
       </section></div>`;
       return;
     }
@@ -535,12 +563,21 @@
           : values.join(q.kind === 'order' ? ' → ' : '、');
     model.record(state, q, q.good, previous);
     if (q.good) game.score++;
+    else game.missed.push(q.id);
     const end = game.index === game.items.length - 1;
+    if (end) game.record = model.finish(state, game);
     if (game.lesson && end && !completed(game.lesson)) state.done.push(game.lesson.id);
     if (!game.guided) {
       state.pending = end
         ? null
-        : { id: game.id, ids: game.items.map((x) => x.id), index: game.index + 1, score: game.score };
+        : {
+            id: game.id,
+            ids: game.items.map((x) => x.id),
+            index: game.index + 1,
+            score: game.score,
+            missed: game.missed.slice(),
+            unsure: game.unsure.slice(),
+          };
     }
     save();
     renderHeader();
@@ -716,6 +753,9 @@
         break;
       case 'mark':
         model.mark(state, id);
+        if (!game.unsure.includes(id)) game.unsure.push(id);
+        if (game.record) game.record.unsure = game.unsure.slice();
+        else if (!game.guided && state.pending) state.pending.unsure = game.unsure.slice();
         save();
         btn.closest('.quiz-followup').outerHTML = ui.feedback(game.items[game.index]);
         showToast('已加入明天的回访');

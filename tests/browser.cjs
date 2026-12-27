@@ -359,6 +359,48 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     console.log(
       'Recall, 180 prompts, keyboard, notes, favorite, self-rating, mistaken cards and same-day repetition OK',
     );
+    const round = await p.evaluate(async () => {
+      await go('quiz/mix~scope~single~5');
+      reply(false);
+      reply(true);
+      reply(true);
+      await go('practice');
+      await go('quiz/resume');
+      reply(false);
+      reply(true, false);
+      get('[data-act=mark]').click();
+      get('#advance').click();
+      return JSON.parse(localStorage.getItem(k)).sessions[0];
+    });
+    assert.equal(round.score, 3);
+    assert.equal(round.missed.length, 2);
+    assert.equal(round.unsure.length, 1);
+    assert.ok(await p.locator('.result .recap-point').count());
+    assert.equal(await p.evaluate(() => document.body.scrollWidth > innerWidth), false);
+    if (process.env.QINGYA_SCREENSHOTS) await p.screenshot({ path: 'tmp/recap.png', fullPage: true });
+    await p.click('.result a[href*="transfer~"]');
+    await p.waitForSelector('.quiz');
+    const different = await p.evaluate(() => {
+      const ids = [];
+      while (get('.quiz')) ids.push(reply(true));
+      return ids;
+    });
+    assert.ok(different.length >= 1 && different.every((id) => !round.ids.includes(id)));
+    await p.evaluate(() => go('report'));
+    await p.reload();
+    await install();
+    await p.click('.session-row:nth-of-type(2) summary');
+    assert.equal(await p.locator('.session-row[open] .recap-actions a[href*="retry~"]').count(), 1);
+    if (process.env.QINGYA_SCREENSHOTS) await p.screenshot({ path: 'tmp/progress.png', fullPage: true });
+    await p.click('.session-row[open] a[href*="retry~"]');
+    await p.waitForSelector('.quiz');
+    const retried = await p.evaluate(() => [reply(true), reply(true)]);
+    assert.deepEqual(retried, round.missed);
+    await p.evaluate(() => go('report'));
+    assert.equal(await p.locator('.session-row:nth-of-type(3) a[href*="retry~"]').count(), 0);
+    console.log(
+      'Round recap retains pre-resume mistakes and marks, offers different questions, and retires corrected retries',
+    );
     assert.deepEqual(errors, []);
     console.log('5 screen sizes + search on supplements OK, no browser errors');
   } finally {

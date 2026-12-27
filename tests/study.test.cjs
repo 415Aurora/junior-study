@@ -203,3 +203,58 @@ test('preserves full legacy lesson, chapter and type selections after extra exer
     assert.ok(items.length >= 3 && new Set(items.map((q) => q.kind)).size >= 2, p.id);
   }
 });
+
+test('a finished session identifies missed and uncertain topics, provides distinct practice, and limits history', () => {
+  const state = model.restore();
+  const src = model.questions.find((x) => x.id === 'scope-0');
+  const other = model.questions.find((x) => x.id === 'animal-cell-0');
+  const first = { id: 'daily', items: [src, other], score: 1, missed: [src.id], unsure: [other.id] };
+  const record = model.finish(state, first, d, 100);
+  assert.equal(record.type, 'daily');
+  assert.deepEqual(
+    model.sessionTopics(record).map((t) => t.id),
+    [src.topic.id, other.topic.id],
+  );
+  const items = model.transfer(state, record, d);
+  assert.equal(items.length, 2);
+  assert.ok(items.every((x) => !record.ids.includes(x.id)));
+  assert.deepEqual(
+    items.map((x) => x.topic.id),
+    [src.topic.id, other.topic.id],
+  );
+  assert.ok(items.every((x) => x.kind !== 'single'));
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(state))), state);
+  for (let n = 101; n < 122; n++) model.finish(state, first, d, n);
+  assert.equal(state.sessions.length, study.keepSessions);
+  assert.equal(state.sessions[0].stamp, 121);
+  const altered = model.restore({
+    ...state,
+    sessions: [
+      { ...record, type: '<b>test</b>' },
+      { ...record, ids: ['bad'] },
+      { ...record, stamp: '1' },
+      record,
+    ],
+  });
+  assert.deepEqual(altered.sessions, [record]);
+});
+test('reviewing difficult cards influences daily questions within the current preference', () => {
+  const state = model.restore();
+  const p = model.concepts.find((x) => x.l.id === 'taxonomy');
+  model.rateCard(state, p.id, 'again', d);
+  const first = model.daily(state, d)[0];
+  assert.equal(first.topic.id, p.id);
+  assert.equal(first.reason, '背卡巩固');
+  state.scope = 'scope';
+  assert.ok(model.daily(state, d).every((q) => q.l.id === 'scope'));
+});
+test('when every question for a topic was just attempted, transfer does not silently recycle one', () => {
+  const state = model.restore();
+  const items = model.questions.filter((x) => x.topic.id === 'scope-0');
+  const record = model.finish(
+    state,
+    { id: 'topic~scope-0', items, score: 0, missed: items.map((x) => x.id) },
+    d,
+  );
+  assert.deepEqual(model.transfer(state, record, d), []);
+});

@@ -774,3 +774,143 @@
 .study-form .backup-box {
   min-width: 0;
 }
+
+/* 每组练习后的复盘 */
+.result .actions {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+  gap: 16px 24px;
+}
+.result .actions .link {
+  font-size: 14px;
+}
+.recap-body {
+  text-align: left;
+  margin: 0 auto;
+  max-width: 560px;
+}
+.result .recap-body {
+  margin-top: 24px;
+}
+.recap-label,
+.recap-point,
+.recap-actions,
+.session-row > summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.recap-label {
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--forest);
+  padding-bottom: 8px;
+}
+.recap-label span,
+.recap-point small,
+.session-row small,
+.session-row time {
+  font-weight: 400;
+  font-size: 13px;
+  color: #607768;
+}
+.recap-point {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.recap-point > a:first-child {
+  margin-right: auto;
+  line-height: 1.6;
+}
+.recap-point > a:first-child:hover {
+  color: var(--green);
+}
+.recap-point .link {
+  font-size: 14px;
+  white-space: nowrap;
+  min-height: 35px;
+}
+.recap-point small,
+.session-row small {
+  display: block;
+  margin-top: 2px;
+}
+.recap-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 18px;
+  gap: 10px;
+}
+.recap-tip,
+.result .recap-tip {
+  margin: 10px 0 0;
+  text-align: center;
+  color: #607768;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.session-row {
+  border-top: 1px solid var(--line);
+}
+.session-row > summary {
+  padding: 16px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.session-row > summary:hover,
+.extra-points > summary:hover {
+  color: var(--green);
+}
+.session-row > summary b {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--forest);
+}
+.session-row > summary time {
+  min-width: 84px;
+}
+.session-row > summary svg,
+.extra-points > summary svg {
+  margin-left: 0;
+}
+.extra-points > summary {
+  text-align: center;
+  color: #336149;
+  font-size: 14px;
+  padding: 14px 0;
+}
+.session-row > .recap-body {
+  background: #f7fbf6;
+  max-width: none;
+  padding: 18px 22px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.session-row > .recap-body > p:first-child {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .recap-actions .btn {
+    width: 100%;
+  }
+  .recap-point {
+    gap: 12px;
+  }
+  .recap-point b {
+    font-size: 15px;
+  }
+  .session-row > summary {
+    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr auto 18px;
+  }
+  .session-row > summary time {
+    grid-column: 1/-1;
+  }
+  .session-row > .recap-body {
+    padding: 14px 10px;
+  }
+  .result .actions {
+    gap: 12px 18px;
+  }
+}

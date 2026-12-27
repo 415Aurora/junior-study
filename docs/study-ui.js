@@ -34,7 +34,9 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     const { cards } = activeDay();
     const cardCount = model.cardQueue(state).length;
     const dueCards = model.cardFlags(state).due.size;
-    const priority = tasks.filter((q) => ['错题订正', '到期回访', '关联考点'].includes(q.reason)).length;
+    const priority = tasks.filter((q) =>
+      ['错题订正', '到期回访', '关联考点', '背卡巩固'].includes(q.reason),
+    ).length;
     const { open, due, later } = model.reviews(state);
     let desc = priority
       ? `本组含 ${priority} 道错题或关联题`
@@ -206,6 +208,58 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
       ${ch.lessons.map((l) => `<a href="${href('lesson', l.id)}"><span>${l.name}${icon('right', 14)}</span>${metrics(pool.filter((q) => q.l === l))}</a>`).join('')}
       </details>`;
   }
+  function recap(record, fromResult = false) {
+    if (!record) return '';
+    const groups = model.sessionTopics(record);
+    const missed = record.ids.length - record.score;
+    const remaining = record.missed.filter((id) => state.errors.includes(id));
+    const alternatives = model.transfer(state, record);
+    const rows = groups.map(({ p, l, missed, unsure, id }) => {
+      const desc = [
+        missed.length ? missed.length + ' 题答错' : '',
+        unsure.length ? unsure.length + ' 题没把握' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return `<div class="recap-point">
+       <a href="${p ? pointURL(p) : href('lesson', l.id)}"><b>${p?.name || l.name}${icon('right', 15)}</b><small>${desc}</small></a>
+       ${p ? `<a class="link" href="${href('recall', 'one~' + id)}">背卡</a>` : ''}
+       <a class="link" href="${href('quiz', 'topic~' + id)}">练题</a>
+      </div>`;
+    });
+    const menu = `<div class="recap-actions">
+      ${alternatives.length ? `<a href="${href('quiz', 'transfer~' + record.stamp)}" class="btn ${fromResult ? 'primary' : 'tinted'}">${icon('shuffle', 17)}换题巩固 · ${alternatives.length} 题</a>` : ''}
+      ${remaining.length ? `<a href="${href('quiz', 'retry~' + record.stamp)}" class="btn secondary">订正本组 · ${remaining.length} 题</a>` : ''}</div>`;
+    const rest = missed - record.missed.length;
+    return `<div class="recap-body">
+      ${
+        groups.length
+          ? `<div class="recap-label">${fromResult ? '本组重点' : '当时需要巩固的考点'} <span>${groups.length} 个</span></div>
+      ${rows.slice(0, 4).join('')}${rows.length > 4 ? `<details class="extra-points"><summary>其余 ${rows.length - 4} 个考点 ${icon('down', 15)}</summary>${rows.slice(4).join('')}</details>` : ''}
+      ${menu}${alternatives.length ? '<p class="recap-tip">换题巩固会挑选同一考点下的其他题目。</p>' : ''}`
+          : !rest && !fromResult
+            ? '<p class="recap-tip">本组全部答对，没有标记需要回访的题。</p>'
+            : ''
+      }
+      ${rest ? `<p class="recap-tip">本组有 ${rest} 道错题来自升级前的进度，仅保留分数。</p>` : ''}
+      </div>`;
+  }
+  function recent() {
+    const { sessionTypes, keepSessions } = window.Study;
+    if (!state.sessions.length) return '';
+    const row = (record) => {
+      const first = byQuestion.get(record.ids[0]);
+      const same = record.ids.every((id) => byQuestion.get(id).l === first.l);
+      const title = sessionTypes[record.type];
+      return `<details class="session-row">
+        <summary><time datetime="${record.day}">${record.day === day() ? '今天' : shortDate(record.day)}</time><span>${title}${same ? `<small>${first.l.name}</small>` : ''}</span>
+          <b>${record.score} / ${record.ids.length}</b>${icon('down', 16)}</summary>${recap(record)}</details>`;
+    };
+    return `<section class="panel report-section session-log">
+      <div class="report-title"><h2>练习记录</h2><span>保留最近 ${keepSessions} 组</span></div>
+      ${state.sessions.slice(0, 3).map(row).join('')}
+      ${state.sessions.length > 3 ? `<details class="extra-points"><summary>查看更早的 ${state.sessions.length - 3} 组 ${icon('down', 15)}</summary>${state.sessions.slice(3).map(row).join('')}</details>` : ''}</section>`;
+  }
   function report() {
     const groups = model.weak(state);
     const sets = model.reviews(state);
@@ -254,6 +308,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
           .join('')}</div></section>`
           : ''
       }
+      ${recent()}
       <section class="panel report-section chapter-report">
         <div class="report-title"><h2>章节表现</h2><span>已练 ${Object.keys(state.attempts).length} / ${questions.length} 道</span></div>
         <div class="metric-head"><span>点击展开课节</span><span>已练题数</span><span>正确率</span></div>
@@ -265,6 +320,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
   }
   return {
     dailyPanel,
+    recap,
     planForm,
     noteForm,
     feedback,
