@@ -33,6 +33,11 @@ test('numeric answers respect field units, Chinese notation and dimension change
   assert.ok(grade('conservation-challenge-10', ['百分之五十', '60％', '十个百分点']));
   assert.ok(!grade('conservation-challenge-10', ['50%', '60%', '10%']));
   assert.ok(grade('microbes-challenge-13', ['1.5 μm', '0.02mm']));
+  assert.ok(grade('diversity-focus-3', ['0.27平方千米', '二年']));
+  assert.ok(grade('diversity-focus-3', ['270000 m²', '2']));
+  assert.ok(!grade('diversity-focus-3', ['27平方米', '2']));
+  assert.ok(grade('single-challenge-4', ['六只']));
+  assert.ok(!grade('single-challenge-4', ['六克']));
   assert.ok(grade('plant-cell-apply-14', ['八万微米', '两千倍']));
 });
 test('keep the two guidebooks separate from local study priorities in both notes and recall', () => {
@@ -64,8 +69,8 @@ test('keep the two guidebooks separate from local study priorities in both notes
 });
 test('guidebook drills respect the grade, subject area, type and selected size across a reload', () => {
   const pool = model.mixPool('all', 'all', 'freq');
-  assert.equal(pool.length, 262);
-  assert.equal(model.mixPool('all', 'all', 'mistake').length, 9);
+  assert.equal(pool.length, 357);
+  assert.equal(model.mixPool('all', 'all', 'mistake').length, 14);
   assert.equal(model.mixPool('conservation', 'all', 'freq').length, 0);
   assert.ok(model.mixPool('conservation', 'all', '3').length > 0);
   const graph = model.mixPool('ch0', 'graph', 'freq');
@@ -91,7 +96,7 @@ test('every quiz has an existing point in the same lesson', () => {
 test('keeps v1 attempts, stars, pending score and errors without manufacturing accuracy', () => {
   const pending = {
     id: 'scope',
-    ids: model.questions.filter((x) => x.l.id === 'scope' && !x.extra).map((x) => x.id),
+    ids: model.questions.filter((x) => x.l.id === 'scope' && x.bank === 'lesson').map((x) => x.id),
     index: 2,
     score: 1,
   };
@@ -255,25 +260,61 @@ test('new, missed, favorite and annotated cards can be trained separately withou
 
 test('preserves full legacy lesson, chapter and type selections after extra exercises are added', () => {
   const list = model.questions.filter((q) => q.l.id === 'scope');
+  const early = (q) => ['lesson', 'apply'].includes(q.bank);
+  const first = (q) => q.bank === 'lesson';
+  const beforeFocus = (q) => q.bank !== 'focus';
   for (const [id, pool] of [
-    ['scope', list.filter((q) => !q.extra)],
-    ['apply~scope', list.filter((q) => q.extra && !q.challenge)],
-    ['challenge~scope', list.filter((q) => q.challenge)],
-    ['ch0', model.questions.filter((q) => q.l.i === 0 && !q.challenge)],
-    ['mix~scope~all~all', list.filter((q) => !q.challenge)],
-    ['ch0', model.questions.filter((q) => q.l.i === 0 && !q.extra)],
-    ['mix~scope~all~all', list.filter((q) => !q.extra)],
-    ['mix~scope~fill~all', list.filter((q) => !q.extra && q.kind === 'fill')],
+    ['scope', list.filter(first)],
+    ['apply~scope', list.filter((q) => q.bank === 'apply')],
+    ['challenge~scope', list.filter((q) => q.bank === 'challenge')],
+    ['focus~scope', list.filter((q) => q.bank === 'focus')],
+    ['ch0', model.questions.filter((q) => q.l.i === 0 && early(q))],
+    ['mix~scope~all~all', list.filter(early)],
+    ['ch0', model.questions.filter((q) => q.l.i === 0 && first(q))],
+    ['mix~scope~all~all', list.filter(first)],
+    ['mix~scope~fill~all', list.filter((q) => first(q) && q.kind === 'fill')],
+    ['ch0', model.questions.filter((q) => q.l.i === 0 && beforeFocus(q))],
+    ['mix~scope~all~all', list.filter(beforeFocus)],
+    ['mix~all~all~all~mistake', model.mixPool('all', 'all', 'mistake').filter(beforeFocus)],
+    ['mix~all~all~all~freq', model.mixPool('all', 'all', 'freq').filter(beforeFocus)],
     ['mix~scope~fill~all', list.filter((q) => q.kind === 'fill')],
   ]) {
     const pending = { id, ids: pool.map((q) => q.id), index: 2, score: 1 };
     assert.deepEqual(model.restore({ pending }).pending, pending, id);
   }
-  assert.equal(list.length, 60);
+  assert.equal(list.length, 80);
+});
+
+test('priority and referenced topics receive multiple independent ways to practise', () => {
+  assert.equal(model.questions.length, 1100);
+  const focus = model.questions.filter((q) => q.bank === 'focus');
+  assert.equal(focus.length, 200);
+  assert.ok(focus.every((q) => q.topic.guide.level === 3 || q.topic.guide.refs.length > 0));
+  assert.equal(model.mixPool('all', 'all', '3').length, 500);
+  let priorityCount = 0;
   for (const p of model.concepts) {
     const items = model.questions.filter((q) => q.topic === p);
     assert.ok(items.length >= 4 && new Set(items.map((q) => q.kind)).size >= 3, p.id);
+    if (p.guide.level === 3 || p.guide.refs.length) {
+      priorityCount++;
+      assert.ok(items.length >= 6 && new Set(items.map((q) => q.kind)).size >= 4, p.id);
+    }
+    if (model.guideMatches(p, 'mistake')) assert.ok(items.length >= 7, p.id);
   }
+  assert.equal(priorityCount, 123);
+});
+test('an incomplete or mixed bank cannot masquerade as an old full selection', () => {
+  const ids = model
+    .mixPool('all', 'all', 'mistake')
+    .filter((q) => q.bank !== 'focus')
+    .map((q) => q.id);
+  assert.equal(ids.length, 9);
+  const pending = { id: 'mix~all~all~all~mistake', ids, index: 1, score: 1 };
+  assert.deepEqual(model.restore({ pending }).pending, pending);
+  ids.pop();
+  assert.equal(model.restore({ pending }).pending, null);
+  ids.push(model.mixPool('all', 'all', 'mistake').find((q) => q.bank === 'focus').id);
+  assert.equal(model.restore({ pending }).pending, null);
 });
 
 test('a finished session identifies missed and uncertain topics, provides distinct practice, and limits history', () => {

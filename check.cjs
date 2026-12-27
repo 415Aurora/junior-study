@@ -103,7 +103,12 @@ for (const c of window.courses) {
       }
       const ids = new Set();
       const coverage = l.points.map(() => []);
-      for (const [i, item] of [...l.quiz, ...(l.more || []), ...(l.challenge || [])].entries()) {
+      for (const [i, item] of [
+        ...l.quiz,
+        ...(l.more || []),
+        ...(l.challenge || []),
+        ...(l.focus || []),
+      ].entries()) {
         const q = practice.normalize(l, item, i);
         const { kind, text, why, id } = q;
         if (l.topicNumbers) {
@@ -196,12 +201,23 @@ for (const c of window.courses) {
             l.challenge.some((q) => q.kind === k),
             l.id + ' 未配置 ' + k,
           );
-        coverage.forEach((list, i) =>
-          assert.ok(
-            list.length >= 4 && new Set(list).size >= 3,
-            l.id + ' 第 ' + (i + 1) + ' 个考点习题不足',
-          ),
+        assert.ok(
+          l.focus?.length &&
+            l.focus.every((q) => {
+              const g = l.guide[q.topicNumber - 1];
+              return g && (g.level === 3 || g.refs.length);
+            }),
+          l.id + ' 加练题需对应优先考点或教辅主题',
         );
+        coverage.forEach((list, i) => {
+          const { level, refs } = l.guide[i];
+          const more = level === 3 || refs.length > 0;
+          const min = refs.some((r) => r.mark === '易错警示') ? 7 : more ? 6 : 4;
+          assert.ok(
+            list.length >= min && new Set(list).size >= (more ? 4 : 3),
+            l.id + ' 第 ' + (i + 1) + ' 个考点习题不足',
+          );
+        });
       }
     }
   }

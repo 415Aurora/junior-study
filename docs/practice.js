@@ -78,6 +78,9 @@
     ['length', 1e6, '毫米', 'mm'],
     ['length', 1e7, '厘米', 'cm'],
     ['length', 1e9, '米', 'm'],
+    ['area', 1, '平方米', 'm2', '平方公尺'],
+    ['area', 10000, '公顷', 'hm2', 'ha'],
+    ['area', 1e6, '平方千米', '平方公里', 'km2'],
     ['mass', 1, '毫克', 'mg'],
     ['mass', 1000, '克', 'g'],
     ['mass', 1e6, '千克', 'kg', '公斤'],
@@ -110,9 +113,12 @@
     '年',
     '块',
     '单位',
+    '对',
+    '粒',
   ].sort((a, b) => b.length - a.length);
   function printedUnit(q, i) {
     let part = q.text.split('□')[i + 1];
+    if (q.kind === 'revise') part = q.text.split('】')[1];
     if (q.kind === 'reading') {
       const prompt = q.questions[i];
       if (prompt.includes('百分之几')) return '%';

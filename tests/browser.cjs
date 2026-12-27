@@ -23,7 +23,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       p.evaluate(() => {
         const ls = window.courses[0].chapters.flatMap((c) => c.lessons);
         const all = ls.flatMap((l) =>
-          [...l.quiz, ...(l.more || []), ...(l.challenge || [])].map((x, i) =>
+          [...l.quiz, ...(l.more || []), ...(l.challenge || []), ...(l.focus || [])].map((x, i) =>
             window.Practice.normalize(l, x, i),
           ),
         );
@@ -146,6 +146,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
             ['', l.quiz],
             ['apply~', l.more],
             ['challenge~', l.challenge],
+            ['focus~', l.focus],
           ]) {
             if (!bank) continue;
             await go('quiz/' + mode + l.id);
@@ -170,7 +171,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         await go('practice');
         const links = qa('.guide-quick a').map((a) => a.hash.split('#/bio7a/')[1]);
         if (links.length !== 4) throw Error('missing workbook drills');
-        const sizes = { freq: 10, hard: 5, tips: 5, mistake: 9 };
+        const sizes = { freq: 10, hard: 5, tips: 5, mistake: 14 };
         for (const link of [...links, 'quiz/mix~all~reading~5']) {
           await go(link);
           const [, , kind, , filter] = link.split('~');
@@ -225,14 +226,15 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         if (qa('.mistake').length !== 1) throw Error('migration mistakes');
         await go('quiz/q-animal-cell-1');
         reply(true);
+        let reading;
         for (const type of Object.keys(Practice.kinds)) {
           await go('quiz/mix~scope~' + type + '~all');
+          if (type === 'reading') reading = current();
           reply(false);
         }
         await go('mistakes');
         if (qa('.mistake').length !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
         qa('.review summary').forEach((s) => s.click());
-        const reading = all.find((q) => q.kind === 'reading' && q.l.id === 'scope');
         const record = get('.mistake[data-question="' + reading.id + '"]');
         if (
           !record ||
@@ -256,7 +258,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     assert.equal(await p.locator('#begin').getAttribute('href'), null);
     await p.selectOption('#range', 'all');
     await p.selectOption('#quiz-guide', 'mistake');
-    assert.match(await p.locator('#pool-info').innerText(), /2 个考点，可练 9 题/);
+    assert.match(await p.locator('#pool-info').innerText(), /2 个考点，可练 14 题/);
     await p.selectOption('#quiz-guide', 'all');
     await p.selectOption('#range', 'ch0');
     await p.selectOption('#kind', 'fill');
@@ -279,6 +281,44 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     });
     assert.ok(await p.locator('.result').count());
     console.log('Builder, reload, resume and final result OK');
+    await p.evaluate(() => {
+      const old = Study.create(ls, Practice.normalize)
+        .mixPool('all', 'all', 'mistake')
+        .filter((q) => q.bank !== 'focus');
+      if (old.length !== 9) throw Error('unexpected old workbook size');
+      localStorage.setItem(
+        k,
+        JSON.stringify({
+          pending: { id: 'mix~all~all~all~mistake', ids: old.map((q) => q.id), index: 5, score: 4 },
+        }),
+      );
+    });
+    await p.reload();
+    await install();
+    await p.evaluate(() => go('quiz/resume'));
+    assert.match(await p.locator('.quiz-head').innerText(), /6 \/ 9/);
+    await p.evaluate(async () => {
+      for (let i = 0; i < 4; i++) reply(true);
+      if (!get('.result') || !get('.score').innerText.includes('8')) throw Error('legacy result');
+      await go('lesson/scope');
+    });
+    await p.click('.lesson-tools a[href$="focus~scope"]');
+    await p.waitForSelector('.quiz');
+    const nextId = await p.evaluate(() => {
+      reply(true);
+      return current().id;
+    });
+    await p.reload();
+    await install();
+    await p.evaluate(() => go('quiz/resume'));
+    assert.equal(await p.evaluate(() => current().id), nextId);
+    await p.evaluate(() => {
+      for (let i = 1; i < 20; i++) reply(true);
+      const st = JSON.parse(localStorage.getItem(k));
+      if (!get('.result') || st.done.includes('scope') || st.sessions[0].type !== 'focus')
+        throw Error('focus marked entire lesson');
+    });
+    console.log('Old nine-question workbook session and new focus sets resume safely');
     for (const width of [320, 390, 768, 1024, 1440]) {
       await p.setViewportSize({ width, height: 800 });
       await p.evaluate(async () => {

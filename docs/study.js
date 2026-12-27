@@ -4,12 +4,21 @@ const Study = (() => {
   const goals = [5, 10, 15, 20];
   const causes = ['概念混淆', '知识遗漏', '审题疏忽', '读图困难', '表达不全'];
   const intervals = [1, 3, 7];
+  // Published banks are appended in release order so pending quizzes from
+  // earlier editions can still be checked against their original question set.
+  const banks = [
+    { id: 'lesson', field: 'quiz', title: '随堂', icon: 'pen' },
+    { id: 'apply', field: 'more', title: '变式', icon: 'layers' },
+    { id: 'challenge', field: 'challenge', title: '综合', icon: 'bulb' },
+    { id: 'focus', field: 'focus', title: '加练', icon: 'bolt' },
+  ];
   const sessionTypes = {
     daily: '今日练习',
     random: '随机练习',
     lesson: '随堂练习',
     apply: '变式练习',
     challenge: '综合练习',
+    focus: '考点加练',
     chapter: '整章练习',
     mix: '自选练习',
     weak: '重点巩固',
@@ -65,12 +74,14 @@ const Study = (() => {
     );
     const byConcept = new Map(concepts.map((p) => [p.id, p]));
     const questions = lessons.flatMap((l) =>
-      [...l.quiz, ...(l.more || []), ...(l.challenge || [])].map((item, i) => {
-        const q = normalize(l, item, i);
-        const topic = byConcept.get(l.id + '-' + ((item.topicNumber || l.topicNumbers?.[i]) - 1));
-        const challenge = i >= l.quiz.length + (l.more?.length || 0);
-        return { ...q, topic, extra: i >= l.quiz.length, challenge };
-      }),
+      banks.flatMap(({ id: bank, field }) =>
+        (l[field] || []).map((item, i) => {
+          const q = normalize(l, item, i);
+          const number = bank === 'lesson' ? l.topicNumbers?.[i] : item.topicNumber;
+          const topic = byConcept.get(l.id + '-' + (number - 1));
+          return { ...q, topic, bank };
+        }),
+      ),
     );
     const byQuestion = new Map(questions.map((q) => [q.id, q]));
     const ranges = new Set(['all', ...lessons.map((l) => 'ch' + l.i), ...byLesson.keys()]);
@@ -121,31 +132,33 @@ const Study = (() => {
         pool = mixPool(range, type, guide);
         length = size === 'all' ? pool.length : Math.min(Number(size), pool.length);
       } else if (
-        ['apply', 'challenge'].includes(kind) &&
+        banks.some((bank) => bank.id !== 'lesson' && bank.id === kind) &&
         byLesson.has(range) &&
         p.id === kind + '~' + range
       ) {
-        pool = questions.filter(
-          (q) => q.extra && q.challenge === (kind === 'challenge') && q.l.id === range,
-        );
+        pool = questions.filter((q) => q.bank === kind && q.l.id === range);
         length = pool.length;
       } else if (ranges.has(p.id) && p.id !== 'all') {
-        pool = questions.filter((q) => matches(q, p.id) && (!byLesson.has(p.id) || !q.extra));
+        pool = questions.filter((q) => matches(q, p.id) && (!byLesson.has(p.id) || q.bank === 'lesson'));
         length = pool.length;
       } else return null;
       const eligible = new Set(pool.map((q) => q.id));
-      // Retain a complete pre-expansion set when the lesson now includes additional exercises.
-      const legacy = ['extra', 'challenge'].some((flag) => {
-        const former = pool.filter((q) => !q[flag]);
-        const expected =
-          kind === 'mix' && size !== 'all' ? Math.min(Number(size), former.length) : former.length;
-        return (
-          ((kind === 'mix' && guide === 'all') || /^ch\d+$/.test(kind)) &&
-          expected === list.length &&
-          list.every((id) => !byQuestion.get(id)[flag])
-        );
-      });
-      if ((!legacy && length !== list.length) || list.some((id) => !eligible.has(id))) return null;
+      if (list.some((id) => !eligible.has(id))) return null;
+      if (length !== list.length) {
+        if (kind !== 'mix' && !/^ch\d+$/.test(kind)) return null;
+        const legacy = banks.slice(1).some((_, i) => {
+          // Guidebook selections were introduced with the third bank.
+          if (guide !== 'all' && i < 2) return false;
+          const released = banks.slice(0, i + 1).map((b) => b.id);
+          const former = pool.filter((q) => released.includes(q.bank));
+          const expected =
+            kind === 'mix' && size !== 'all' ? Math.min(Number(size), former.length) : former.length;
+          return (
+            expected === list.length && list.every((id) => released.includes(byQuestion.get(id).bank))
+          );
+        });
+        if (!legacy) return null;
+      }
       const summary = { id: p.id, ids: list, index: p.index, score: count(p.score) };
       const answered = new Set(list.slice(0, p.index));
       if (Array.isArray(p.missed))
@@ -607,7 +620,7 @@ const Study = (() => {
       matches,
     };
   }
-  return { create, day, week, offset, goals, causes, intervals, sessionTypes, keepSessions };
+  return { create, day, week, offset, goals, causes, intervals, sessionTypes, keepSessions, banks };
 })();
 if (typeof module !== 'undefined') module.exports = Study;
 else window.Study = Study;

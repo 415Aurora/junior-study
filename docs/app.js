@@ -168,21 +168,24 @@
     ${icon('right', 18)}
   </a>`;
   }
-  const bundles = (l) => [
-    { title: '随堂', id: l.id, total: l.quiz.length, ico: 'pen' },
-    ...(l.more ? [{ title: '变式', id: 'apply~' + l.id, total: l.more.length, ico: 'layers' }] : []),
-    ...(l.challenge
-      ? [{ title: '综合', id: 'challenge~' + l.id, total: l.challenge.length, ico: 'bulb' }]
-      : []),
-  ];
+  const bundles = (l) =>
+    study.banks
+      .filter((b) => l[b.field]?.length)
+      .map((b) => ({
+        title: b.title,
+        name: study.sessionTypes[b.id],
+        id: b.id === 'lesson' ? l.id : b.id + '~' + l.id,
+        total: l[b.field].length,
+        ico: b.icon,
+      }));
   const bundleLinks = (l, location) =>
     bundles(l)
-      .map(({ title, id, total, ico }, i) => {
+      .map(({ title, name, id, total, ico }, i) => {
         const url = href('quiz', id);
         if (location === 'practice')
           return `<a href="${url}">${title} ${total} 题${icon('right', 14)}</a>`;
         const style = location === 'top' ? 'link' : 'btn ' + (i === 0 ? 'primary' : 'tinted');
-        return `<a class="${style}" href="${url}">${icon(ico, 17)}${title}练习 · ${total} 题</a>`;
+        return `<a class="${style}" href="${url}">${icon(ico, 17)}${name} · ${total} 题</a>`;
       })
       .join('');
   function lessonPoint(p) {
@@ -344,6 +347,7 @@
       ${ui.guide.quick()}
     </section>
     <div class="section-head"><h2>${icon('book', 23)}同步练习</h2></div>
+    ${lessons.some((l) => l.focus?.length) ? '<p class="focus-hint">“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。</p>' : ''}
     <div class="card-grid">${chapters
       .map(
         (ch) => `<div class="panel set c${ch.i}">
@@ -483,19 +487,17 @@
       else pool = ui.reviewList(tab, reviewFilters);
       title = tab === 'open' ? '错题重练' : '回访练习';
       back = href('mistakes', tab === 'open' ? '' : tab);
-    } else if (id?.startsWith('apply~') || id?.startsWith('challenge~')) {
+    } else if (study.banks.some((b) => b.id !== 'lesson' && id?.startsWith(b.id + '~'))) {
       const prefix = id.split('~')[0];
       lesson = lessons.find((l) => prefix + '~' + l.id === id);
-      pool = questions.filter(
-        (q) => q.l === lesson && q.extra && q.challenge === (prefix === 'challenge'),
-      );
+      pool = questions.filter((q) => q.l === lesson && q.bank === prefix);
       title = study.sessionTypes[prefix];
       if (lesson) back = lessonLink(lesson.id);
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);
       title = ch.name;
     } else if (lesson) {
-      pool = questions.filter((q) => q.l === lesson && !q.extra);
+      pool = questions.filter((q) => q.l === lesson && q.bank === 'lesson');
       title = lesson.name;
       back = lessonLink(lesson.id);
     } else if (id?.startsWith('mix~')) {
@@ -626,7 +628,8 @@
     else game.missed.push(q.id);
     const end = game.index === game.items.length - 1;
     if (end) game.record = model.finish(state, game);
-    if (game.lesson && end && !completed(game.lesson)) state.done.push(game.lesson.id);
+    if (game.lesson && !game.id.startsWith('focus~') && end && !completed(game.lesson))
+      state.done.push(game.lesson.id);
     if (!game.guided) {
       state.pending = end
         ? null

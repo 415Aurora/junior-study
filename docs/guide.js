@@ -44,7 +44,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
         refs.length
           ? `<details class="guide-refs"><summary aria-label="查看教辅主题与出处　${refs.map(detail).join('，')}">${refGroup}${icon('down', 14)}</summary>
         <ul>${refs.map((r) => `<li>${detail(r)}</li>`).join('')}</ul>
-        <small>标记对应人教版教辅中的主题，页码为印刷页码。</small>
+        <small>标记对应人教版教辅中的主题，页码为印刷页码。${p.guide.level === 1 ? '本考点在本站的苏教版学习顺序中列为拓展，建议先学完本节的优先考点。' : ''}</small>
       </details>`
           : ''
       }
@@ -153,7 +153,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const sets = [
       ['freq', 10],
       ['hard', 5],
-      ['mistake', 10],
+      ['mistake', Infinity],
       ['tips', 5],
     ]
       .map(([filter, size]) => quizLink('all', filter, size))

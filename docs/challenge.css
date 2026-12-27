@@ -34,6 +34,15 @@
   background: #e0f3e6;
   color: var(--forest);
 }
+.lesson-tools:has(a:nth-child(6)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lesson-tools:has(a:nth-child(6)) .lesson-recall {
+  grid-column: 3 / -1;
+}
+.lesson-actions:has(a:nth-child(5)) > button {
+  grid-column: 1 / -1;
+}
 .lesson-actions:has(a:nth-child(4)) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -45,6 +54,12 @@
 }
 .set .lesson-practice > div {
   gap: 6px;
+}
+.focus-hint {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.75;
+  margin: -7px 0 18px;
 }
 .set .lesson-practice a {
   display: flex;
@@ -64,6 +79,33 @@
 }
 .set .lesson-practice a .icon {
   display: none;
+}
+.set .lesson-practice > div:has(a:nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.set .lesson-practice a:nth-child(4) {
+  color: #755328;
+  background: #fff6e5;
+}
+.set .lesson-practice a:nth-child(4):hover {
+  background: #f9ebc9;
+}
+.set .lesson-practice > div:has(a:nth-child(4)) a:nth-child(3) {
+  color: #38645c;
+  background: #eff7f7;
+}
+.set .lesson-practice > div:has(a:nth-child(4)) a:nth-child(3):hover {
+  background: #dcf3e2;
+}
+@media (max-width: 1040px) {
+  .lesson-tools:has(a:nth-child(6)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lesson-tools:has(a:nth-child(6)) > span,
+  .lesson-tools:has(a:nth-child(6)) .lesson-recall {
+    grid-column: auto;
+  }
 }
 .reading-source {
   background: #f3f7f3;
@@ -143,7 +185,7 @@
   .lesson-actions:has(a:nth-child(4)) .btn {
     font-size: 13px;
   }
-  .lesson-tools:has(a:nth-child(5)) {
+  .lesson-tools:has(a:nth-child(5)):not(:has(a:nth-child(6))) {
     display: flex;
     flex-wrap: wrap;
   }
