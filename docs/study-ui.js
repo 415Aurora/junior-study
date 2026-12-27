@@ -12,6 +12,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
   const shortDate = (s) => Number(s.slice(5, 7)) + ' 月 ' + Number(s.slice(8)) + ' 日';
   const rate = (hits, n) => (n ? pct(hits, n) + '%' : '—');
   const pointURL = (p) => href('lesson', p.l.id) + '/point-' + p.i;
+  const guide = window.studyGuide({ model, icon, href, pointURL });
   const topicURL = (q) => (q.topic ? pointURL(q.topic) : href('lesson', q.l.id));
   const activeDay = () => state.days[day()] || { answers: 0, correct: 0, cards: 0 };
   const courseOptions = (scope, lessons = false) =>
@@ -87,7 +88,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     const p = q.topic;
     if (!p) return `<a href="${topicURL(q)}" class="link">返回课文 · ${q.l.name}</a>`;
     return `<details class="topic-detail"><summary>${icon('book', 16)}回看考点 · ${p.name} ${icon('down', 15)}</summary>
-      <p>${p.desc}</p>
+      ${guide.marks(p)}<p>${p.desc}</p>${guide.example(p)}
       ${state.notes[p.id] ? `<p class="saved-note">我的笔记　${escape(state.notes[p.id])}</p>` : ''}
       <div><a class="link" href="${pointURL(p)}">定位课文${icon('right', 15)}</a>${star(p.id)}</div>
       </details>`;
@@ -320,6 +321,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
   }
   return {
     dailyPanel,
+    guide,
     recap,
     planForm,
     noteForm,

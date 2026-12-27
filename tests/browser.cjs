@@ -109,7 +109,19 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           used = new Set();
         for (const l of ls) {
           await go('lesson/' + l.id);
-          if (qa('.point').length !== 12 || !get('.sources')) throw Error(l.id);
+          if (qa('.point').length !== l.points.length || !get('.sources')) throw Error(l.id);
+          if (qa('.guide-start a').length !== l.guide.filter((g) => g.level === 3).length)
+            throw Error('guide list ' + l.id);
+          for (const [i, section] of qa('.point').entries()) {
+            if (
+              !section.querySelector('.study-rank') ||
+              !section.querySelector('.topic-drill') ||
+              !section.querySelector('.explain-case p')?.textContent.includes(l.examples[i][1]) ||
+              section.querySelectorAll('.guide-refs li').length !== l.guide[i].refs.length
+            )
+              throw Error('incomplete point ' + l.id + ' ' + i);
+          }
+          qa('.guide-refs, .explain-case, .guide-start details').forEach((el) => (el.open = true));
           if (document.body.scrollWidth > innerWidth) throw Error('lesson overflow ' + l.id);
           for (const mode of l.more ? ['', 'apply~'] : ['']) {
             await go('quiz/' + mode + l.id);
@@ -145,8 +157,23 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     console.log(
       await p.evaluate(async () => {
         await go('cards');
-        if (qa('.flash').length !== 180 || !get('.star[data-id="plant-cell-2"][aria-pressed=true]'))
+        if (
+          qa('.flash').length !== ls.flatMap((l) => l.points).length ||
+          !get('.star[data-id="plant-cell-2"][aria-pressed=true]')
+        )
           throw Error('cards migration');
+        for (const key of ['freq', 'hard', '1', '2', '3', 'mistake', 'all']) {
+          const select = get('#guide-filter');
+          select.value = key;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          if (!get('.flash')) throw Error('empty filter ' + key);
+          const visible = qa('.flash details[data-concept]').map((el) => el.dataset.concept);
+          for (const el of qa('.flash details')) el.open = true;
+          if (document.body.scrollWidth > innerWidth) throw Error('expanded cards overflow ' + key);
+          if (key === 'freq' && qa('.guide-freq').length !== visible.length)
+            throw Error('mixed frequencies');
+          if (key === 'mistake' && !visible.includes('vertebrate-9')) throw Error('bird guide missing');
+        }
         await go('mistakes');
         if (qa('.mistake').length !== 1) throw Error('migration mistakes');
         await go('quiz/q-animal-cell-1');

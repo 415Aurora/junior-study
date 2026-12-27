@@ -6,7 +6,8 @@
     modal = $('modal');
   const study = window.Study;
   let model, ui, recall;
-  let cardMode = 'all';
+  let cardMode = 'all',
+    guideFilter = 'all';
   let reviewFilters = { scope: 'all', cause: '' };
   const paths = {
     chart: '<path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/>',
@@ -108,6 +109,7 @@
     cardMode = 'all';
     reviewFilters = { scope: 'all', cause: '' };
     cardChapter = 'all';
+    guideFilter = 'all';
     onlyFav = false;
     allOpen = false;
     game = null;
@@ -166,6 +168,21 @@
     ${icon('right', 18)}
   </a>`;
   }
+  function lessonPoint(p) {
+    const { l, i, name, id, desc } = p;
+    const section =
+      i === 0
+        ? ['layers', '基础概念']
+        : i === 4
+          ? ['book', '重点讲解']
+          : i === 8
+            ? ['bulb', '辨析与应用']
+            : i === 12
+              ? ['grid', '综合拓展']
+              : null;
+    return `${section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
+      <section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(id)}${star(id)}</div></h3>${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</section>`;
+  }
   function renderLesson(l) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
@@ -188,6 +205,7 @@
       <div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${course.edition}教材 第 ${l.page} 页</div>
       <h1>${l.name}</h1>
       <p class="lead">${l.lead}</p>
+      ${ui.guide.intro(l)}
       ${l.widget ? '<div id="widget"></div>' : ''}
       ${
         l.reference
@@ -208,7 +226,7 @@
           : ''
       }
       <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题</a>${l.more ? `<a class="link" href="${href('quiz', 'apply~' + l.id)}">${icon('layers', 17)}变式练习 · ${l.more.length} 题</a>` : ''}</div>
-      ${l.points.map(([name, text], i) => `${i === 0 || (l.reference && (i === 4 || i === 8)) ? `<h2>${icon(i === 0 ? 'layers' : i === 4 ? 'book' : 'bulb', 22)}${i === 0 ? '核心知识' : i === 4 ? '重点讲解' : '辨析与应用'}</h2>` : ''}<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(l.id + '-' + i)}${star(l.id + '-' + i)}</div></h3><p>${text}</p>${recall.noteText(l.id + '-' + i)}</section>`).join('')}
+      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
@@ -240,7 +258,8 @@
       weak: (p) => difficult.has(p.id),
       due: (p) => due.has(p.id),
     };
-    const available = concepts.filter((c) => model.matches(c, scope));
+    const chapterCards = concepts.filter((c) => model.matches(c, scope));
+    const available = chapterCards.filter((c) => model.guideMatches(c, guideFilter));
     const list = available.filter(filters[mode]);
     const entries = [
       ['all', '全部'],
@@ -250,17 +269,18 @@
     ];
     main.innerHTML =
       pageTitle('cards', '知识卡片', '先试着用自己的话解释，再展开核对。') +
-      recall.entry(mode + '~' + scope, list.length) +
+      recall.entry(mode + '~' + scope + (guideFilter === 'all' ? '' : '~' + guideFilter), list.length) +
       `<div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<option value="${c.i}" ${Number(cardChapter) === c.i ? 'selected' : ''}>${label(c.i)}　${c.name}</option>`).join('')}</select>
-        <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${state.fav.length}</button>
+        ${ui.guide.picker(chapterCards, guideFilter)}
+        <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${available.filter(filters.fav).length}</button>
         <button class="link end" data-act="openAll" ${list.length ? '' : 'disabled'}>${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
         <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div>
         <div class="card-grid">${list
           .map(
             (c) => `<div class="panel flash c${c.l.i}">${star(c.id)}
         <details data-concept="${c.id}" ${allOpen ? 'open' : ''}><summary><span class="tag">${label(c.l.i)} · 第${cn(c.l.j + 1)}节</span>
-        <strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span>${state.notes[c.id] ? icon('pen', 15) : ''}${due.has(c.id) ? '<em>今日到期</em>' : difficult.has(c.id) ? '<em>需巩固</em>' : ''}</span></summary>
-        <p>${c.desc}</p>${recall.noteText(c.id)}
+        ${ui.guide.card(c)}<strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span>${state.notes[c.id] ? icon('pen', 15) : ''}${due.has(c.id) ? '<em>今日到期</em>' : difficult.has(c.id) ? '<em>需巩固</em>' : ''}</span></summary>
+        ${c.guide?.refs.length ? ui.guide.marks(c) : ''}<p>${c.desc}</p>${ui.guide.example(c)}${recall.noteText(c.id)}
         <div class="flash-actions">${recall.noteButton(c.id, true)}<a class="link" href="${href('recall', 'one~' + c.id)}">自测</a>${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题</a>` : ''}<a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a></div>
         </details></div>`,
           )
@@ -625,12 +645,20 @@
       .filter((l) => contains(l.name) || contains(chapters[l.i].name))
       .map((l) => ({ l, title: l.name, desc: label(l.i) + ' · ' + chapters[l.i].name }));
     const points = concepts
-      .filter((c) => contains(c.name) || contains(c.desc))
+      .filter((c) => contains(c.name) || contains(c.desc) || contains(ui.guide.text(c)))
       .sort((a, b) => Number(contains(b.name)) - Number(contains(a.name)))
       .map((c) => ({
         l: c.l,
         title: c.name,
-        desc: c.l.name + ' · ' + c.desc,
+        desc:
+          c.l.name +
+          ' · ' +
+          (contains(c.desc) || contains(c.name)
+            ? c.desc
+            : c.example?.some(contains)
+              ? c.example.join(' ')
+              : ui.guide.text(c)),
+        showExample: c.example?.some(contains) && !contains(c.desc) && !contains(c.name),
         point: c.id.split('-').pop(),
       }));
     const found = kw ? [...rows, ...points] : rows;
@@ -638,7 +666,7 @@
       ? found
           .map(
             (r) =>
-              `<a href="${lessonLink(r.l.id)}" data-point="${r.point ?? ''}">${icon(r.point === undefined ? 'book' : 'cards', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
+              `<a href="${lessonLink(r.l.id)}" data-point="${r.point ?? ''}" data-example="${r.showExample ? 1 : 0}">${icon(r.point === undefined ? 'book' : 'cards', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
           )
           .join('')
       : '<p>没有找到相关知识点，试试更短的关键词。</p>';
@@ -719,6 +747,7 @@
       modal.close();
       if (target === href('cards') && !a.hasAttribute('data-keep')) {
         cardChapter = 'all';
+        guideFilter = 'all';
         cardMode = 'all';
         onlyFav = false;
         allOpen = false;
@@ -801,7 +830,16 @@
         }
         btn.outerHTML = star(id);
         const filter = main.querySelector('.filter');
-        if (filter) filter.innerHTML = icon('star', 17) + '已收藏 ' + state.fav.length;
+        if (filter)
+          filter.innerHTML =
+            icon('star', 17) +
+            '已收藏 ' +
+            concepts.filter(
+              (p) =>
+                state.fav.includes(p.id) &&
+                model.guideMatches(p, guideFilter) &&
+                model.matches(p, cardChapter === 'all' ? 'all' : 'ch' + cardChapter),
+            ).length;
         break;
       }
       case 'cardFilter':
@@ -848,9 +886,11 @@
       renderMistakes();
       $(e.target.id)?.focus({ preventScroll: true });
     }
-    if (e.target.id === 'chapter') {
-      cardChapter = e.target.value;
+    if (['chapter', 'guide-filter'].includes(e.target.id)) {
+      if (e.target.id === 'chapter') cardChapter = e.target.value;
+      else guideFilter = e.target.value;
       renderCards();
+      $(e.target.id)?.focus({ preventScroll: true });
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -887,10 +927,13 @@
       modal.close();
       if (route === 'recall') recall.render(false);
       if (route === 'cards') {
-        const expanded = Array.from(main.querySelectorAll('details[open]'), (el) => el.dataset.concept);
+        const expanded = Array.from(
+          main.querySelectorAll('details[data-concept][open]'),
+          (el) => el.dataset.concept,
+        );
         renderCards();
         main
-          .querySelectorAll('details')
+          .querySelectorAll('details[data-concept]')
           .forEach((el) => (el.open = expanded.includes(el.dataset.concept)));
       }
       if (route === 'lesson') {
@@ -923,6 +966,7 @@
     if (link && link.dataset.point !== '') {
       const jump = () => {
         const el = $('point-' + link.dataset.point);
+        if (link.dataset.example === '1') el?.querySelector('.explain-case')?.setAttribute('open', '');
         el?.scrollIntoView({ block: 'center' });
         el?.classList.add('highlight');
       };

@@ -58,6 +58,8 @@ const Study = (() => {
         name,
         desc,
         ask: l.prompts?.[i],
+        guide: l.guide?.[i],
+        example: l.examples?.[i],
       })),
     );
     const byConcept = new Map(concepts.map((p) => [p.id, p]));
@@ -472,11 +474,29 @@ const Study = (() => {
       }
       return { difficult, due };
     }
+    function guideMatches(p, filter = 'all') {
+      if (filter === 'all') return true;
+      if (!p.guide) return false;
+      if (['1', '2', '3'].includes(filter)) return p.guide.level === Number(filter);
+      return p.guide.refs.some(({ book, mark }) =>
+        filter === 'freq'
+          ? mark === '高频'
+          : filter === 'key'
+            ? ['重点', '重难'].includes(mark)
+            : filter === 'hard'
+              ? ['难点', '重难'].includes(mark)
+              : filter === 'mistake'
+                ? mark === '易错警示'
+                : filter === 'tips'
+                  ? ['归纳总结', '技巧点拨'].includes(mark)
+                  : filter === 'book' && book === '必刷题',
+      );
+    }
     function cardQueue(state, mode = 'daily', today = day()) {
       const daily = mode === 'daily';
       const { difficult, due } = cardFlags(state, today);
       const current = focusLesson(state);
-      const [filter, scope = 'all'] = mode.split('~');
+      const [filter, scope = 'all', guideFilter] = mode.split('~');
       const size = daily ? Math.max(0, 5 - (state.days[today]?.cards || 0)) : 5;
       if (!size) return [];
       const rows = [];
@@ -493,6 +513,7 @@ const Study = (() => {
           )
             continue;
         } else {
+          if (!guideMatches(p, guideFilter)) continue;
           if (filter === 'one' && p.id !== scope) continue;
           if (filter !== 'one' && !matches(p, scope)) continue;
           if (filter === 'fav' && !favorite) continue;
@@ -530,6 +551,7 @@ const Study = (() => {
       transfer,
       rateCard,
       cardFlags,
+      guideMatches,
       cardQueue,
       questions,
       concepts,

@@ -22,6 +22,7 @@ for (const c of window.courses) {
   exists(c.cover);
   if (c.illustrations) exists(c.illustrations);
   const names = new Set(),
+    examples = new Set(),
     prompts = new Set(),
     questions = new Set();
   let points = 0;
@@ -35,6 +36,38 @@ for (const c of window.courses) {
       names.add(l.id);
       assert.ok(l.page > 0 && l.lead && l.name && l.tip && l.think.length === 2, l.id);
       assert.ok(l.quiz.length && l.points.length);
+      if (c.id === 'bio7a' || l.guide) {
+        assert.equal(l.guide?.length, l.points.length, l.id + ' 复习等级缺失');
+        assert.equal(l.examples?.length, l.points.length, l.id + ' 举例缺失');
+        assert.ok(
+          l.guide.some((g) => g.level === 3),
+          l.id,
+        );
+        for (const [i, { level, refs }] of l.guide.entries()) {
+          const src = l.id + ' 第 ' + (i + 1) + ' 个考点';
+          assert.ok([1, 2, 3].includes(level), src);
+          const [title, text] = l.examples[i];
+          assert.ok(title.length >= 5 && text.length >= 35 && text !== l.points[i][1], src);
+          for (const s of [title, text]) {
+            assert.ok(!examples.has(s), src + ' 举例重复');
+            assert.doesNotMatch(s, /[<>]/);
+            examples.add(s);
+          }
+          const printed = new Set();
+          for (const { book, page, mark, theme } of refs) {
+            assert.ok(theme && !printed.has([book, page, mark, theme].join('/')), src);
+            printed.add([book, page, mark, theme].join('/'));
+            if (book === '53') {
+              assert.ok(/^C[1-9]\d?$/.test(page) && Number(page.slice(1)) <= 54, src);
+              assert.ok(['高频', '重点', '重难', '难点', '实验'].includes(mark), src);
+            } else {
+              assert.equal(book, '必刷题');
+              assert.ok(Number.isInteger(page) && page > 0 && page <= 64, src);
+              assert.ok(['技巧点拨', '归纳总结', '易错警示', '拓展', '注意'].includes(mark), src);
+            }
+          }
+        }
+      }
       if (c.id === 'bio7a' || l.prompts) {
         assert.equal(l.prompts?.length, l.points.length, l.id + ' 知识卡缺少回忆问题');
         for (const prompt of l.prompts) {

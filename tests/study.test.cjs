@@ -13,6 +13,33 @@ const [q, q2] = model.questions;
 const d = '2026-12-30';
 const at = (n) => study.offset(d, n);
 const answer = (s, right, n = 0, item = q) => model.record(s, item, right, '当时的回答', at(n));
+test('keep the two guidebooks separate from local study priorities in both notes and recall', () => {
+  const stats = model.restore({});
+  const point = model.byConcept.get('vertebrate-9');
+  assert.equal(point.guide.level, 1);
+  assert.ok(model.guideMatches(point, 'freq') && model.guideMatches(point, 'mistake'));
+  assert.ok(point.guide.refs.some((r) => r.book === '必刷题' && r.page === 46 && r.mark === '易错警示'));
+  assert.ok(point.example[1].includes('肺'));
+  const image = model.byConcept.get('scope-2');
+  assert.equal(image.guide.level, 3);
+  assert.deepEqual(
+    image.guide.refs.map((r) => r.page),
+    ['C2', 'C5', 7],
+  );
+  for (const id of ['diversity', 'conservation']) {
+    assert.equal(model.cardQueue(stats, 'all~' + id + '~freq', d).length, 0);
+    assert.ok(model.cardQueue(stats, 'all~' + id + '~3', d).length);
+  }
+  for (const f of ['1', '2', '3', 'freq', 'key', 'hard', 'mistake', 'tips', 'book']) {
+    const set = model.cardQueue(stats, 'all~all~' + f, d);
+    assert.ok(set.length && set.every((p) => model.guideMatches(p, f)), f);
+  }
+  stats.fav.push('scope-0', point.id);
+  assert.deepEqual(
+    model.cardQueue(stats, 'fav~ch3~mistake', d).map((p) => p.id),
+    [point.id],
+  );
+});
 test('every quiz has an existing point in the same lesson', () => {
   assert.equal(model.concepts.length, 180);
   assert.equal(model.byQuestion.size, model.questions.length);
