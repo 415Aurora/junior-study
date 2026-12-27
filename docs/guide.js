@@ -162,7 +162,13 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
       ? `<div class="guide-quick" aria-label="全册教辅主题练习"><strong>${icon('book', 17)}全册教辅主题</strong>${sets}</div><small class="source-disclaimer">标签沿用人教版教辅的主题标记。习题由本站编写，答题后可在“回看考点”里查页码。</small>`
       : '';
   }
-  const text = (p) =>
-    [levels[p.guide?.level], ...(p.example || []), ...(p.guide?.refs || []).map(detail)].join(' ');
-  return { card, marks, example, intro, worked, picker, text, names, options, quick, quizLink };
+  function search(p, contains) {
+    if (contains(p.name) || contains(p.desc)) return { anchor: 'point', desc: p.desc };
+    const level = levels[p.guide?.level];
+    if (level && contains(level)) return { anchor: 'point', desc: level + ' · ' + p.desc };
+    const ref = p.guide?.refs.find((r) => contains(r.book + r.mark) || contains(detail(r)));
+    if (ref) return { anchor: 'refs', desc: detail(ref) };
+    if (p.example?.some(contains)) return { anchor: 'example', desc: p.example.join(' ') };
+  }
+  return { card, marks, example, intro, worked, picker, search, names, options, quick, quizLink };
 };

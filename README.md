@@ -12,7 +12,7 @@
 - 另有 15 道例题精讲。先找出示范回答中的问题，再展开三步解析和参考作答。精讲不计入练习题数和成绩。例题可参看[显微镜视野估算](https://415aurora.github.io/junior-study/#/bio7a/lesson/scope/worked)和[相机记录与保护成效](https://415aurora.github.io/junior-study/#/bio7a/lesson/conservation/worked)。
 - 课程中的教辅页码对应《初中必刷题 · 狂K重点》和《53 初中同步 · 吃透重难点》七上人教版的印刷页码。页码供对照复习，网站题目为重新编写的同考点练习。生物资源保护等教辅未单列的专题依照苏教版教材和笔记整理。
 - 调整显微镜倍数，辨认动植物细胞结构，模拟细胞分裂，比较生物分类等级。
-- 210 个考点各有一道回忆问题和一段情境讲解。[知识卡片](https://415aurora.github.io/junior-study/#/bio7a/cards)可以按章节、复习等级和教辅标记筛选，再选“背筛选结果”。按 `/` 或 `Ctrl + K` 可搜索知识点、举例和教辅主题。
+- 210 个考点各有一道回忆问题和一段情境讲解。[知识卡片](https://415aurora.github.io/junior-study/#/bio7a/cards)可以按章节、复习等级和教辅标记筛选，再选“背筛选结果”。按 `/` 或 `Ctrl + K` 可搜索知识点、举例、分步解析和教辅主题。试着输入“例题精讲”“53 高频”或“必刷题易错”，选中结果会自动展开对应段落。
 - “优先掌握、巩固理解、拓展了解”是本站依据本册内容给出的学习顺序。《53》的“高频、重点、难点、重难”等和《必刷题》的“技巧点拨、归纳总结、易错警示”等对应原书主题，不用于预测本校考试。展开考点旁的出处可查看具体主题和页码。例如 [鸟类的气囊与肺](https://415aurora.github.io/junior-study/#/bio7a/lesson/vertebrate/point-9)。
 - 练习中心可同时选择课节、复习等级或教辅主题、题型、题量。优先抽取练习次数少的题，次数相同时尽量覆盖不同考点。没有原书标记的范围不会混入其他考点。
 - 直接练习 [53 高频主题 10 题](https://415aurora.github.io/junior-study/#/bio7a/quiz/mix~all~all~10~freq)、[53 难点或重难主题 5 题](https://415aurora.github.io/junior-study/#/bio7a/quiz/mix~all~all~5~hard)、[必刷题易错警示 9 题](https://415aurora.github.io/junior-study/#/bio7a/quiz/mix~all~all~all~mistake) 或 [技巧与归纳 5 题](https://415aurora.github.io/junior-study/#/bio7a/quiz/mix~all~all~5~tips)。标记针对教辅原主题，不代表原书收录了本站题目。
@@ -58,7 +58,7 @@
 4. `biology-notes.js` 补充知识点和复习页码，`biology-tables.js` 维护各节对照表，`biology-practice.js` 保存原有混合题型。变式练习在 `biology-application.js` 中，首个参数为考点序号，每节按追加顺序保存稳定编号。读图题按课节编号从 `figures.js` 获取示意图。题型、答题界面和判分逻辑在 `practice.js` 中。
 5. 保持原有内容的顺序，新条目追加在末尾。原始单选题按课节编号与序号保存，新增题按课节、题型和该题型的序号保存。填空题每个空用一个 `□`，不同空的答案用 `|` 隔开，同一空的同义答案用 `/` 隔开。课程数据只使用维护者审核过的内容。
 6. `biology-links.js` 按每节题目顺序标注相应的知识点序号，从 1 起算。`biology-prompts.js` 按知识点顺序配置背卡问题。学习数据模型和界面分别位于 `study.js`、`study-ui.js`。发布之前一并核对新题与卡片的对应关系。
-7. `biology-guide.js` 分开保存本站复习建议和教辅原书标记。`biology-examples.js` 按知识点顺序配置例子。页码使用印刷页码，按主题对应，缺少原书标记的内容保留为空。其后追加的 30 个考点、回忆问题、举例和标记在 `biology-supplement.js` 中。`biology-tasks.js` 提供共用题目格式，`biology-challenge.js` 保存综合练习，图形在 `challenge-figures.js` 中。
+7. `biology-guide.js` 分开保存本站复习建议和教辅原书标记。`biology-examples.js` 按知识点顺序配置例子。页码使用印刷页码，按主题对应，缺少原书标记的内容保留为空。其后追加的 30 个考点、回忆问题、举例和标记在 `biology-supplement.js` 中。`biology-tasks.js` 提供共用题目格式，`biology-challenge.js` 保存综合练习，图形在 `challenge-figures.js` 中。每节的分步精讲及对应考点在 `biology-walkthroughs.js` 中。
 8. 如已安装 Node.js，可在仓库根目录运行 `node check.cjs`，检查课程编号、题型、判分、图表、知识点覆盖和静态资源。网页运行无需 Node.js。
 
 ### 回归测试

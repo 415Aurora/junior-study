@@ -679,34 +679,52 @@
     );
   }
   function updateResults(value) {
-    const kw = value.toLowerCase().trim();
-    const contains = (text) => text.toLowerCase().includes(kw);
+    const key = (s) =>
+      s
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[\s《》·]/g, '');
+    const kw = key(value);
+    const contains = (text) => key(text).includes(kw);
     const rows = lessons
       .filter((l) => contains(l.name) || contains(chapters[l.i].name))
       .map((l) => ({ l, title: l.name, desc: label(l.i) + ' · ' + chapters[l.i].name }));
-    const points = concepts
-      .filter((c) => contains(c.name) || contains(c.desc) || contains(ui.guide.text(c)))
-      .sort((a, b) => Number(contains(b.name)) - Number(contains(a.name)))
-      .map((c) => ({
-        l: c.l,
-        title: c.name,
-        desc:
-          c.l.name +
-          ' · ' +
-          (contains(c.desc) || contains(c.name)
-            ? c.desc
-            : c.example?.some(contains)
-              ? c.example.join(' ')
-              : ui.guide.text(c)),
-        showExample: c.example?.some(contains) && !contains(c.desc) && !contains(c.name),
-        point: c.id.split('-').pop(),
-      }));
-    const found = kw ? [...rows, ...points] : rows;
+    const points = [];
+    const worked = [];
+    if (kw) {
+      for (const p of concepts) {
+        const hit = ui.guide.search(p, contains);
+        if (hit)
+          points.push({
+            l: p.l,
+            title: p.name,
+            desc: p.l.name + ' · ' + hit.desc,
+            anchor: hit.anchor + '-' + p.i,
+            icon: 'cards',
+          });
+      }
+      points.sort((a, b) => Number(contains(b.title)) - Number(contains(a.title)));
+      for (const l of lessons) {
+        const w = l.walkthrough;
+        if (!w) continue;
+        const prompt = ['例题精讲', w.title, w.question, w.wrong].some(contains);
+        const solution = [...w.steps.flat(), w.answer, ...(w.table || []).flat()].some(contains);
+        if (prompt || solution)
+          worked.push({
+            l,
+            title: '例题精讲 · ' + w.title,
+            desc: l.name + ' · ' + w.question,
+            anchor: prompt ? 'worked' : 'solution',
+            icon: 'bulb',
+          });
+      }
+    }
+    const found = [...rows, ...worked, ...points];
     $('results').innerHTML = found.length
       ? found
           .map(
             (r) =>
-              `<a href="${lessonLink(r.l.id)}" data-point="${r.point ?? ''}" data-example="${r.showExample ? 1 : 0}">${icon(r.point === undefined ? 'book' : 'cards', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
+              `<a href="${lessonLink(r.l.id)}${r.anchor ? '/' + r.anchor : ''}">${icon(r.icon || 'book', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
           )
           .join('')
       : '<p>没有找到相关知识点，试试更短的关键词。</p>';
@@ -714,7 +732,7 @@
   function openSearch() {
     showModal(
       '搜索知识点',
-      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程和知识点" placeholder="输入章节、课程或关键词"></label><div id="results"></div>`,
+      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、例题和知识点" placeholder="搜考点、例题精讲、53 高频等"></label><div id="results"></div>`,
     );
     const input = $('query');
     input.oninput = () => updateResults(input.value);
@@ -774,13 +792,18 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
-    if (route === 'lesson' && anchor === 'worked' && $('worked')) {
+    if (route === 'lesson' && ['worked', 'solution'].includes(anchor) && $('worked')) {
       $('worked').open = true;
-      $('worked').scrollIntoView({ block: 'start' });
-      $('worked').querySelector('summary').focus({ preventScroll: true });
+      const target = anchor === 'solution' ? $('worked').querySelector('.solution-steps') : $('worked');
+      target.open = true;
+      target.scrollIntoView({ block: 'start' });
+      target.querySelector('summary').focus({ preventScroll: true });
     }
-    if (route === 'lesson' && /^point-\d+$/.test(anchor)) {
-      const el = $(anchor);
+    const point = anchor?.match(/^(point|example|refs)-(\d+)$/);
+    if (route === 'lesson' && point) {
+      const el = $('point-' + point[2]);
+      if (point[1] === 'example') el?.querySelector('.explain-case')?.setAttribute('open', '');
+      if (point[1] === 'refs') el?.querySelector('.guide-refs')?.setAttribute('open', '');
       el?.scrollIntoView({ block: 'center' });
       el?.classList.add('highlight');
     }
@@ -1006,17 +1029,6 @@
       const r = modal.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
         modal.close();
-    }
-    const link = e.target.closest('[data-point]');
-    if (link && link.dataset.point !== '') {
-      const jump = () => {
-        const el = $('point-' + link.dataset.point);
-        if (link.dataset.example === '1') el?.querySelector('.explain-case')?.setAttribute('open', '');
-        el?.scrollIntoView({ block: 'center' });
-        el?.classList.add('highlight');
-      };
-      if (location.hash === link.hash) requestAnimationFrame(jump);
-      else window.addEventListener('hashchange', jump, { once: true });
     }
   });
   window.addEventListener('hashchange', navigate);

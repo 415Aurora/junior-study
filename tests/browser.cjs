@@ -164,6 +164,29 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         return [count, st.done.length, st.correct, st.errors.length];
       }),
     );
+    console.log(
+      await p.evaluate(async () => {
+        const model = Study.create(ls, Practice.normalize);
+        await go('practice');
+        const links = qa('.guide-quick a').map((a) => a.hash.split('#/bio7a/')[1]);
+        if (links.length !== 4) throw Error('missing workbook drills');
+        const sizes = { freq: 10, hard: 5, tips: 5, mistake: 9 };
+        for (const link of [...links, 'quiz/mix~all~reading~5']) {
+          await go(link);
+          const [, , kind, , filter] = link.split('~');
+          const n = filter ? sizes[filter] : 5;
+          const seen = new Set();
+          for (let i = 0; i < n; i++) {
+            const q = model.byQuestion.get(current().id);
+            if (kind !== 'all' && q.kind !== kind) throw Error('unexpected kind ' + q.id);
+            if (seen.has(q.id) || !model.guideMatches(q.topic, filter)) throw Error(link + ' ' + q.id);
+            seen.add(reply(true));
+          }
+          if (!get('.result')) throw Error('unexpected size ' + link);
+        }
+        return 'Workbook quick links and case study quiz OK';
+      }),
+    );
     await p.evaluate(() =>
       localStorage.setItem(
         k,
@@ -280,6 +303,20 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await p.fill('#query', '气囊与双重呼吸');
     await p.click('#results a');
     await p.waitForSelector('.point.highlight');
+    for (const [text, count, open] of [
+      ['例题精讲', 15, '#worked[open]'],
+      ['再算一个面', 1, '.solution-steps[open]'],
+      ['字却模糊', 1, '.point.highlight .explain-case[open]'],
+      ['《５３》 高频', 59, '.point.highlight .guide-refs[open]'],
+      ['必刷题易错', 2, '.point.highlight .guide-refs[open]'],
+    ]) {
+      await p.keyboard.press('/');
+      await p.fill('#query', text);
+      assert.equal(await p.locator('#results a').count(), count, text);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector(open);
+      assert.ok(await p.locator(open).first().isVisible());
+    }
     await p.evaluate(() => {
       localStorage.removeItem(k);
       location.hash = '#/bio7a/home';
