@@ -1,7 +1,4 @@
 .question-chart {
-  background: #f7faf7;
-  border: 1px solid #e2ebe5;
-  border-radius: 15px;
   margin: 18px 0;
   padding: 16px 10px 8px;
   color: var(--forest);
@@ -129,30 +126,25 @@
   font-weight: 600;
 }
 .lesson-practice > div {
-  display: flex;
-  gap: 14px;
-  margin-top: 9px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  column-gap: 12px;
+  margin-top: 7px;
 }
 .set .lesson-practice a {
   margin: 0;
-  flex: 1;
-  gap: 3px;
-  padding: 10px 4px;
-  justify-content: center;
-  border-radius: 10px;
-  white-space: nowrap;
+  gap: 4px;
+  padding: 8px 0;
   font-size: 14px;
   border: 0;
-  background: #f4f7f3;
-  color: #385c49;
+  color: #22694a;
 }
-.set .lesson-practice a:last-child {
-  background: #eff7f7;
-  color: #38645c;
+.set .lesson-practice a:nth-child(4) {
+  color: #80551e;
 }
 .set .lesson-practice a:hover {
-  background: #dcf3e2;
-  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 @media (max-width: 800px) {
   .lesson-tools > a {
@@ -160,9 +152,6 @@
   }
   .lesson-tools .icon {
     display: none;
-  }
-  .lesson-practice > div {
-    gap: 8px;
   }
   .set .lesson-practice a {
     font-size: 13px;

@@ -13,11 +13,14 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const colors = ['', 'extra', 'base', 'top'];
     return `<small class="study-rank ${colors[level]}" title="本站复习建议 · ${levels[level]}"><i aria-hidden="true"></i>${levels[level]}</small>`;
   };
-  function card(p) {
-    if (!p.guide) return '';
-    return `<span class="rank-line">${summary(p)}${model.guideMatches(p, 'freq') ? '<small class="guide-freq">53 高频</small>' : ''}</span>`;
+  function card(p, flag = '') {
+    const frequency = model.guideMatches(p, 'freq') ? '<small class="guide-freq">53 高频</small>' : '';
+    const warning = model.guideMatches(p, 'mistake')
+      ? '<small class="guide-warning">必刷题易错</small>'
+      : '';
+    return `<span class="rank-line">${flag ? `<em>${flag}</em>` : ''}${warning}${frequency}${summary(p)}</span>`;
   }
-  function marks(p, isLesson = false) {
+  function marks(p, isLesson = false, showRank = true) {
     if (!p.guide) return '';
     const { refs } = p.guide;
     const books = [...new Set(refs.map((r) => r.book))];
@@ -39,7 +42,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
           .join(' ')}</span>`;
       })
       .join('');
-    return `<section class="guide-marks" aria-label="复习建议和教辅出处">${summary(p)}
+    return `<section class="guide-marks" aria-label="复习建议和教辅出处">${showRank ? summary(p) : ''}
       ${
         refs.length
           ? `<details class="guide-refs"><summary aria-label="查看教辅主题与出处　${refs.map(detail).join('，')}">${refGroup}${icon('down', 14)}</summary>
@@ -62,7 +65,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const points = topics.filter((p) => p.l === l && p.guide.level === 3);
     const hasRefs = l.guide.some((g) => g.refs.length);
     return `<section class="guide-start" aria-label="本节学习建议"><strong>${icon('bolt', 18)}先掌握这 ${points.length} 个考点</strong>
-    <div>${points.map((p) => `<a href="${pointURL(p)}">${p.i + 1}　${p.name}</a>`).join('')}</div>
+    <div class="guide-index">${points.map((p) => `<a href="${pointURL(p)}"><span>${String(p.i + 1).padStart(2, '0')}</span>${p.name}</a>`).join('')}</div>
     <div class="guide-drill">${l.walkthrough ? `<a href="${href('lesson', l.id)}/worked">例题精讲${icon('down', 14)}</a>` : ''}${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
     <details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
     <p>本站按苏教版学习顺序给出建议。先学“优先掌握”，再用“巩固理解”练应用，有余力时看“拓展了解”。</p>

@@ -12,10 +12,7 @@
   margin-block: 20px;
 }
 .sources {
-  border-left: 4px solid #7cb88d;
-  background: #f1f8ee;
-  padding: 16px 22px;
-  border-radius: 0 12px 12px 0;
+  padding: 4px 0;
   line-height: 1.8;
   font-size: 15px;
 }
@@ -71,8 +68,8 @@
   font-weight: 400;
 }
 .builder {
-  background: linear-gradient(115deg, #e9f6e9, #f4f9ee);
-  padding: 25px 30px;
+  padding: 26px 0;
+  border-block: 1px solid var(--line);
   margin-bottom: 32px;
 }
 .builder-head h2 {
@@ -103,7 +100,6 @@
 }
 .builder a {
   height: 46px;
-  border-radius: 10px;
 }
 .builder p,
 .task-hint {
@@ -114,12 +110,11 @@
 }
 .question-type {
   display: inline-block;
-  background: var(--soft);
   color: #216d49;
-  padding: 4px 10px;
+  padding-right: 10px;
+  border-right: 1px solid #cbdad0;
   font-size: 14px;
   line-height: 1.5;
-  border-radius: 7px;
   flex-shrink: 0;
   margin-right: 8px;
 }
@@ -137,10 +132,6 @@
   width: 100%;
   max-width: 450px;
   margin-inline: auto;
-  background: #f6faf7;
-  border: 1px solid #e5eee8;
-  border-radius: 15px;
-  padding: 12px;
 }
 .study-table {
   overflow: auto;
@@ -264,10 +255,8 @@
   cursor: default;
 }
 .sequence {
-  padding: 14px;
-  border: 1px dashed #96bea4;
-  border-radius: 12px;
-  background: #f9fcf8;
+  padding: 14px 0;
+  border-block: 1px dashed #b7cbbf;
 }
 .sequence:empty:before {
   content: '选择第一步';
@@ -289,9 +278,8 @@
   margin-left: auto;
 }
 .my-answer {
-  padding: 12px 18px;
-  background: #f7f8f7;
-  border-radius: 12px;
+  padding-left: 14px;
+  border-left: 2px solid #b7cbbf;
 }
 .my-answer p {
   white-space: pre-wrap;
@@ -316,7 +304,9 @@
 }
 .explain.review-answer,
 .mistake .explain {
-  background: #f1f7f2;
+  padding: 0 0 0 14px;
+  border-top: 0;
+  border-left: 2px solid #96bea4;
 }
 .explain b {
   display: block;
@@ -352,21 +342,16 @@
   overflow-wrap: anywhere;
 }
 .choice-reason {
-  background: #ffffffc9;
-  border-radius: 9px;
-  padding: 10px 13px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 .explain .correct-key {
   color: #16583d;
 }
 .option-keys {
-  background: #ffffffc9;
-  border-radius: 9px;
   color: #2a4338;
   font-size: 15px;
   list-style: none;
-  padding: 7px 12px;
+  padding: 0;
   margin-block: 6px 10px;
 }
 .option-keys li {
@@ -374,27 +359,20 @@
   align-items: baseline;
   padding: 4px 0;
 }
-.option-keys li + li {
-  border-top: 1px solid #e9f0ea;
-}
 .choice-reason b > span,
 .option-keys span {
   flex: none;
   display: inline-block;
-  border-radius: 5px;
   margin-right: 8px;
-  padding: 0 6px;
-  font-size: 13px;
-  color: #913820;
-  background: #ffebdf;
+  font-size: 14px;
+  font-weight: 600;
+  color: #a44227;
 }
 .option-keys .choice-hit {
-  color: #125438;
-  background: #e3f5e7;
+  color: #156343;
 }
 .option-keys .choice-missing {
-  color: #714a14;
-  background: #ffefc9;
+  color: #83560f;
 }
 .choice-review .choice-reason p {
   color: #405648;
@@ -433,7 +411,7 @@
 }
 @media (max-width: 700px) {
   .builder {
-    padding: 18px;
+    padding: 20px 0;
     margin-bottom: 22px;
   }
   .builder-head h2,
@@ -471,7 +449,6 @@
   }
   .sources {
     font-size: 14px;
-    padding: 13px;
   }
   .lesson-tools {
     gap: 6px;
@@ -490,9 +467,6 @@
   }
   .question-type {
     font-size: 13px;
-  }
-  .study-figure {
-    padding: 6px;
   }
   .step-bank button,
   .sequence button,
@@ -543,7 +517,7 @@
   }
   .explain {
     font-size: 15px;
-    padding: 14px;
+    padding-top: 16px;
   }
   .advance .btn {
     width: 100%;

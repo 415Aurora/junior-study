@@ -6,7 +6,7 @@
   --green: #188254;
   --forest: #105739;
   --soft: #e9f6ed;
-  --muted: #6b7b74;
+  --muted: #617368;
   --line: #e1e9e2;
   --shadow: 0 3px 12px #213d2d05, 0 1px 3px #213d2d03;
   color-scheme: light;
@@ -84,6 +84,9 @@ body {
   display: flex;
   flex-direction: column;
 }
+body:has(.page-cards, .page-lesson, .page-practice, .page-quiz, .page-mistakes) {
+  background: white;
+}
 header {
   background: #fff;
   border-bottom: 1px solid var(--line);
@@ -123,7 +126,6 @@ footer,
 .set a,
 .profile > div,
 .reader aside h2,
-.hint,
 .widget-row,
 .tabs {
   display: flex;
@@ -278,10 +280,7 @@ main {
   font-weight: 600;
   color: #226946;
   font-size: 14px;
-  padding: 6px 13px;
-  border-radius: 24px;
-  background: #cfeeda9c;
-  border: 1px solid #a9dbbe73;
+  padding: 5px 0;
 }
 .edition i {
   background: #66a484;
@@ -529,10 +528,7 @@ h2 .icon,
   line-height: 1.6;
   font-weight: 600;
   letter-spacing: 0.5px;
-  padding: 3px 11px;
-  background: var(--bg);
-  color: var(--accent);
-  border-radius: 8px;
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
 }
 .chapter h3 {
   font-size: clamp(17px, 6.25cqw, 21px);
@@ -661,7 +657,8 @@ footer span + span {
   align-items: start;
 }
 .reader aside {
-  padding: 22px 12px;
+  padding: 4px 20px 10px 0;
+  border-right: 1px solid var(--line);
   position: sticky;
   top: 20px;
   max-height: calc(100vh - 40px);
@@ -701,14 +698,14 @@ details[open] > summary > .icon {
   color: #58665e;
   padding: 11px 12px 11px 19px;
   line-height: 1.5;
-  border-radius: 9px;
+  border-left: 2px solid transparent;
 }
 .lesson-link:hover,
 .reader aside summary:hover {
   color: var(--green);
 }
 .lesson-link[aria-current] {
-  background: var(--soft);
+  border-color: currentColor;
   color: var(--green);
   font-weight: 600;
 }
@@ -716,7 +713,7 @@ details[open] > summary > .icon {
   color: var(--green);
 }
 .lesson {
-  padding: 34px clamp(26px, 3.3vw, 48px);
+  padding: 4px clamp(10px, 2.2vw, 30px);
   min-width: 0;
 }
 .lesson h1 {
@@ -740,17 +737,17 @@ details[open] > summary > .icon {
   gap: 10px;
 }
 .point {
-  margin: 0 -12px;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 18px 0;
+}
+.point + .point {
+  border-top: 1px solid var(--line);
 }
 .point h3 span {
   color: #237849;
-  background: #e2f3e6;
   font-size: 14px;
   width: 25px;
   height: 25px;
-  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
   display: grid;
   place-items: center;
 }
@@ -799,21 +796,18 @@ details[open] > summary > .icon {
 }
 .tip,
 .think {
-  padding: 17px 20px;
-  border-radius: 14px;
+  padding: 8px 0;
   line-height: 1.8;
   margin-top: 16px;
 }
 .tip {
-  background: #fff7e4;
+  padding-left: 16px;
+  border-left: 3px solid #e7b552;
   color: #73542a;
 }
 .tip b {
   color: #96631d;
   gap: 7px;
-}
-.think {
-  background: #f0f7f1;
 }
 .think summary b {
   color: var(--green);
@@ -834,8 +828,7 @@ details[open] > summary > .icon {
   gap: 12px;
   margin-bottom: 22px;
 }
-select,
-.filter {
+select {
   font-size: 15px;
   background: #fff;
   border: 1px solid #dbe5dc;
@@ -844,58 +837,11 @@ select,
   height: 42px;
   gap: 8px;
 }
-.filter[aria-pressed='true'] {
-  background: #e0f4e6;
-  color: var(--green);
-  border-color: #b3dbc4;
-}
 .end {
   margin-left: auto;
 }
 .card-grid {
   align-items: stretch;
-}
-.flash {
-  position: relative;
-  background: linear-gradient(130deg, #fff 40%, var(--tint));
-}
-.flash details:not([open]),
-.flash summary {
-  height: 100%;
-}
-.flash summary {
-  padding: 22px 24px;
-}
-.flash .star {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-}
-.flash strong {
-  display: block;
-  font-size: 19px;
-  margin: 18px 0 16px;
-}
-.hint {
-  gap: 6px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.hint .icon {
-  margin: 0;
-}
-.flash details[open] .hint span {
-  display: none;
-}
-.flash details[open] .hint:after {
-  content: '收起释义';
-}
-.flash p {
-  padding: 0 24px;
-  margin: 0;
-}
-.flash a {
-  padding: 18px 24px 22px;
 }
 .empty,
 .result {
@@ -960,8 +906,11 @@ select,
   margin-top: auto;
 }
 .mistake {
-  padding: 22px 28px;
-  margin-bottom: 16px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+}
+.page-mistakes {
+  max-width: 960px;
 }
 .mistake h3 {
   margin: 12px 0;
@@ -980,7 +929,7 @@ select,
   min-height: 37px;
 }
 .quiz-wrap {
-  max-width: 780px;
+  max-width: 740px;
   margin: 10px auto;
 }
 .quiz-head {
@@ -998,9 +947,6 @@ select,
 .quiz,
 .result {
   margin-top: 25px;
-}
-.quiz {
-  padding: 32px 40px;
 }
 .quiz h2 {
   font-size: 22px;
@@ -1055,9 +1001,10 @@ select,
   background: #fffc;
 }
 .explain {
-  margin-top: 20px;
-  border-radius: 12px;
-  padding: 17px 20px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0 0;
+  background: transparent;
   line-height: 1.6;
 }
 .explain p {
@@ -1092,10 +1039,8 @@ main:focus-visible {
   outline: none;
 }
 #widget {
-  padding: 20px 24px;
-  background: #f5f9f2;
-  border: 1px solid #e2ecde;
-  border-radius: 16px;
+  padding: 22px 0 8px;
+  border-top: 1px solid var(--line);
 }
 #widget h3 {
   font-size: 17px;
@@ -1442,7 +1387,9 @@ dialog::backdrop {
   .reader aside {
     position: static;
     max-height: none;
-    padding: 10px 15px;
+    padding: 4px 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
     margin-bottom: 15px;
   }
   .reader aside h2,
@@ -1456,6 +1403,9 @@ dialog::backdrop {
     display: inline-flex;
     gap: 5px;
     padding: 8px 10px;
+  }
+  .lesson {
+    padding-inline: 0;
   }
   .set-title .art {
     width: 78px;
@@ -1774,11 +1724,8 @@ dialog::backdrop {
   .quiz-head strong {
     font-size: 15px;
   }
-  .quiz,
-  .lesson,
-  .mistake,
-  .flash summary {
-    padding: 20px 16px;
+  .mistake {
+    padding: 20px 0;
   }
   .quiz h2 {
     font-size: 19px;
@@ -1817,10 +1764,6 @@ dialog::backdrop {
     font-size: 13px;
     gap: 3px;
   }
-  .tip,
-  .think {
-    padding: 14px;
-  }
   .think summary {
     display: block;
   }
@@ -1830,9 +1773,6 @@ dialog::backdrop {
   .think summary svg {
     margin-left: 5px;
     vertical-align: middle;
-  }
-  .reader aside {
-    padding: 10px 12px;
   }
   .lesson-link {
     display: flex;
@@ -1856,7 +1796,7 @@ dialog::backdrop {
     padding: 17px;
   }
   #widget {
-    padding: 15px;
+    padding-top: 18px;
   }
   .widget-row {
     flex-direction: column;

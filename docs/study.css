@@ -27,6 +27,11 @@
 .hero + .daily-plan {
   margin-bottom: 0;
 }
+.page-practice .daily-plan {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
 .daily-plan + .catalog {
   margin-top: 26px;
 }
@@ -241,9 +246,6 @@
   color: var(--green);
   font-size: 14px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: var(--soft);
 }
 .report-title > span,
 .mistake-meta > span {
@@ -306,12 +308,13 @@
   margin: 28px 0 20px;
 }
 .review-metrics a {
-  background: #f4f8f4;
-  border-radius: 12px;
   font-size: 14px;
   line-height: 1.7;
   padding: 16px 0;
   color: #51685c;
+}
+.review-metrics a + a {
+  border-left: 1px solid var(--line);
 }
 .review-metrics a:hover {
   background: var(--soft);
@@ -326,9 +329,7 @@
   margin-bottom: 5px;
 }
 .no-weak {
-  border-radius: 12px;
-  background: #f7faf6;
-  padding: 14px 18px;
+  padding: 8px 0;
 }
 .no-weak > div {
   gap: 10px;
@@ -360,16 +361,13 @@
 }
 .status-chip {
   color: #226d59;
-  background: #edf7f4;
-  border-radius: 8px;
-  padding: 5px 11px;
+  padding-block: 5px;
   font-size: 13px;
   flex: none;
   margin-left: auto;
 }
 .status-chip.needs {
   color: #a24c1f;
-  background: #fff1e4;
 }
 .weak-more summary {
   font-size: 14px;
@@ -452,9 +450,7 @@
 }
 .review-tabs b {
   font-size: 13px;
-  background: #e5f2e9;
-  padding: 3px 7px;
-  border-radius: 8px;
+  font-weight: 500;
 }
 .review-filters {
   gap: 12px;
@@ -880,10 +876,9 @@
   padding: 14px 0;
 }
 .session-row > .recap-body {
-  background: #f7fbf6;
   max-width: none;
-  padding: 18px 22px;
-  border-radius: 12px;
+  padding: 0 0 0 22px;
+  border-left: 2px solid #bdd7c6;
   margin-bottom: 14px;
 }
 .session-row > .recap-body > p:first-child {
@@ -908,7 +903,7 @@
     grid-column: 1/-1;
   }
   .session-row > .recap-body {
-    padding: 14px 10px;
+    padding-left: 10px;
   }
   .result .actions {
     gap: 12px 18px;

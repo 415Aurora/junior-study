@@ -50,7 +50,7 @@
     ['mistakes', '错题本', 'errors'],
   ];
   let course, chapters, lessons, questions, concepts, state, key, route, param, game, toastTimer;
-  let cardChapter = 'all',
+  let cardScope = 'all',
     onlyFav = false,
     allOpen = false;
   const href = (page = 'home', id = '') => '#/' + course.id + '/' + page + (id ? '/' + id : '');
@@ -108,7 +108,7 @@
     recall = window.studyRecall({ state, model, main, ui, icon, label, bar, href, star, save });
     cardMode = 'all';
     reviewFilters = { scope: 'all', cause: '' };
-    cardChapter = 'all';
+    cardScope = 'all';
     guideFilter = 'all';
     onlyFav = false;
     allOpen = false;
@@ -210,7 +210,7 @@
     save();
     main.innerHTML = `<div class="crumbs"><a href="${href()}">章节学习</a>${icon('right', 16)}${ch.name}</div>
   <div class="reader">
-    <aside class="panel">
+    <aside>
       <h2>${icon('book')}课程目录</h2>
       ${chapters
         .map(
@@ -221,7 +221,7 @@
         )
         .join('')}
     </aside>
-    <article class="panel lesson">
+    <article class="lesson">
       <div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${course.edition}教材 第 ${l.page} 页</div>
       <h1>${l.name}</h1>
       <p class="lead">${l.lead}</p>
@@ -267,9 +267,61 @@
   function empty(ico, title, desc, link, text) {
     return `<div class="panel empty">${icon(ico, 44)}<h2>${title}</h2><p>${desc}</p><a class="btn primary" href="${link}">${text}${icon('arrow', 18)}</a></div>`;
   }
+  function conceptRow(c, due, difficult) {
+    const flag = due.has(c.id) ? '今日到期' : difficult.has(c.id) ? '需巩固' : '';
+    return `<div class="flash">
+      <details data-concept="${c.id}" ${allOpen ? 'open' : ''}>
+      <summary><span class="flash-number">${String(c.i + 1).padStart(2, '0')}</span>
+        <strong>${c.name}${state.notes[c.id] ? icon('pen', 15) : ''}</strong>
+        ${ui.guide.card(c, flag)}${icon('down', 18)}
+      </summary>
+      <div class="flash-body">
+        <p>${c.desc}</p>${ui.guide.example(c)}
+        ${c.guide?.refs.length ? ui.guide.marks(c, false, false) : ''}${recall.noteText(c.id)}
+        <div class="flash-actions">${recall.noteButton(c.id, true)}
+          <a class="link" href="${href('recall', 'one~' + c.id)}">${icon('flip', 16)}自测</a>
+          ${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题${icon('right', 15)}</a>` : ''}
+          <a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a>
+        </div>
+      </div></details>${star(c.id)}
+    </div>`;
+  }
+  function cardChapters(list, due, difficult) {
+    const groups = new Map();
+    for (const p of list) {
+      if (!groups.has(p.l)) groups.set(p.l, []);
+      groups.get(p.l).push(p);
+    }
+    return chapters
+      .map((ch) => {
+        const shown = ch.lessons.filter((l) => groups.has(l));
+        if (!shown.length) return '';
+        const count = shown.reduce((sum, l) => sum + groups.get(l).length, 0);
+        return `<section class="card-chapter c${ch.i}" aria-labelledby="chapter-${ch.i}">
+        <div class="card-index">
+          ${art(ch.i)}
+          <div><small>${label(ch.i)}　·　${count} 个知识点</small><h2 id="chapter-${ch.i}">${ch.name}</h2></div>
+          ${shown.length > 1 ? `<div class="section-jumps">${shown.map((l) => `<button data-act="jumpLesson" data-id="${l.id}" aria-controls="cards-${l.id}"><span>${l.j + 1}</span>${l.name}</button>`).join('')}</div>` : ''}
+        </div>
+        <div class="card-lessons">${shown
+          .map(
+            (l) => `<section id="cards-${l.id}" class="card-lesson" tabindex="-1">
+          <div class="card-heading"><h3><span>第${cn(l.j + 1)}节</span>${l.name}</h3>
+          <button class="link" data-act="jumpFilters" title="返回筛选" aria-label="返回知识卡片筛选">${icon('tune', 18)}</button></div>
+          ${groups
+            .get(l)
+            .map((p) => conceptRow(p, due, difficult))
+            .join('')}
+        </section>`,
+          )
+          .join('')}</div>
+      </section>`;
+      })
+      .join('');
+  }
   function renderCards() {
     const { difficult, due } = model.cardFlags(state);
-    const scope = cardChapter === 'all' ? 'all' : 'ch' + cardChapter;
+    const scope = cardScope;
     const mode = onlyFav ? 'fav' : cardMode;
     const filters = {
       all: () => true,
@@ -288,23 +340,15 @@
       ['notes', '有笔记'],
     ];
     main.innerHTML =
-      pageTitle('cards', '知识卡片', '先试着用自己的话解释，再展开核对。') +
+      '<div class="card-intro">' +
+      pageTitle('cards', '知识卡片', '试着用自己的话解释，再点开知识点核对。') +
       recall.entry(mode + '~' + scope + (guideFilter === 'all' ? '' : '~' + guideFilter), list.length) +
-      `<div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<option value="${c.i}" ${Number(cardChapter) === c.i ? 'selected' : ''}>${label(c.i)}　${c.name}</option>`).join('')}</select>
+      `</div><div class="card-browser"><div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}" ${cardScope === 'ch' + c.i ? 'selected' : ''}>${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}" ${cardScope === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}</optgroup>`).join('')}</select>
         ${ui.guide.picker(chapterCards, guideFilter)}
         <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${available.filter(filters.fav).length}</button>
         <button class="link end" data-act="openAll" ${list.length ? '' : 'disabled'}>${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
-        <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div>
-        <div class="card-grid">${list
-          .map(
-            (c) => `<div class="panel flash c${c.l.i}">${star(c.id)}
-        <details data-concept="${c.id}" ${allOpen ? 'open' : ''}><summary><span class="tag">${label(c.l.i)} · 第${cn(c.l.j + 1)}节</span>
-        ${ui.guide.card(c)}<strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span>${state.notes[c.id] ? icon('pen', 15) : ''}${due.has(c.id) ? '<em>今日到期</em>' : difficult.has(c.id) ? '<em>需巩固</em>' : ''}</span></summary>
-        ${c.guide?.refs.length ? ui.guide.marks(c) : ''}<p>${c.desc}</p>${ui.guide.example(c)}${recall.noteText(c.id)}
-        <div class="flash-actions">${recall.noteButton(c.id, true)}<a class="link" href="${href('recall', 'one~' + c.id)}">自测</a>${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题</a>` : ''}<a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a></div>
-        </details></div>`,
-          )
-          .join('')}</div>` +
+        <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div></div>` +
+      cardChapters(list, due, difficult) +
       (list.length
         ? ''
         : empty(
@@ -334,7 +378,7 @@
       (state.pending
         ? `<a class="continue panel" href="${href('quiz', 'resume')}">${icon('retry', 18)} 继续上次练习 <span>已完成 ${state.pending.index} / ${state.pending.ids.length} 题</span>${icon('arrow', 18)}</a>`
         : '') +
-      `<section class="panel builder">
+      `<section class="builder">
       <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
       <div class="builder-fields ${concepts.some((c) => c.guide) ? 'with-guide' : ''}">
       <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -555,7 +599,7 @@
         : game.unsure.length
           ? `已安排 ${game.unsure.length} 道题明天回访。`
           : '';
-      main.innerHTML = `<div class="quiz-wrap"><section class="panel result">
+      main.innerHTML = `<div class="quiz-wrap"><section class="result">
         <div class="score">${score} <small>/ ${total}</small></div>
         <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
         <p>${feedback}${progress}</p>
@@ -580,7 +624,7 @@
           : '再看看这道题';
     main.innerHTML = `<div class="quiz-wrap"><div class="quiz-head"><a href="${back}" class="link">${icon('left', 17)}退出练习</a><strong>${title}</strong><span>${index + 1} / ${total}</span></div>
       ${bar(index + (answered ? 1 : 0), total)}
-      <section class="panel quiz" data-kind="${q.kind}">
+      <section class="quiz" data-kind="${q.kind}">
       <div class="meta"><span class="question-type">${practice.kinds[q.kind]}</span>${label(q.l.i)} · ${q.l.name}${q.reason ? `<em class="task-reason">${q.reason}</em>` : ''}</div>
       <h2>${practice.prompt(q)}</h2>
       ${practice.media(q)}
@@ -816,13 +860,51 @@
       el?.classList.add('highlight');
     }
   }
+  // A note edit or a removed favourite should not collapse the explanations being compared.
+  function refreshCardNotes() {
+    const expanded = Array.from(main.querySelectorAll('details[data-concept][open]'), (el) => ({
+      id: el.dataset.concept,
+      example: !!el.querySelector('.explain-case[open]'),
+      refs: !!el.querySelector('.guide-refs[open]'),
+    }));
+    const y = window.scrollY;
+    renderCards();
+    for (const item of expanded) {
+      const row = main.querySelector(`[data-concept="${item.id}"]`);
+      if (!row) continue;
+      row.open = true;
+      if (item.example) row.querySelector('.explain-case').open = true;
+      if (item.refs) row.querySelector('.guide-refs').open = true;
+    }
+    window.scrollTo(0, y);
+  }
+  let pendingToggle = false;
+  main.addEventListener(
+    'toggle',
+    (event) => {
+      if (!event.target.matches('details[data-concept]') || pendingToggle) return;
+      pendingToggle = true;
+      requestAnimationFrame(() => {
+        pendingToggle = false;
+        if (route !== 'cards') return;
+        const rows = main.querySelectorAll('[data-concept]');
+        if (!rows.length) return;
+        const expanded = !main.querySelector('[data-concept]:not([open])');
+        if (expanded === allOpen) return;
+        allOpen = expanded;
+        main.querySelector('[data-act="openAll"]').textContent =
+          (expanded ? '全部收起' : '全部展开') + ' (' + rows.length + ')';
+      });
+    },
+    true,
+  );
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (a) {
       const target = a.getAttribute('href');
       modal.close();
       if (target === href('cards') && !a.hasAttribute('data-keep')) {
-        cardChapter = 'all';
+        cardScope = 'all';
         guideFilter = 'all';
         cardMode = 'all';
         onlyFav = false;
@@ -893,7 +975,8 @@
       }
       case 'favorites':
         modal.close();
-        cardChapter = 'all';
+        cardScope = 'all';
+        guideFilter = 'all';
         onlyFav = true;
         if (route === 'cards') renderCards();
         else location.hash = href('cards');
@@ -901,10 +984,13 @@
       case 'star': {
         toggle(state.fav, id);
         if (route === 'cards' && onlyFav) {
-          renderCards();
+          refreshCardNotes();
           break;
         }
-        btn.outerHTML = star(id);
+        const updated = state.fav.includes(id);
+        btn.setAttribute('aria-pressed', String(updated));
+        btn.title = updated ? '取消收藏' : '收藏知识点';
+        btn.setAttribute('aria-label', btn.title);
         const filter = main.querySelector('.filter');
         if (filter)
           filter.innerHTML =
@@ -914,7 +1000,7 @@
               (p) =>
                 state.fav.includes(p.id) &&
                 model.guideMatches(p, guideFilter) &&
-                model.matches(p, cardChapter === 'all' ? 'all' : 'ch' + cardChapter),
+                model.matches(p, cardScope),
             ).length;
         break;
       }
@@ -922,6 +1008,17 @@
         onlyFav = false;
         cardMode = id;
         renderCards();
+        main.querySelector('.card-modes [aria-pressed="true"]')?.focus({ preventScroll: true });
+        break;
+      case 'jumpLesson': {
+        const target = $('cards-' + id);
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+        break;
+      }
+      case 'jumpFilters':
+        $('chapter').focus({ preventScroll: true });
+        main.querySelector('.card-browser').scrollIntoView({ block: 'start' });
         break;
       case 'reveal':
       case 'rate':
@@ -936,11 +1033,15 @@
         cardMode = 'all';
         onlyFav = !onlyFav;
         renderCards();
+        main.querySelector('.filter')?.focus({ preventScroll: true });
         break;
-      case 'openAll':
+      case 'openAll': {
         allOpen = !allOpen;
-        renderCards();
+        const rows = main.querySelectorAll('details[data-concept]');
+        for (const row of rows) row.open = allOpen;
+        btn.textContent = (allOpen ? '全部收起' : '全部展开') + ' (' + rows.length + ')';
         break;
+      }
       case 'answer':
         answer([game.items[game.index].choices[Number(id)]]);
         break;
@@ -963,7 +1064,7 @@
       $(e.target.id)?.focus({ preventScroll: true });
     }
     if (['chapter', 'guide-filter'].includes(e.target.id)) {
-      if (e.target.id === 'chapter') cardChapter = e.target.value;
+      if (e.target.id === 'chapter') cardScope = e.target.value;
       else guideFilter = e.target.value;
       renderCards();
       $(e.target.id)?.focus({ preventScroll: true });
@@ -1003,14 +1104,8 @@
       modal.close();
       if (route === 'recall') recall.render(false);
       if (route === 'cards') {
-        const expanded = Array.from(
-          main.querySelectorAll('details[data-concept][open]'),
-          (el) => el.dataset.concept,
-        );
-        renderCards();
-        main
-          .querySelectorAll('details[data-concept]')
-          .forEach((el) => (el.open = expanded.includes(el.dataset.concept)));
+        refreshCardNotes();
+        main.querySelector(`.flash [data-act="note"][data-id="${id}"]`)?.focus({ preventScroll: true });
       }
       if (route === 'lesson') {
         const el = $('point-' + p.i);

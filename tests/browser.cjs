@@ -369,6 +369,49 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         }
       });
     }
+    await p.evaluate(() => go('cards'));
+    assert.equal(await p.locator('.card-chapter').count(), 6);
+    assert.equal(await p.locator('.card-lesson').count(), 15);
+    await p.click('[data-act="jumpLesson"][data-id="plant-cell"]');
+    assert.ok(
+      await p
+        .locator('#cards-plant-cell')
+        .evaluate((el) => document.activeElement === el && el.getBoundingClientRect().top < 40),
+    );
+    await p.setViewportSize({ width: 320, height: 680 });
+    await p.click('#cards-plant-cell [data-act="jumpFilters"]');
+    assert.ok(
+      await p
+        .locator('#chapter')
+        .evaluate((el) => document.activeElement === el && el.getBoundingClientRect().top < 100),
+    );
+    await p.selectOption('#chapter', 'plant-cell');
+    assert.equal(await p.locator('.card-lesson').count(), 1);
+    assert.equal(await p.locator('.flash').count(), 14);
+    await p.selectOption('#guide-filter', 'freq');
+    assert.equal(await p.locator('.flash').count(), 6);
+    assert.ok(await p.locator('.recall-entry a[href$="all~plant-cell~freq"]').isVisible());
+    const row = p.locator('[data-concept="plant-cell-2"]');
+    await row.locator(':scope > summary').click();
+    await row.locator('.explain-case summary').click();
+    await row.locator('.guide-refs summary').click();
+    await row.locator('[data-act="note"]').click();
+    await p.fill('#point-form textarea', '叶绿体和绿色叶肉细胞');
+    await p.click('#point-form button');
+    assert.equal(await row.locator('details[open]').count(), 2);
+    await p.click('[data-act="openAll"]');
+    assert.equal(await p.locator('[data-concept][open]').count(), 6);
+    await p.click('[data-act="openAll"]');
+    assert.equal(await p.locator('[data-concept][open]').count(), 0);
+    await row.locator(':scope > summary').click();
+    assert.equal(await row.locator('details[open]').count(), 2);
+    await p.selectOption('#chapter', 'ch0');
+    await p.selectOption('#guide-filter', 'all');
+    assert.equal(await p.locator('.flash').count(), 42);
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    console.log(
+      'Chapter index, lesson filters and expanded card examples survive note edits and bulk toggles',
+    );
     await p.evaluate(() => go('home'));
     await p.keyboard.press('/');
     await p.fill('#query', '气囊与双重呼吸');

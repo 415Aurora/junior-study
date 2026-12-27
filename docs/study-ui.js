@@ -124,7 +124,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         : tab === 'done'
           ? '已完成 3 次回访'
           : (r.marked ? '主动标记 · ' : '') + shortDate(r.due) + ' · 第 ' + (r.stage + 1) + ' 次回访';
-    return `<article class="panel mistake" data-question="${q.id}">
+    return `<article class="mistake" data-question="${q.id}">
         <div class="mistake-meta"><a href="${topicURL(q)}" class="link">${label(q.l.i)} · ${q.l.name}${icon('right', 15)}</a><span>${status}</span></div>
         <h3><span class="question-type">${practice.kinds[q.kind]}</span>${practice.prompt(q)}</h3>
         <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}

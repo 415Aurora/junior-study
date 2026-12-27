@@ -1,9 +1,7 @@
 .guide-start {
-  padding: 17px 20px;
-  border: 1px solid #d7e9dc;
-  border-radius: 16px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
   margin: 22px 0;
-  background: linear-gradient(115deg, #f0f8ed, #f6fbf9);
 }
 .guide-start > strong,
 .guide-start > div,
@@ -23,19 +21,29 @@
   font-size: 16px;
 }
 .guide-start > div {
-  margin: 13px 0 10px;
+  margin: 8px 0 2px;
+  gap: 3px 24px;
   flex-wrap: wrap;
 }
 .guide-start a {
-  font-size: 14px;
-  background: white;
-  border: 1px solid #d3e6da;
-  padding: 7px 11px;
-  border-radius: 9px;
+  font-size: 15px;
   color: #205d40;
+  align-items: baseline;
+  min-height: 36px;
+  line-height: 1.6;
+  padding: 6px 0;
 }
-.guide-start a:hover {
-  border-color: #65a583;
+.guide-index a span {
+  display: inline-block;
+  margin-right: 8px;
+  color: #72847a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.guide-start a:hover,
+.builder .guide-quick a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .guide-start summary {
   font-size: 13px;
@@ -60,27 +68,23 @@
   margin: 5px 0 5px 35px;
 }
 .study-rank,
-.guide-freq {
+.guide-freq,
+.guide-warning {
   font-size: 12px;
   line-height: 1.7;
-  padding: 2px 8px;
-  border-radius: 6px;
   gap: 6px;
   font-weight: 600;
   flex: none;
 }
 .study-rank.top {
-  background: #fff0da;
   color: #884613;
   --bars: 100%;
 }
 .study-rank.base {
-  background: #e6f5ec;
   color: #24694c;
   --bars: 66.67%;
 }
 .study-rank.extra {
-  background: #eceffa;
   color: #495990;
   --bars: 33.33%;
 }
@@ -106,8 +110,8 @@
     0 100%
   );
 }
-.guide-freq {
-  background: #fff0eb;
+.guide-freq,
+.guide-warning {
   color: #a1452a;
 }
 .point .topic-drill {
@@ -167,9 +171,7 @@
   color: #a04528;
 }
 .explain-case {
-  border-radius: 10px;
-  background: #f4f8f5;
-  margin-top: 11px;
+  margin-top: 5px;
   clear: both;
 }
 .point .explain-case {
@@ -182,7 +184,7 @@
   line-height: 1.6;
   font-size: 15px;
   font-weight: 500;
-  padding: 11px 14px;
+  padding: 8px 0;
   gap: 10px;
   height: auto;
   margin: 0;
@@ -191,10 +193,7 @@
   display: block;
   flex: none;
   color: #266746;
-  background: #def0e6;
-  border-radius: 5px;
-  font-size: 12px;
-  padding: 1px 6px;
+  font-size: 14px;
 }
 .explain-case summary > .icon {
   flex: none;
@@ -206,7 +205,8 @@
 .flash .explain-case p,
 .topic-detail .explain-case p {
   margin: 0;
-  padding: 1px 15px 14px;
+  padding: 2px 0 7px 13px;
+  border-left: 2px solid #a4ccb2;
   font-size: 15px;
   line-height: 1.85;
   color: #384f43;
@@ -216,41 +216,12 @@
 .guide-start > details summary:hover {
   color: #14804e;
 }
-.flash .rank-line {
-  margin: 13px 0 0;
-  flex-wrap: wrap;
-}
-.flash .rank-line + strong {
-  margin: 10px 0 14px;
-}
-.flash .explain-case,
 .flash .guide-marks {
-  margin: 10px 22px;
+  margin: 6px 0 0;
 }
-.flash .guide-marks {
-  margin-top: 0;
-}
-.flash .guide-marks .study-rank {
-  display: none;
-}
-.flash .guide-refs:not([open]),
-.flash .explain-case:not([open]) {
-  height: auto;
-}
-.flash .explain-case {
-  background: #ffffffbd;
-  border: 1px solid #dfeae3;
-}
-.flash .explain-case > summary,
-.topic-detail .explain-case > summary {
-  font-size: 14px;
-}
-.flash .explain-case p,
+.topic-detail .explain-case > summary,
 .topic-detail .explain-case p {
   font-size: 14px;
-}
-.topic-detail .explain-case {
-  background: white;
 }
 .topic-detail .explain-case:not([open]) summary .icon,
 .topic-detail .guide-refs:not([open]) summary .icon {
@@ -265,15 +236,14 @@
 }
 @media (max-width: 700px) {
   .guide-start {
-    padding: 14px 13px;
+    padding-top: 16px;
     margin: 16px 0;
   }
   .guide-start > div {
-    gap: 6px;
+    gap: 0 18px;
   }
   .guide-start a {
-    font-size: 13px;
-    padding: 7px 9px;
+    font-size: 14px;
   }
   .point > .guide-marks,
   .point .explain-case {
@@ -294,18 +264,14 @@
   }
   .explain-case > summary,
   .flash .explain-case > summary {
-    padding: 10px 11px;
+    padding: 8px 0;
     gap: 7px;
     font-size: 14px;
   }
   .explain-case p,
   .lesson .explain-case p {
     font-size: 14px;
-    padding: 0 12px 12px;
-  }
-  .flash .explain-case,
-  .flash .guide-marks {
-    margin-inline: 16px;
+    padding: 0 0 3px 12px;
   }
   .card-filters #guide-filter,
   .card-filters #chapter {
@@ -313,14 +279,7 @@
     min-width: 0;
     width: 48%;
     font-size: 13px;
-    padding: 7px;
-  }
-}
-@media (max-width: 370px) {
-  .card-filters #guide-filter,
-  .card-filters #chapter {
-    flex-basis: 100%;
-    width: 100%;
+    padding: 7px 0;
   }
 }
 
@@ -354,7 +313,7 @@
 }
 .builder .guide-quick {
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 4px 22px;
   margin: 18px 0 9px;
   padding-top: 16px;
   border-top: 1px solid #d3e5d9;
@@ -366,20 +325,12 @@
 }
 .builder .guide-quick a,
 .guide-start .guide-drill a {
-  background: #ffffffdb;
-  border: 1px solid #d2e7d7;
-  color: #24593d;
-  border-radius: 9px;
-  font-size: 13px;
-  min-height: 36px;
+  color: #176043;
+  font-size: 14px;
+  min-height: 38px;
   height: auto;
-  padding: 8px 11px;
+  padding: 6px 0;
   line-height: 1.5;
-}
-.builder .guide-quick a:hover,
-.guide-start .guide-drill a:hover {
-  background: #def3e5;
-  border-color: #92bb9e;
 }
 .source-disclaimer {
   color: #50695b;
@@ -387,13 +338,12 @@
   line-height: 1.75;
 }
 .guide-start .guide-drill {
-  margin: 10px 0 5px;
+  margin: 8px 0 4px;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 2px 22px;
 }
 .guide-start .guide-drill a {
   font-weight: 600;
-  background: #e4f2e9;
 }
 @media (max-width: 720px) {
   .builder .guide-quick {
@@ -405,8 +355,8 @@
     grid-column: 1/-1;
   }
   .builder .guide-quick a {
-    padding: 8px 4px;
-    justify-content: center;
+    padding: 7px 0;
+    justify-content: flex-start;
     gap: 3px;
     font-size: 13px;
   }
@@ -426,10 +376,8 @@
 }
 
 .worked {
-  border: 1px solid #e8dec9;
-  scroll-margin-top: 88px;
-  background: #fffdf7;
-  border-radius: 14px;
+  border-block: 1px solid var(--line);
+  scroll-margin-top: 28px;
   margin: 20px 0;
   line-height: 1.8;
 }
@@ -440,15 +388,12 @@
   gap: 10px;
 }
 .worked > summary {
-  padding: 15px 18px;
+  padding: 16px 0;
   line-height: 1.6;
 }
 .worked > summary b {
-  background: #f9eacb;
   color: #815319;
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 7px;
+  font-size: 14px;
   flex: none;
 }
 .worked > summary strong {
@@ -464,16 +409,15 @@
   border-radius: 12px;
 }
 .worked-body {
-  padding: 0 20px 19px;
+  padding: 0 0 19px;
   color: #354f43;
   font-size: 16px;
 }
 .wrong-example {
-  padding: 12px 16px;
-  background: #fff2eb;
+  padding-left: 14px;
+  border-left: 3px solid #eaab94;
   color: #724131;
   margin: 14px 0;
-  border-radius: 10px;
 }
 .wrong-example b {
   font-size: 14px;
@@ -493,10 +437,6 @@
 }
 .worked-visual {
   margin: 12px 0 18px;
-  border-radius: 12px;
-  border: 1px solid #dce9df;
-  background: #fff;
-  overflow: hidden;
 }
 .worked-visual svg {
   display: block;
@@ -506,10 +446,11 @@
 }
 .worked-visual figcaption {
   margin: 0;
-  padding: 10px 15px;
+  padding: 5px 0;
+  text-align: center;
   line-height: 1.75;
   font-size: 14px;
-  background: #f1f7f1;
+
   color: #345344;
 }
 .solution-steps ol {
@@ -551,9 +492,8 @@
   word-break: normal;
 }
 .worked-response {
-  background: #eaf6e9;
-  padding: 14px 16px;
-  border-radius: 10px;
+  padding-left: 14px;
+  border-left: 3px solid #7fbc93;
 }
 .worked-response b {
   font-size: 14px;
@@ -570,16 +510,11 @@
 }
 .guide-start .guide-drill a:first-child[href$='/worked'] {
   color: #785421;
-  background: #fff3dd;
-  border-color: #ecdcb9;
 }
 @media (max-width: 700px) {
-  .worked-visual {
-    margin-inline: -8px;
-  }
   .worked-visual figcaption {
     font-size: 13px;
-    padding: 9px 11px;
+    padding: 7px 0;
   }
   .solution-steps {
     scroll-margin-top: 10px;
@@ -588,23 +523,22 @@
     scroll-margin-top: 10px;
   }
   .worked > summary {
-    padding: 13px;
+    padding-block: 13px;
     gap: 8px;
   }
   .worked > summary strong {
     font-size: 15px;
   }
   .worked > summary b {
-    font-size: 12px;
-    padding: 2px 6px;
+    font-size: 13px;
   }
   .worked-body {
-    padding: 0 14px 14px;
+    padding-bottom: 14px;
     font-size: 15px;
   }
   .wrong-example,
   .worked-response {
-    padding: 11px 13px;
+    padding-left: 12px;
   }
   .solution-steps li {
     padding-left: 30px;
@@ -614,11 +548,11 @@
     height: 22px;
   }
   .guide-start .guide-drill {
-    gap: 6px;
+    gap: 4px 16px;
   }
   .guide-start .guide-drill a {
-    font-size: 12px;
-    padding: 6px 8px;
+    font-size: 13px;
+    padding: 6px 0;
     gap: 4px;
   }
   .guide-start .guide-drill a .icon {
