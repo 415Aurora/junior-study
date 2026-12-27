@@ -99,6 +99,22 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           for (const route of ['home', 'practice', 'cards', 'report', 'mistakes', 'atlas/all']) {
             await moveToRoute(route);
             fits();
+            if (route === 'home' && innerWidth <= 700) {
+              one('[data-act="view"][data-id="list"]').click();
+              const rows = many('.chapters.list .chapter');
+              check(
+                rows.length === 6 &&
+                  rows.every((el) => {
+                    const title = el.querySelector('h3').getBoundingClientRect();
+                    const tag = el.querySelector('.tag').getBoundingClientRect();
+                    const progress = el.querySelector('.chap-progress').getBoundingClientRect();
+                    return title.height < 28 && title.top < tag.bottom && title.right <= progress.left;
+                  }),
+                'list view heading, chapter number or percentage misplaced',
+              );
+              fits();
+              one('[data-act="view"][data-id="grid"]').click();
+            }
             const boxes = many('.head nav a,.trail-map a,.practice-line>div a').map((e) =>
               e.getBoundingClientRect(),
             );
