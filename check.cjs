@@ -50,6 +50,11 @@ for (const c of window.courses) {
           l.id + ' 例题缺项',
         );
         assert.ok(w.steps.length === 3 && w.steps.every(([s, t]) => s && t), l.id + ' 讲解缺步骤');
+        if (c.id === 'bio7a' || w.visual) {
+          assert.ok(w.visual?.alt && w.visual.caption, l.id + ' 缺少精讲图描述');
+          assert.match(w.visual.svg, /^<svg role="img" aria-label="[^"]+" viewBox="0 0 340 \d+"/);
+          assert.doesNotMatch(w.visual.svg, /undefined|NaN|<script|onload=/i);
+        }
         if (w.table)
           assert.ok(
             w.table.every((row) => row.length === w.table[0].length && row.every(Boolean)),

@@ -488,6 +488,30 @@
   width: fit-content;
   padding: 5px 0;
 }
+.solution-steps {
+  scroll-margin-top: 86px;
+}
+.worked-visual {
+  margin: 12px 0 18px;
+  border-radius: 12px;
+  border: 1px solid #dce9df;
+  background: #fff;
+  overflow: hidden;
+}
+.worked-visual svg {
+  display: block;
+  width: min(100%, 448px);
+  margin: 10px auto 6px;
+  font-family: inherit;
+}
+.worked-visual figcaption {
+  margin: 0;
+  padding: 10px 15px;
+  line-height: 1.75;
+  font-size: 14px;
+  background: #f1f7f1;
+  color: #345344;
+}
 .solution-steps ol {
   padding-left: 0;
   list-style: none;
@@ -550,6 +574,16 @@
   border-color: #ecdcb9;
 }
 @media (max-width: 700px) {
+  .worked-visual {
+    margin-inline: -8px;
+  }
+  .worked-visual figcaption {
+    font-size: 13px;
+    padding: 9px 11px;
+  }
+  .solution-steps {
+    scroll-margin-top: 10px;
+  }
   .worked {
     scroll-margin-top: 10px;
   }

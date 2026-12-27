@@ -711,7 +711,12 @@
         const w = l.walkthrough;
         if (!w) continue;
         const prompt = ['例题精讲', w.title, w.question, w.wrong].some(contains);
-        const solution = [...w.steps.flat(), w.answer, ...(w.table || []).flat()].some(contains);
+        const solution = [
+          ...w.steps.flat(),
+          w.answer,
+          w.visual?.caption || '',
+          ...(w.table || []).flat(),
+        ].some(contains);
         if (prompt || solution)
           worked.push({
             l,

@@ -76,6 +76,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
       <div class="worked-body"><p>${w.question}</p>
       <div class="wrong-example"><b>常见误答</b>${w.wrong}</div>
       <details class="solution-steps"><summary>哪里想错了？看分步解析${icon('down', 17)}</summary>
+      ${w.visual ? `<figure class="worked-visual">${w.visual.svg}<figcaption>${w.visual.caption}</figcaption></figure>` : ''}
       <ol>${w.steps.map(([name, reason]) => `<li><strong>${name}</strong><p>${reason}</p></li>`).join('')}</ol>
       ${
         w.table

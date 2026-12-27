@@ -113,8 +113,23 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           await go('lesson/' + l.id);
           if (qa('.point').length !== l.points.length || !get('.sources')) throw Error(l.id);
           if (!get('.worked') || !get('.solution-steps')) throw Error('missing walkthrough ' + l.id);
+          const visual = get('.worked-visual svg');
+          if (!visual || visual.checkVisibility()) throw Error('visible answer ' + l.id);
           get('.worked').open = true;
+          if (visual.checkVisibility()) throw Error('visible before solution ' + l.id);
           get('.solution-steps').open = true;
+          const v = visual.viewBox.baseVal;
+          const box = visual.getBBox();
+          if (
+            !visual.checkVisibility() ||
+            visual.getAttribute('aria-label') !== l.walkthrough.visual.alt ||
+            visual.getBoundingClientRect().width < 220 ||
+            box.x < 0 ||
+            box.y < 0 ||
+            box.x + box.width > v.width ||
+            box.y + box.height > v.height
+          )
+            throw Error('misplaced figure ' + l.id);
           if (
             !get('.worked-response').innerText.includes(l.walkthrough.answer) ||
             !get('.worked-links a').hash.endsWith('/point-' + (l.walkthrough.point - 1))
