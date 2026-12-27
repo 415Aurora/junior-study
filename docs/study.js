@@ -75,6 +75,27 @@ const Study = (() => {
     const byQuestion = new Map(questions.map((q) => [q.id, q]));
     const ranges = new Set(['all', ...lessons.map((l) => 'ch' + l.i), ...byLesson.keys()]);
     const matches = (q, scope) => scope === 'all' || scope === q.l.id || scope === 'ch' + q.l.i;
+    function mixPool(range, kind = 'all', guide = 'all') {
+      return questions.filter(
+        (q) => matches(q, range) && (kind === 'all' || q.kind === kind) && guideMatches(q.topic, guide),
+      );
+    }
+    // When several equally new questions cover one topic, give the other
+    // topics in the selected group a turn before repeating it.
+    function sample(shuffled, attempts, size) {
+      const seen = new Map();
+      return shuffled
+        .map((q) => {
+          const tries = attempts[q.id] || 0,
+            key = (q.topic?.id || q.l.id) + '|' + tries;
+          const repeat = seen.get(key) || 0;
+          seen.set(key, repeat + 1);
+          return { q, tries, repeat };
+        })
+        .sort((a, b) => a.tries - b.tries || a.repeat - b.repeat)
+        .slice(0, size)
+        .map((r) => r.q);
+    }
     function pendingOf(p) {
       if (!obj(p) || typeof p.id !== 'string' || !Array.isArray(p.ids) || p.ids.length > questions.length)
         return null;
@@ -86,18 +107,18 @@ const Study = (() => {
         count(p.score) > p.index
       )
         return null;
-      const [kind, range, type, size] = p.id.split('~');
+      const [kind, range, type, size, guide = 'all'] = p.id.split('~');
       let pool, length;
       if (p.id === 'random') {
         pool = questions;
         length = Math.min(10, pool.length);
       } else if (
         kind === 'mix' &&
-        p.id.split('~').length === 4 &&
+        [4, 5].includes(p.id.split('~').length) &&
         ranges.has(range) &&
         (size === 'all' || /^(5|10|20|30)$/.test(size))
       ) {
-        pool = questions.filter((q) => matches(q, range) && (type === 'all' || type === q.kind));
+        pool = mixPool(range, type, guide);
         length = size === 'all' ? pool.length : Math.min(Number(size), pool.length);
       } else if (
         ['apply', 'challenge'].includes(kind) &&
@@ -119,7 +140,7 @@ const Study = (() => {
         const expected =
           kind === 'mix' && size !== 'all' ? Math.min(Number(size), former.length) : former.length;
         return (
-          (kind === 'mix' || /^ch\d+$/.test(kind)) &&
+          ((kind === 'mix' && guide === 'all') || /^ch\d+$/.test(kind)) &&
           expected === list.length &&
           list.every((id) => !byQuestion.get(id)[flag])
         );
@@ -492,7 +513,7 @@ const Study = (() => {
     }
     function guideMatches(p, filter = 'all') {
       if (filter === 'all') return true;
-      if (!p.guide) return false;
+      if (!p?.guide) return false;
       if (['1', '2', '3'].includes(filter)) return p.guide.level === Number(filter);
       return p.guide.refs.some(({ book, mark }) =>
         filter === 'freq'
@@ -568,6 +589,8 @@ const Study = (() => {
       rateCard,
       cardFlags,
       guideMatches,
+      mixPool,
+      sample,
       cardQueue,
       questions,
       concepts,

@@ -112,7 +112,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         for (const l of ls) {
           await go('lesson/' + l.id);
           if (qa('.point').length !== l.points.length || !get('.sources')) throw Error(l.id);
-          if (qa('.guide-start a').length !== l.guide.filter((g) => g.level === 3).length)
+          if (
+            qa('.guide-start a[href*="/lesson/"]').length !== l.guide.filter((g) => g.level === 3).length
+          )
             throw Error('guide list ' + l.id);
           for (const [i, section] of qa('.point').entries()) {
             if (
@@ -210,6 +212,14 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       }),
     );
     await p.evaluate(() => go('practice'));
+    await p.selectOption('#quiz-guide', 'freq');
+    assert.ok((await p.locator('#begin').getAttribute('href')).endsWith('~freq'));
+    await p.selectOption('#range', 'conservation');
+    assert.equal(await p.locator('#begin').getAttribute('href'), null);
+    await p.selectOption('#range', 'all');
+    await p.selectOption('#quiz-guide', 'mistake');
+    assert.match(await p.locator('#pool-info').innerText(), /2 个考点，可练 9 题/);
+    await p.selectOption('#quiz-guide', 'all');
     await p.selectOption('#range', 'ch0');
     await p.selectOption('#kind', 'fill');
     await p.selectOption('#amount', '5');

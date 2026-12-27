@@ -62,6 +62,26 @@ test('keep the two guidebooks separate from local study priorities in both notes
     [point.id],
   );
 });
+test('guidebook drills respect the grade, subject area, type and selected size across a reload', () => {
+  const pool = model.mixPool('all', 'all', 'freq');
+  assert.equal(pool.length, 262);
+  assert.equal(model.mixPool('all', 'all', 'mistake').length, 9);
+  assert.equal(model.mixPool('conservation', 'all', 'freq').length, 0);
+  assert.ok(model.mixPool('conservation', 'all', '3').length > 0);
+  const graph = model.mixPool('ch0', 'graph', 'freq');
+  assert.ok(
+    graph.length &&
+      graph.every((q) => q.kind === 'graph' && q.l.i === 0 && model.guideMatches(q.topic, 'freq')),
+  );
+  const attempt = { [pool[0].id]: 2 };
+  const subset = model.sample(pool, attempt, 10);
+  assert.equal(new Set(subset.map((q) => q.topic.id)).size, 10);
+  assert.ok(!subset.includes(pool[0]));
+  const pending = { id: 'mix~all~all~10~freq', ids: subset.map((q) => q.id), index: 2, score: 1 };
+  assert.deepEqual(model.restore({ pending }).pending, pending);
+  pending.ids[0] = model.mixPool('conservation')[0].id;
+  assert.equal(model.restore({ pending }).pending, null);
+});
 test('every quiz has an existing point in the same lesson', () => {
   assert.equal(model.concepts.length, 210);
   assert.equal(model.byQuestion.size, model.questions.length);

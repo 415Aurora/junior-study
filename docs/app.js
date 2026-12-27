@@ -317,8 +317,6 @@
             '浏览所有卡片',
           ));
   }
-  const inRange = (q, range) => range === 'all' || range === 'ch' + q.l.i || range === q.l.id;
-  const inKind = (q, kind) => kind === 'all' || kind === q.kind;
   function renderPractice() {
     const done = questions.filter((q) => state.attempts[q.id]).length;
     const typeCount = new Set(questions.map((q) => q.kind)).size;
@@ -334,13 +332,15 @@
         : '') +
       `<section class="panel builder">
       <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
-      <div class="builder-fields">
+      <div class="builder-fields ${concepts.some((c) => c.guide) ? 'with-guide' : ''}">
       <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      ${concepts.some((c) => c.guide) ? '<label>复习等级或教辅标记<select id="quiz-guide"></select></label>' : ''}
       <label>题型<select id="kind"></select></label>
       <label>每组题量<select id="amount"></select></label>
       <a id="begin" class="btn primary">开始练习${icon('arrow', 18)}</a>
       </div>
       <p id="pool-info" aria-live="polite"></p>
+      ${ui.guide.quick()}
     </section>
     <div class="section-head"><h2>${icon('book', 23)}同步练习</h2></div>
     <div class="card-grid">${chapters
@@ -352,11 +352,15 @@
       )
       .join('')}</div>`;
     const range = $('range'),
+      guide = $('quiz-guide'),
       kind = $('kind'),
       amount = $('amount');
     let preferred = 10;
     function update() {
-      const eligible = questions.filter((q) => inRange(q, range.value));
+      const selected = guide?.value || 'all';
+      const scoped = model.mixPool(range.value);
+      if (guide) guide.innerHTML = ui.guide.options(scoped, selected);
+      const eligible = scoped.filter((q) => model.guideMatches(q.topic, selected));
       const old = kind.value;
       const types = Object.entries(practice.kinds).filter(([k]) => eligible.some((q) => q.kind === k));
       kind.innerHTML =
@@ -368,7 +372,7 @@
           )
           .join('');
       if (types.some(([k]) => k === old)) kind.value = old;
-      const pool = eligible.filter((q) => inKind(q, kind.value));
+      const pool = eligible.filter((q) => kind.value === 'all' || q.kind === kind.value);
       const n = pool.length;
       const sizes = [5, 10, 20, 30].filter((s) => s < n);
       amount.innerHTML =
@@ -376,9 +380,23 @@
         `<option value="all">全部 ${n} 题</option>`;
       amount.value = sizes.includes(preferred) ? String(preferred) : 'all';
       const unseen = pool.filter((q) => !state.attempts[q.id]).length;
-      $('pool-info').textContent = `可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
-      $('begin').href = href('quiz', ['mix', range.value, kind.value, amount.value].join('~'));
+      kind.disabled = amount.disabled = !n;
+      const begin = $('begin');
+      if (!n) {
+        begin.removeAttribute('href');
+        begin.setAttribute('aria-disabled', 'true');
+        $('pool-info').textContent = '当前范围没有对应标记。试试“全部等级与标记”，或换一个章节。';
+        return;
+      }
+      begin.removeAttribute('aria-disabled');
+      const total = new Set(pool.map((q) => q.topic?.id).filter(Boolean)).size;
+      $('pool-info').textContent =
+        `${total ? total + ' 个考点，' : ''}可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
+      const parts = ['mix', range.value, kind.value, amount.value];
+      if (selected !== 'all') parts.push(selected);
+      begin.href = href('quiz', parts.join('~'));
     }
+    if (guide) guide.onchange = update;
     range.onchange = kind.onchange = update;
     amount.onchange = () => {
       preferred = Number(amount.value);
@@ -480,12 +498,15 @@
       title = lesson.name;
       back = lessonLink(lesson.id);
     } else if (id?.startsWith('mix~')) {
-      const [, range, kind, count] = id.split('~');
-      pool = questions.filter((q) => inRange(q, range) && inKind(q, kind));
-      title = kind === 'all' ? '混合练习' : practice.kinds[kind];
+      const [, range, kind, count, filter = 'all'] = id.split('~');
+      pool = model.mixPool(range, kind, filter);
+      title =
+        filter !== 'all' ? ui.guide.names[filter] : kind === 'all' ? '混合练习' : practice.kinds[kind];
       size = count === 'all' ? pool.length : Number(count);
       if (!Number.isSafeInteger(size) || size <= 0) pool = [];
-      lesson = lessons.find((l) => l.id === range && kind === 'all' && size >= pool.length);
+      lesson = lessons.find(
+        (l) => l.id === range && kind === 'all' && filter === 'all' && size >= pool.length,
+      );
     }
     if (!pool?.length) {
       location.replace(back);
@@ -498,8 +519,7 @@
     } else {
       selected = shuffle(pool);
       if (size && size < pool.length) {
-        selected.sort((a, b) => (state.attempts[a.id] || 0) - (state.attempts[b.id] || 0));
-        selected = selected.slice(0, size);
+        selected = model.sample(selected, state.attempts, size);
       }
     }
     game = {

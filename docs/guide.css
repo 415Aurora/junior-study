@@ -323,3 +323,104 @@
     width: 100%;
   }
 }
+
+@media (min-width: 901px) {
+  .builder-fields.with-guide {
+    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1.28fr) minmax(0, 1.1fr) minmax(0, 0.78fr) auto;
+    gap: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .builder-fields.with-guide a {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .builder-fields.with-guide label:nth-child(2) {
+    grid-column: 1/-1;
+  }
+}
+#begin[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.guide-quick,
+.guide-quick strong,
+.builder .guide-quick a,
+.guide-start .guide-drill a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.builder .guide-quick {
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0 9px;
+  padding-top: 16px;
+  border-top: 1px solid #d3e5d9;
+}
+.guide-quick strong {
+  font-size: 14px;
+  color: var(--forest);
+  margin-right: 6px;
+}
+.builder .guide-quick a,
+.guide-start .guide-drill a {
+  background: #ffffffdb;
+  border: 1px solid #d2e7d7;
+  color: #24593d;
+  border-radius: 9px;
+  font-size: 13px;
+  min-height: 36px;
+  height: auto;
+  padding: 8px 11px;
+  line-height: 1.5;
+}
+.builder .guide-quick a:hover,
+.guide-start .guide-drill a:hover {
+  background: #def3e5;
+  border-color: #92bb9e;
+}
+.source-disclaimer {
+  color: #50695b;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.guide-start .guide-drill {
+  margin: 10px 0 5px;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.guide-start .guide-drill a {
+  font-weight: 600;
+  background: #e4f2e9;
+}
+@media (max-width: 720px) {
+  .builder .guide-quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .guide-quick strong {
+    grid-column: 1/-1;
+  }
+  .builder .guide-quick a {
+    padding: 8px 4px;
+    justify-content: center;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .builder .guide-quick .icon:not(strong .icon) {
+    display: none;
+  }
+}
+@media (max-width: 392px) {
+  .builder .guide-quick a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .builder .guide-quick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

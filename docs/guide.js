@@ -63,6 +63,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const hasRefs = l.guide.some((g) => g.refs.length);
     return `<section class="guide-start" aria-label="本节学习建议"><strong>${icon('bolt', 18)}先掌握这 ${points.length} 个考点</strong>
     <div>${points.map((p) => `<a href="${pointURL(p)}">${p.i + 1}　${p.name}</a>`).join('')}</div>
+    <div class="guide-drill">${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
     <details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
     <p>本站按苏教版学习顺序给出建议。先学“优先掌握”，再用“巩固理解”练应用，有余力时看“拓展了解”。</p>
     <p>${hasRefs ? '《53》的“高频、重点、难点、重难”和《必刷题》的“技巧点拨、归纳总结、易错警示”等沿用人教版教辅的主题标记。点开页码可查主题。高频不代表本校考查概率。' : '本节没有匹配到《53》或《必刷题》的明确主题标记，按苏教版教材内容安排复习。'}</p></details></section>`;
@@ -93,22 +94,53 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
       ],
     ],
   ];
-  function picker(list, filter) {
-    if (!topics.length) return '';
-    return `<select id="guide-filter" aria-label="按复习等级或教辅标记筛选"><option value="all">全部等级与标记</option>
-    ${groups
+  const names = Object.fromEntries(
+    groups.flatMap(([name, items]) =>
+      items.map(([id, title]) => [
+        id,
+        (name === '本站复习建议' ? '' : name.split(' · ')[0] + ' ') + title,
+      ]),
+    ),
+  );
+  function options(list, filter) {
+    return `<option value="all">全部等级与标记</option>${groups
       .map(
         ([name, items]) =>
           `<optgroup label="${name}">${items
-            .map(([id, text]) => {
-              const n = list.filter((p) => model.guideMatches(p, id)).length;
-              return `<option value="${id}" ${filter === id ? 'selected' : ''} ${!n && filter !== id ? 'disabled' : ''}>${name.split(' · ')[0] === '本站复习建议' ? '' : name.split(' · ')[0] + ' '}${text} (${n})</option>`;
+            .map(([id]) => {
+              const n = list.filter((p) => model.guideMatches(p.topic || p, id)).length;
+              return `<option value="${id}" ${filter === id ? 'selected' : ''} ${!n && filter !== id ? 'disabled' : ''}>${names[id]} (${n})</option>`;
             })
             .join('')}</optgroup>`,
       )
-      .join('')}</select>`;
+      .join('')}`;
+  }
+  function picker(list, filter) {
+    if (!topics.length) return '';
+    return `<select id="guide-filter" aria-label="按复习等级或教辅标记筛选">${options(list, filter)}</select>`;
+  }
+  const quizLink = (scope, filter, limit = 5) => {
+    const n = model.mixPool(scope, 'all', filter).length;
+    if (!n) return '';
+    const size = Math.min(n, limit);
+    const id = ['mix', scope, 'all', size === n ? 'all' : size, filter].join('~');
+    return `<a href="${href('quiz', id)}">${names[filter]} · ${size} 题${icon('right', 14)}</a>`;
+  };
+  function quick() {
+    if (!topics.length) return '';
+    const sets = [
+      ['freq', 10],
+      ['hard', 5],
+      ['mistake', 10],
+      ['tips', 5],
+    ]
+      .map(([filter, size]) => quizLink('all', filter, size))
+      .join('');
+    return sets
+      ? `<div class="guide-quick" aria-label="全册教辅主题练习"><strong>${icon('book', 17)}全册教辅主题</strong>${sets}</div><small class="source-disclaimer">标签沿用人教版教辅的主题标记。习题由本站编写，答题后可在“回看考点”里查页码。</small>`
+      : '';
   }
   const text = (p) =>
     [levels[p.guide?.level], ...(p.example || []), ...(p.guide?.refs || []).map(detail)].join(' ');
-  return { card, marks, example, intro, picker, text };
+  return { card, marks, example, intro, picker, text, names, options, quick, quizLink };
 };
