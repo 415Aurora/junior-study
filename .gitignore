@@ -1,0 +1,14 @@
+# 只发布网页及其静态资源。原始文档放在仓库之外。
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.zip
+*.rar
+*.7z
+.env*
+node_modules/
+tmp/
+.DS_Store
+Thumbs.db
