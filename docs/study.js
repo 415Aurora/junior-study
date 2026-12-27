@@ -9,6 +9,7 @@ const Study = (() => {
     random: '随机练习',
     lesson: '随堂练习',
     apply: '变式练习',
+    challenge: '综合练习',
     chapter: '整章练习',
     mix: '自选练习',
     weak: '重点巩固',
@@ -64,10 +65,11 @@ const Study = (() => {
     );
     const byConcept = new Map(concepts.map((p) => [p.id, p]));
     const questions = lessons.flatMap((l) =>
-      [...l.quiz, ...(l.more || [])].map((item, i) => {
+      [...l.quiz, ...(l.more || []), ...(l.challenge || [])].map((item, i) => {
         const q = normalize(l, item, i);
         const topic = byConcept.get(l.id + '-' + ((item.topicNumber || l.topicNumbers?.[i]) - 1));
-        return { ...q, topic, extra: i >= l.quiz.length };
+        const challenge = i >= l.quiz.length + (l.more?.length || 0);
+        return { ...q, topic, extra: i >= l.quiz.length, challenge };
       }),
     );
     const byQuestion = new Map(questions.map((q) => [q.id, q]));
@@ -97,8 +99,14 @@ const Study = (() => {
       ) {
         pool = questions.filter((q) => matches(q, range) && (type === 'all' || type === q.kind));
         length = size === 'all' ? pool.length : Math.min(Number(size), pool.length);
-      } else if (kind === 'apply' && byLesson.has(range) && p.id === 'apply~' + range) {
-        pool = questions.filter((q) => q.extra && q.l.id === range);
+      } else if (
+        ['apply', 'challenge'].includes(kind) &&
+        byLesson.has(range) &&
+        p.id === kind + '~' + range
+      ) {
+        pool = questions.filter(
+          (q) => q.extra && q.challenge === (kind === 'challenge') && q.l.id === range,
+        );
         length = pool.length;
       } else if (ranges.has(p.id) && p.id !== 'all') {
         pool = questions.filter((q) => matches(q, p.id) && (!byLesson.has(p.id) || !q.extra));
@@ -106,8 +114,16 @@ const Study = (() => {
       } else return null;
       const eligible = new Set(pool.map((q) => q.id));
       // Retain a complete pre-expansion set when the lesson now includes additional exercises.
-      const former = pool.filter((q) => !q.extra);
-      const legacy = former.length === list.length && list.every((id) => !byQuestion.get(id).extra);
+      const legacy = ['extra', 'challenge'].some((flag) => {
+        const former = pool.filter((q) => !q[flag]);
+        const expected =
+          kind === 'mix' && size !== 'all' ? Math.min(Number(size), former.length) : former.length;
+        return (
+          (kind === 'mix' || /^ch\d+$/.test(kind)) &&
+          expected === list.length &&
+          list.every((id) => !byQuestion.get(id)[flag])
+        );
+      });
       if ((!legacy && length !== list.length) || list.some((id) => !eligible.has(id))) return null;
       const summary = { id: p.id, ids: list, index: p.index, score: count(p.score) };
       const answered = new Set(list.slice(0, p.index));

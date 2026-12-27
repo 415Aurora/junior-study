@@ -13,8 +13,9 @@
     revise: '辨错改写题',
     group: '归类题',
     graph: '统计图题',
+    reading: '材料分析题',
   };
-  const fields = ['fill', 'diagram', 'data', 'revise', 'graph'];
+  const fields = ['fill', 'diagram', 'data', 'revise', 'graph', 'reading'];
   const escape = (s) =>
     String(s)
       .replaceAll('&', '&amp;')
@@ -69,8 +70,120 @@
         return q.answer.map((a) => a[0]);
     }
   }
+  // Numeric blanks use the printed unit, even when the student enters the unit.
+  // Only compare like dimensions. "8" in a millimetre blank is not "8 cm".
+  const units = [
+    ['length', 1, '纳米', 'nm'],
+    ['length', 1000, '微米', 'μm', 'um'],
+    ['length', 1e6, '毫米', 'mm'],
+    ['length', 1e7, '厘米', 'cm'],
+    ['length', 1e9, '米', 'm'],
+    ['mass', 1, '毫克', 'mg'],
+    ['mass', 1000, '克', 'g'],
+    ['mass', 1e6, '千克', 'kg', '公斤'],
+    ['concentration', 1, '毫克/升', 'mg/l', '毫克每升'],
+    ['concentration', 1000, '克/升', 'g/l'],
+    ['temp', 1, '°c', '摄氏度', '度'],
+    ['time', 1, '分钟', '分', 'min'],
+    ['time', 60, '小时', 'h'],
+    ['ratio', 1, '%', '百分比'],
+    ['points', 1, '个百分点'],
+  ];
+  const unitMap = new Map(
+    units.flatMap(([type, factor, ...names]) => names.map((name) => [name, { type, factor }])),
+  );
+  const suffixes = [
+    ...unitMap.keys(),
+    '个',
+    '只次',
+    '只',
+    '条',
+    '倍',
+    '片',
+    '张',
+    '种',
+    '处',
+    '尾',
+    '组',
+    '次',
+    '天',
+    '年',
+    '块',
+    '单位',
+  ].sort((a, b) => b.length - a.length);
+  function printedUnit(q, i) {
+    let part = q.text.split('□')[i + 1];
+    if (q.kind === 'reading') {
+      const prompt = q.questions[i];
+      if (prompt.includes('百分之几')) return '%';
+      part = prompt.split(/多少|几/).at(-1);
+    }
+    const tail = norm(part || '');
+    return suffixes.find((s) => tail.startsWith(s)) || '';
+  }
+  // Common Chinese numbers, without evaluating expressions or accepting a
+  // misplaced decimal point. The answer bank also lists colloquial variants.
+  const digits = '零一二三四五六七八九';
+  function chineseInteger(n) {
+    if (n < 10) return digits[n];
+    for (const [factor, label] of [
+      [10000, '万'],
+      [1000, '千'],
+      [100, '百'],
+      [10, '十'],
+    ]) {
+      if (n < factor) continue;
+      const rest = n % factor;
+      return (
+        (n < 20 ? '' : chineseInteger(Math.floor(n / factor))) +
+        label +
+        (!rest
+          ? ''
+          : (rest < factor / 10 ? '零' : '') +
+            (rest >= 10 && rest < 20 ? '一' : '') +
+            chineseInteger(rest))
+      );
+    }
+  }
+  function numberMatches(q, x, i) {
+    const expected = q.answer[i][0];
+    if (!/^\d+(?:\.\d+)?$/.test(expected)) return false;
+    const target = Number(expected);
+    const field = printedUnit(q, i);
+    let actual = String(x)
+      .normalize('NFKC')
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '')
+      .replace(/[。.]$/, '');
+    if (actual.startsWith('百分之') && field === '%') actual = actual.slice(3) + '%';
+    const suffix = suffixes.find((s) => actual.endsWith(s)) || '';
+    if (suffix) actual = actual.slice(0, -suffix.length);
+    const from = unitMap.get(suffix),
+      to = unitMap.get(field);
+    if (suffix && suffix !== field && (!from || !to || from.type !== to.type)) return false;
+    const expectedInUnit = from && to ? (target * to.factor) / from.factor : target;
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(actual)) actual = actual.replaceAll(',', '');
+    if (/^(\d+(\.\d+)?|\.\d+)$/.test(actual)) {
+      const given = Number(actual);
+      return (
+        Number.isFinite(given) &&
+        Math.abs(given - expectedInUnit) <= Number.EPSILON * Math.abs(expectedInUnit) * 4
+      );
+    }
+    const [whole, dec] = String(expectedInUnit).split('.');
+    if (!/^\d+$/.test(whole) || Number(whole) > 1e8) return false;
+    const spoken =
+      chineseInteger(Number(whole)) + (dec ? '点' + Array.from(dec, (n) => digits[n]).join('') : '');
+    return actual.replaceAll('两', '二').replaceAll('〇', '零') === spoken;
+  }
   function checkField(q, x, i) {
-    if (fields.includes(q.kind)) return q.answer[i].some((a) => norm(a) === norm(x));
+    if (fields.includes(q.kind)) {
+      const numeric = /^\d+(?:\.\d+)?$/.test(q.answer[i][0]);
+      if (numeric && numberMatches(q, x, i)) return true;
+      if (numeric && /[,，、·]/.test(x)) return false;
+      return q.answer[i].some((a) => norm(a) === norm(x));
+    }
     return x === solution(q)[i];
   }
   function grade(q, values) {
@@ -86,7 +199,10 @@
   }
   function media(q) {
     if (q.kind === 'graph') return window.studyChart(q);
-    if (q.kind === 'diagram') return window.studyFigure(q.l.id);
+    if (q.kind === 'diagram')
+      return q.figure ? window.challengeFigure(q.figure) : window.studyFigure(q.l.id);
+    if (q.kind === 'reading')
+      return `<div class="reading-source"><b>阅读材料</b><p>${q.passage}</p></div>`;
     if (q.kind !== 'data') return '';
     const [header, ...rows] = q.table;
     return `<div class="study-table"><table><caption>题目材料 · 示意数据</caption><thead><tr>${header.map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((s) => `<td>${s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -94,6 +210,8 @@
   function rationale(q) {
     const key = solution(q);
     let answer = key.join('、');
+    if (q.kind === 'reading')
+      return `<b>逐问解析</b><ol class="reading-key">${q.questions.map((s, i) => `<li>${q.values ? '' : `<div>${s}</div>`}<b>${key[i]}</b>　${q.solutions[i]}</li>`).join('')}</ol><p>${q.why}</p>`;
     if (q.kind === 'short')
       return `<b>参考答案</b><p>${q.why}</p><b>得分点</b><ol>${key.map((p) => `<li>${p}</li>`).join('')}</ol>`;
     if (q.kind === 'order') answer = key.join(' → ');
@@ -174,11 +292,13 @@
       .map((s, i) => {
         let control;
         const label =
-          q.kind === 'match'
-            ? q.pairs[i][0]
-            : q.kind === 'order'
-              ? '第 ' + (i + 1) + ' 步'
-              : '第 ' + (i + 1) + ' 空';
+          q.kind === 'reading'
+            ? i + 1 + '. ' + q.questions[i]
+            : q.kind === 'match'
+              ? q.pairs[i][0]
+              : q.kind === 'order'
+                ? '第 ' + (i + 1) + ' 步'
+                : '第 ' + (i + 1) + ' 空';
         if (done) {
           const ok = checkField(q, q.values[i], i);
           control = `<span class="field-result ${ok ? 'correct' : 'incorrect'}">${escape(q.values[i])} ${icon(ok ? 'check' : 'close', 17)}</span>`;

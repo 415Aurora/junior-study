@@ -13,6 +13,28 @@ const [q, q2] = model.questions;
 const d = '2026-12-30';
 const at = (n) => study.offset(d, n);
 const answer = (s, right, n = 0, item = q) => model.record(s, item, right, '当时的回答', at(n));
+test('numeric answers respect field units, Chinese notation and dimension changes', () => {
+  const grade = (id, values) => window.Practice.grade(model.byQuestion.get(id), values);
+  for (const pair of [
+    ['200 μm', '0.2毫米'],
+    ['０．２ｍｍ', '两百微米'],
+    ['0.02厘米', '200000纳米'],
+    ['零点二', '二百'],
+  ])
+    assert.ok(grade('scope-challenge-15', pair), JSON.stringify(pair));
+  for (const pair of [
+    ['200毫米', '0.2微米'],
+    ['0.2', '200mg'],
+    ['0,2', '200'],
+    ['0.2', '2、00'],
+    ['2e-1', '200'],
+  ])
+    assert.ok(!grade('scope-challenge-15', pair), JSON.stringify(pair));
+  assert.ok(grade('conservation-challenge-10', ['百分之五十', '60％', '十个百分点']));
+  assert.ok(!grade('conservation-challenge-10', ['50%', '60%', '10%']));
+  assert.ok(grade('microbes-challenge-13', ['1.5 μm', '0.02mm']));
+  assert.ok(grade('plant-cell-apply-14', ['八万微米', '两千倍']));
+});
 test('keep the two guidebooks separate from local study priorities in both notes and recall', () => {
   const stats = model.restore({});
   const point = model.byConcept.get('vertebrate-9');
@@ -41,7 +63,7 @@ test('keep the two guidebooks separate from local study priorities in both notes
   );
 });
 test('every quiz has an existing point in the same lesson', () => {
-  assert.equal(model.concepts.length, 180);
+  assert.equal(model.concepts.length, 210);
   assert.equal(model.byQuestion.size, model.questions.length);
   assert.equal(model.byConcept.size, model.concepts.length);
   for (const item of model.questions) assert.equal(item.topic?.l.id, item.l.id, item.id);
@@ -215,7 +237,10 @@ test('preserves full legacy lesson, chapter and type selections after extra exer
   const list = model.questions.filter((q) => q.l.id === 'scope');
   for (const [id, pool] of [
     ['scope', list.filter((q) => !q.extra)],
-    ['apply~scope', list.filter((q) => q.extra)],
+    ['apply~scope', list.filter((q) => q.extra && !q.challenge)],
+    ['challenge~scope', list.filter((q) => q.challenge)],
+    ['ch0', model.questions.filter((q) => q.l.i === 0 && !q.challenge)],
+    ['mix~scope~all~all', list.filter((q) => !q.challenge)],
     ['ch0', model.questions.filter((q) => q.l.i === 0 && !q.extra)],
     ['mix~scope~all~all', list.filter((q) => !q.extra)],
     ['mix~scope~fill~all', list.filter((q) => !q.extra && q.kind === 'fill')],
@@ -224,10 +249,10 @@ test('preserves full legacy lesson, chapter and type selections after extra exer
     const pending = { id, ids: pool.map((q) => q.id), index: 2, score: 1 };
     assert.deepEqual(model.restore({ pending }).pending, pending, id);
   }
-  assert.equal(list.length, 42);
+  assert.equal(list.length, 60);
   for (const p of model.concepts) {
     const items = model.questions.filter((q) => q.topic === p);
-    assert.ok(items.length >= 3 && new Set(items.map((q) => q.kind)).size >= 2, p.id);
+    assert.ok(items.length >= 4 && new Set(items.map((q) => q.kind)).size >= 3, p.id);
   }
 });
 

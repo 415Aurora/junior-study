@@ -1,0 +1,154 @@
+.lesson-tools,
+.lesson-actions {
+  flex-wrap: wrap;
+}
+.lesson-tools > span {
+  flex: 1 1 25%;
+}
+.lesson-tools .lesson-recall {
+  margin-left: 0;
+}
+.lesson-tools:has(a:nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.lesson-tools:has(a:nth-child(5)) > span {
+  grid-column: 1 / span 2;
+}
+.lesson-tools:has(a:nth-child(5)) .lesson-recall {
+  justify-content: flex-end;
+}
+.lesson-tools:has(a:nth-child(5)) a:not(.lesson-recall) {
+  padding: 9px 3px;
+  background: #eff8f2;
+  border-radius: 10px;
+  justify-content: center;
+  font-size: 14px;
+}
+.lesson-tools:has(a:nth-child(5)) a:last-child {
+  color: #755328;
+  background: #fff6e5;
+}
+.lesson-tools:has(a:nth-child(5)) a:not(.lesson-recall):hover {
+  background: #e0f3e6;
+  color: var(--forest);
+}
+.lesson-actions:has(a:nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lesson-actions:has(a:nth-child(4)) .btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 6px;
+}
+.set .lesson-practice > div {
+  gap: 6px;
+}
+.set .lesson-practice a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 9px 2px;
+  font-size: 13px;
+}
+.set .lesson-practice a:nth-child(3) {
+  background: #fff4de;
+  color: #78511a;
+}
+.set .lesson-practice a:nth-child(3):hover {
+  background: #f9ebc9;
+}
+.set .lesson-practice a .icon {
+  display: none;
+}
+.reading-source {
+  background: #f3f7f3;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin: 6px 0 20px;
+  line-height: 1.9;
+  color: #354d42;
+  letter-spacing: 0.2px;
+}
+.reading-source b {
+  font-size: 14px;
+  color: var(--forest);
+}
+.reading-source p {
+  font-size: 16px;
+  margin: 3px 0 0;
+}
+.quiz[data-kind='reading'] .responses label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: stretch;
+}
+.quiz[data-kind='reading'] .responses {
+  gap: 18px;
+}
+.reading-key {
+  margin: 10px 0;
+  padding-inline-start: 24px;
+}
+.reading-key li {
+  line-height: 1.8;
+  margin: 7px 0;
+}
+.explain .reading-key b {
+  display: inline;
+  font-size: inherit;
+}
+@media (max-width: 650px) {
+  .lesson-tools:has(a:nth-child(5)) {
+    gap: 10px 5px;
+  }
+  .lesson-tools:has(a:nth-child(5)) a:not(.lesson-recall) {
+    font-size: 13px;
+    padding: 9px 0;
+    gap: 0;
+  }
+  .lesson-tools a:not(.lesson-recall) .icon {
+    display: none;
+  }
+  .reading-source {
+    padding: 13px 15px;
+  }
+  .reading-source p {
+    font-size: 15px;
+  }
+  .lesson-actions:has(a:nth-child(4)) .btn {
+    font-size: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .lesson-tools:has(a:nth-child(5)) a:not(.lesson-recall) {
+    font-size: 12px;
+  }
+  .lesson-actions:has(a:nth-child(4)) .btn .icon {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .set .lesson-practice a {
+    font-size: 12px;
+  }
+  .lesson-practice {
+    margin-inline: 15px;
+  }
+  .lesson-actions:has(a:nth-child(4)) .btn {
+    font-size: 13px;
+  }
+  .lesson-tools:has(a:nth-child(5)) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .lesson-tools:has(a:nth-child(5)) a:not(.lesson-recall) {
+    flex: 1 0 100%;
+    font-size: 13px;
+  }
+}

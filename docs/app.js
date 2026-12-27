@@ -168,6 +168,23 @@
     ${icon('right', 18)}
   </a>`;
   }
+  const bundles = (l) => [
+    { title: '随堂', id: l.id, total: l.quiz.length, ico: 'pen' },
+    ...(l.more ? [{ title: '变式', id: 'apply~' + l.id, total: l.more.length, ico: 'layers' }] : []),
+    ...(l.challenge
+      ? [{ title: '综合', id: 'challenge~' + l.id, total: l.challenge.length, ico: 'bulb' }]
+      : []),
+  ];
+  const bundleLinks = (l, location) =>
+    bundles(l)
+      .map(({ title, id, total, ico }, i) => {
+        const url = href('quiz', id);
+        if (location === 'practice')
+          return `<a href="${url}">${title} ${total} 题${icon('right', 14)}</a>`;
+        const style = location === 'top' ? 'link' : 'btn ' + (i === 0 ? 'primary' : 'tinted');
+        return `<a class="${style}" href="${url}">${icon(ico, 17)}${title}练习 · ${total} 题</a>`;
+      })
+      .join('');
   function lessonPoint(p) {
     const { l, i, name, id, desc } = p;
     const section =
@@ -225,13 +242,12 @@
       }</div>`
           : ''
       }
-      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题</a>${l.more ? `<a class="link" href="${href('quiz', 'apply~' + l.id)}">${icon('layers', 17)}变式练习 · ${l.more.length} 题</a>` : ''}</div>
+      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a>${bundleLinks(l, 'top')}</div>
       ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
-      <a class="btn primary" href="${href('quiz', l.id)}">${icon('pen', 18)}随堂练习 · ${l.quiz.length} 题</a>
-      ${l.more ? `<a class="btn tinted" href="${href('quiz', 'apply~' + l.id)}">${icon('layers', 17)}变式练习 · ${l.more.length} 题</a>` : ''}</div>
+      ${bundleLinks(l, 'bottom')}</div>
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
@@ -331,8 +347,8 @@
       .map(
         (ch) => `<div class="panel set c${ch.i}">
       <div class="set-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3></div>
-      ${ch.lessons.map((l) => (l.more ? `<div class="lesson-practice"><b>${l.name}</b><div><a href="${href('quiz', l.id)}">随堂 ${l.quiz.length} 题${icon('right', 14)}</a><a href="${href('quiz', 'apply~' + l.id)}">变式 ${l.more.length} 题${icon('right', 14)}</a></div></div>` : `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`)).join('')}
-      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${ch.lessons.reduce((n, l) => n + l.quiz.length + (l.more?.length || 0), 0)} 题${icon('arrow', 16)}</a></div>`,
+      ${ch.lessons.map((l) => (l.more ? `<div class="lesson-practice"><b>${l.name}</b><div>${bundleLinks(l, 'practice')}</div></div>` : `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`)).join('')}
+      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${questions.filter((q) => q.l.i === ch.i).length} 题${icon('arrow', 16)}</a></div>`,
       )
       .join('')}</div>`;
     const range = $('range'),
@@ -448,10 +464,13 @@
       else pool = ui.reviewList(tab, reviewFilters);
       title = tab === 'open' ? '错题重练' : '回访练习';
       back = href('mistakes', tab === 'open' ? '' : tab);
-    } else if (id?.startsWith('apply~')) {
-      lesson = lessons.find((l) => 'apply~' + l.id === id);
-      pool = questions.filter((q) => q.l === lesson && q.extra);
-      title = '变式练习';
+    } else if (id?.startsWith('apply~') || id?.startsWith('challenge~')) {
+      const prefix = id.split('~')[0];
+      lesson = lessons.find((l) => prefix + '~' + l.id === id);
+      pool = questions.filter(
+        (q) => q.l === lesson && q.extra && q.challenge === (prefix === 'challenge'),
+      );
+      title = study.sessionTypes[prefix];
       if (lesson) back = lessonLink(lesson.id);
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);

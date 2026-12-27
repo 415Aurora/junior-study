@@ -23,7 +23,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       p.evaluate(() => {
         const ls = window.courses[0].chapters.flatMap((c) => c.lessons);
         const all = ls.flatMap((l) =>
-          [...l.quiz, ...(l.more || [])].map((x, i) => window.Practice.normalize(l, x, i)),
+          [...l.quiz, ...(l.more || []), ...(l.challenge || [])].map((x, i) =>
+            window.Practice.normalize(l, x, i),
+          ),
         );
         window.k = 'qingya.study.v1.bio7a';
         window.ls = ls;
@@ -123,9 +125,14 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           }
           qa('.guide-refs, .explain-case, .guide-start details').forEach((el) => (el.open = true));
           if (document.body.scrollWidth > innerWidth) throw Error('lesson overflow ' + l.id);
-          for (const mode of l.more ? ['', 'apply~'] : ['']) {
+          for (const [mode, bank] of [
+            ['', l.quiz],
+            ['apply~', l.more],
+            ['challenge~', l.challenge],
+          ]) {
+            if (!bank) continue;
             await go('quiz/' + mode + l.id);
-            for (let j = 0; j < (mode ? l.more : l.quiz).length; j++) {
+            for (let j = 0; j < bank.length; j++) {
               const id = reply(true);
               if (used.has(id)) throw Error('repeat ' + id);
               used.add(id);
@@ -185,6 +192,15 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         await go('mistakes');
         if (qa('.mistake').length !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
         qa('.review summary').forEach((s) => s.click());
+        const reading = all.find((q) => q.kind === 'reading' && q.l.id === 'scope');
+        const record = get('.mistake[data-question="' + reading.id + '"]');
+        if (
+          !record ||
+          ![reading.passage, ...reading.questions, ...reading.solutions].every((t) =>
+            record.innerText.includes(t),
+          )
+        )
+          throw Error('Incomplete case review');
         if (document.body.scrollWidth > innerWidth) throw Error('mistakes overflow');
         await go('quiz/errors');
         for (let i = 0; i < Object.keys(Practice.kinds).length; i++) reply(true);
@@ -384,7 +400,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       }
     });
     console.log(
-      'Recall, 180 prompts, keyboard, notes, favorite, self-rating, mistaken cards and same-day repetition OK',
+      'All recall prompts, keyboard, notes, favorite, self-rating, mistaken cards and same-day repetition OK',
     );
     const round = await p.evaluate(async () => {
       await go('quiz/mix~scope~single~5');

@@ -3,54 +3,7 @@
 // 题目和统计数据均为本网站编写。答案用 | 分空，每空可用 / 列出等价写法。
 (() => {
   const lessons = window.courses.find((c) => c.id === 'bio7a').chapters.flatMap((c) => c.lessons);
-  const split = (s) => s.split('|');
-  const fields = (n, text, answer, why) => ({
-    n,
-    text,
-    answer: split(answer).map((a) => a.split('/')),
-    why,
-  });
-  const fill = (...args) => ({ ...fields(...args), kind: 'fill' });
-  const fix = (n, text, answer, why) => ({
-    ...fields(n, text + '　改为 □。', answer, why),
-    kind: 'revise',
-  });
-  const judge = (n, text, truth, why) => ({ n, text, truth, why, kind: 'judge' });
-  const multi = (n, text, right, wrong, why) => ({
-    n,
-    text,
-    right: split(right),
-    wrong: split(wrong),
-    why,
-    kind: 'multi',
-  });
-  const pair = (n, text, pairs, why) => ({
-    n,
-    text,
-    pairs: split(pairs).map((p) => p.split('=')),
-    why,
-    kind: 'match',
-  });
-  const group = (...args) => ({ ...pair(...args), kind: 'group' });
-  const order = (n, text, steps, why) => ({ n, text, steps: split(steps), why, kind: 'order' });
-  const brief = (n, text, criteria, why) => ({ n, text, criteria: split(criteria), why, kind: 'short' });
-  const table = (n, text, table, answer, why) => ({
-    ...fields(n, text, answer, why),
-    kind: 'data',
-    table: table.split(';').map(split),
-  });
-  const graph = (n, text, labels, series, answer, why) => {
-    const [type, title, xTitle, yTitle] = split(labels);
-    const values = split(series).map((s) => {
-      const [x, y] = s.split('=');
-      return [x, Number(y)];
-    });
-    return {
-      ...fields(n, text, answer, why),
-      kind: 'graph',
-      chart: { type, title, xTitle, yTitle, values },
-    };
-  };
+  const { fill, fix, judge, multi, pair, group, order, brief, table, graph } = window.biologyTasks;
   function add(id, ...tasks) {
     const l = lessons.find((l) => l.id === id);
     l.more = tasks.map(({ n, ...task }, i) => ({ ...task, key: 'apply-' + (i + 1), topicNumber: n }));

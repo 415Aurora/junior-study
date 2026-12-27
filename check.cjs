@@ -8,6 +8,7 @@ const exists = (file) => assert.ok(fs.existsSync(path.join(root, file)), '找不
 global.window = {};
 require('./docs/practice.js');
 require('./docs/figures.js');
+require('./docs/challenge-figures.js');
 const practice = window.Practice;
 const counts = {};
 for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -91,7 +92,7 @@ for (const c of window.courses) {
       }
       const ids = new Set();
       const coverage = l.points.map(() => []);
-      for (const [i, item] of [...l.quiz, ...(l.more || [])].entries()) {
+      for (const [i, item] of [...l.quiz, ...(l.more || []), ...(l.challenge || [])].entries()) {
         const q = practice.normalize(l, item, i);
         const { kind, text, why, id } = q;
         if (l.topicNumbers) {
@@ -138,7 +139,21 @@ for (const c of window.courses) {
         if (kind === 'order') assert.ok(q.steps.length >= 3, id);
         if (kind === 'short') assert.ok(q.criteria.length >= 2, id);
         if (q.answer) {
-          assert.equal(q.answer.length, text.split('□').length - 1, id);
+          for (const i of q.answer.keys()) {
+            const wrong = key.slice();
+            wrong[i] = '无效答案';
+            assert.ok(!practice.grade(q, wrong), id + ' 第 ' + (i + 1) + ' 个空不能漏判');
+          }
+          if (kind === 'reading') {
+            assert.equal(q.answer.length, q.questions.length, id);
+            assert.ok(
+              q.passage &&
+                q.questions.length === 3 &&
+                q.solutions.length === 3 &&
+                q.solutions.every(Boolean),
+              id,
+            );
+          } else assert.equal(q.answer.length, text.split('□').length - 1, id);
           assert.ok(
             q.answer.every((a) => a.every(Boolean)),
             id,
@@ -157,13 +172,22 @@ for (const c of window.courses) {
               q.table.every((row) => row.length === q.table[0].length && row.every(Boolean)),
             id,
           );
-        if (kind === 'diagram') assert.ok(window.studyFigure.ids.includes(l.id), id);
+        if (kind === 'diagram') {
+          if (q.figure) assert.ok(window.challengeFigure.ids.includes(q.figure), id);
+          else assert.ok(window.studyFigure.ids.includes(l.id), id);
+        }
       }
       if (l.more && c.id === 'bio7a') {
         assert.equal(l.more.length, 21, l.id + ' 变式题数');
+        assert.equal(l.challenge?.length, 18, l.id + ' 综合题数');
+        for (const k of ['reading', 'diagram', 'graph', 'data', 'short'])
+          assert.ok(
+            l.challenge.some((q) => q.kind === k),
+            l.id + ' 未配置 ' + k,
+          );
         coverage.forEach((list, i) =>
           assert.ok(
-            list.length >= 3 && new Set(list).size >= 2,
+            list.length >= 4 && new Set(list).size >= 3,
             l.id + ' 第 ' + (i + 1) + ' 个考点习题不足',
           ),
         );
