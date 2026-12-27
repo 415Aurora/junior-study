@@ -12,7 +12,7 @@
 - 每个知识点至少有 4 道关联题、3 种题型。83 个“优先掌握”考点和 81 个带教辅标记的考点，合并去重后共 123 个，每个至少有 6 道题、4 种题型。两个“易错警示”考点各有 7 道题。试试[显微镜与科学探究加练](https://415aurora.github.io/junior-study/#/bio7a/quiz/focus~scope)。
 - 另有 15 道例题精讲。先找出示范回答中的问题，再看配图、三步解析和参考作答。精讲不计入练习题数和成绩。例题可参看[显微镜视野估算](https://415aurora.github.io/junior-study/#/bio7a/lesson/scope/worked)、[气囊与肺](https://415aurora.github.io/junior-study/#/bio7a/lesson/vertebrate/worked)和[相机记录与保护成效](https://415aurora.github.io/junior-study/#/bio7a/lesson/conservation/worked)。
 - 课程中的教辅页码对应《初中必刷题 · 狂K重点》和《53 初中同步 · 吃透重难点》七上人教版的印刷页码。页码供对照复习，网站题目为重新编写的同考点练习。生物资源保护等教辅未单列的专题依照苏教版教材和笔记整理。
-- 调整显微镜倍数，辨认动植物细胞结构，模拟细胞分裂，比较生物分类等级。
+- 调整显微镜倍数，模拟细胞分裂，比较生物分类等级。点开[叶肉细胞](https://415aurora.github.io/junior-study/#/bio7a/lesson/plant-cell/atlas-vacuole)或[动物细胞](https://415aurora.github.io/junior-study/#/bio7a/lesson/animal-cell/atlas-nucleus)可直接点结构查看功能。切到“识图自测”会遮住名称，一轮后可以单独重练出错的结构。识图自测不计入练习成绩。
 - 210 个考点各有一道回忆问题和一段情境讲解。[知识卡片](https://415aurora.github.io/junior-study/#/bio7a/cards)按章、节排列，可同时展开多条释义进行对照。电脑端可用左侧目录跳转，手机端可点节名旁的筛选图标回到顶部。按整章、单节、复习等级和教辅标记筛选后，可以直接“背筛选结果”。
 - 按 `/` 或 `Ctrl + K` 可搜索知识点、举例、分步解析和教辅主题。试着输入“例题精讲”“53 高频”或“必刷题易错”，选中结果会自动展开对应段落。
 - “优先掌握、巩固理解、拓展了解”是本站依据本册内容给出的学习顺序。《53》的“高频、重点、难点、重难”等和《必刷题》的“技巧点拨、归纳总结、易错警示”等对应原书主题，不用于预测本校考试。展开考点旁的出处可查看具体主题和页码。例如 [鸟类的气囊与肺](https://415aurora.github.io/junior-study/#/bio7a/lesson/vertebrate/point-9)。

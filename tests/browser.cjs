@@ -409,6 +409,66 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await p.selectOption('#guide-filter', 'all');
     assert.equal(await p.locator('.flash').count(), 42);
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    const atlasLinks = await p
+      .locator('.flash-actions a[href*="/atlas-"]')
+      .evaluateAll((links) => links.map((link) => link.hash.slice(8)));
+    assert.equal(atlasLinks.length, 15);
+    for (const link of new Set(atlasLinks)) {
+      await p.evaluate((link) => go(link), link);
+      const id = link.split('/atlas-')[1];
+      assert.equal(await p.locator('[data-structure].selected').getAttribute('data-structure'), id);
+      assert.equal(await p.locator('[data-label][aria-pressed=true]').getAttribute('data-label'), id);
+    }
+    for (const [lesson, total] of [
+      ['plant-cell', 7],
+      ['animal-cell', 4],
+    ]) {
+      await p.evaluate((lesson) => go('lesson/' + lesson + '/atlas-nucleus'), lesson);
+      const before = await p.evaluate(() => localStorage.getItem(k));
+      const names = await p
+        .locator('.atlas-label')
+        .evaluateAll((buttons) =>
+          Object.fromEntries(buttons.map((b) => [b.textContent, b.dataset.label])),
+        );
+      assert.equal(Object.keys(names).length, total);
+      await p.locator('[data-structure=mito] use').first().click();
+      assert.equal(await p.locator('.atlas h4').textContent(), '线粒体');
+      await p.click('[data-atlas=quiz]');
+      const seen = new Set();
+      let missed;
+      for (let i = 0; i < total; i++) {
+        assert.equal(await p.locator('.atlas-label.unseen').count(), total);
+        const wanted = (await p.locator('.atlas h4').textContent()).replace('请找出', '');
+        const id = names[wanted];
+        assert.ok(id && !seen.has(id));
+        seen.add(id);
+        if (i === 0) {
+          missed = wanted;
+          const other = Object.values(names).find((name) => name !== id);
+          await p.click(`[data-label="${other}"]`);
+          assert.equal(await p.locator('.atlas-label.missed').count(), 1);
+          assert.equal(await p.locator('.atlas-actions button').count(), 0);
+        }
+        await p.locator(`[data-label="${id}"]`).press('Enter');
+        assert.equal(await p.locator('.atlas-label[aria-pressed=true]').textContent(), wanted);
+        assert.equal(await p.locator('.atlas-label.unseen').count(), total - (i === 0 ? 2 : 1));
+        await p.click('[data-step=next]');
+      }
+      assert.equal(await p.locator('.atlas h4').textContent(), `一次找对 ${total - 1} / ${total} 处`);
+      await p.click('[data-step=missed]');
+      assert.equal(await p.locator('.atlas h4').textContent(), '请找出' + missed);
+      await p.click(`[data-label="${names[missed]}"]`);
+      await p.click('[data-step=next]');
+      assert.equal(await p.locator('.atlas h4').textContent(), '一次找对 1 / 1 处');
+      assert.equal(await p.locator('[data-step=missed]').count(), 0);
+      await p.click('[data-step=repeat]');
+      assert.equal(await p.locator('.atlas-label.unseen').count(), total);
+      await p.click('[data-atlas=explore]');
+      assert.equal(await p.locator('.atlas-label.unseen').count(), 0);
+      assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+      assert.equal(await p.evaluate(() => localStorage.getItem(k)), before);
+    }
+    console.log('Cell diagram labels, direct figure clicks, keyboard answers and missed-only replay OK');
     console.log(
       'Chapter index, lesson filters and expanded card examples survive note edits and bulk toggles',
     );

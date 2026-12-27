@@ -47,66 +47,6 @@
     eye.onchange = obj.onchange = update;
     update();
   }
-  function cell(root, plant) {
-    const parts = [
-      [
-        '细胞膜',
-        '调节物质进出，保护细胞内部。',
-        plant ? 'M43 39V160H207V39Z' : 'M28 100a97 75 0 1 0 194 0a97 75 0 1 0-194 0',
-        '#3b8db2',
-      ],
-      [
-        '细胞核',
-        '储存细胞中大部分遗传信息。',
-        plant ? 'M54 95a19 19 0 1 0 38 0a19 19 0 1 0-38 0' : 'M65 95a32 32 0 1 0 64 0a32 32 0 1 0-64 0',
-        '#9174cd',
-      ],
-      [
-        '线粒体',
-        '有氧呼吸的主要场所，为细胞提供能量。',
-        plant
-          ? 'M60 58q16-19 23-5t-22 14Z M144 148q16-19 23-5t-22 14Z'
-          : 'M140 59q26-26 35-7t-32 20Z M96 148q26-26 35-7t-32 20Z M166 123q26-26 35-7t-32 20Z',
-        '#e6904b',
-      ],
-    ];
-    if (plant)
-      parts.push(
-        ['细胞壁', '位于细胞膜外，保护和支持细胞。', 'M34 30H216V169H34Z', '#599646'],
-        [
-          '液泡',
-          '含有细胞液，溶有糖类和色素等物质。',
-          'M99 68Q102 56 130 58L162 61Q181 65 179 99T159 128L115 132Q91 129 97 98Z',
-          '#67beca',
-        ],
-        [
-          '叶绿体',
-          '利用光能合成有机物，绿色叶肉细胞中常见。',
-          'M58 141a14 8 0 1 0 28 0a14 8 0 1 0-28 0 M181 69a9 16 0 1 0 18 0a9 16 0 1 0-18 0 M180 135a9 15 0 1 0 18 0a9 15 0 1 0-18 0',
-          '#6bb345',
-        ],
-      );
-    const draw = (i) =>
-      `<path data-part="${i}" d="${parts[i][2]}" fill="${i === 0 ? '#eef7dc' : parts[i][3]}" stroke="${parts[i][3]}" stroke-width="${i === 3 ? 6 : 3}" stroke-linejoin="round"/>`;
-    root.innerHTML = `<h3>认一认 · ${plant ? '叶肉' : '动物'}细胞示意图</h3>
-    <div class="widget-row">
-      <svg viewBox="0 0 250 200" role="img" aria-label="${plant ? '植物' : '动物'}细胞的主要结构">
-        ${plant ? draw(3) : ''}${draw(0)}${plant ? draw(4) + draw(5) : ''}${draw(1)}${draw(2)}
-        <circle cx="${plant ? 70 : 90}" cy="94" r="${plant ? 7 : 11}" fill="#674996" pointer-events="none"/>
-      </svg>
-      <div class="instrument">${tabs(parts.map((p) => p[0]))}<p aria-live="polite"></p></div>
-    </div>`;
-    const buttons = root.querySelectorAll('button');
-    root
-      .querySelectorAll('[data-part]')
-      .forEach((shape) => (shape.onclick = () => buttons[Number(shape.dataset.part)].click()));
-    setTabs(root, (i) => {
-      root
-        .querySelectorAll('[data-part]')
-        .forEach((shape) => shape.classList.toggle('lit', Number(shape.dataset.part) === i));
-      root.querySelector('p').textContent = parts[i][0] + ' · ' + parts[i][1];
-    });
-  }
   function divide(root) {
     root.innerHTML = `<h3>算一算 · 每个细胞每轮分裂一次</h3>
     <div class="widget-row"><div class="dots" aria-hidden="true"></div>
@@ -141,11 +81,11 @@
         : '虎和豹同属豹属，亲缘关系更近。';
     });
   }
-  window.renderWidget = (root, id) => {
+  window.renderWidget = (root, id, part) => {
     const widgets = {
       scope,
-      animal: (r) => cell(r, false),
-      plant: (r) => cell(r, true),
+      animal: (r) => window.cellAtlas(r, false, part),
+      plant: (r) => window.cellAtlas(r, true, part),
       divide,
       taxonomy,
     };

@@ -203,7 +203,7 @@
     return `${section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
       <section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(id)}${star(id)}</div></h3>${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</section>`;
   }
-  function renderLesson(l) {
+  function renderLesson(l, part) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
     state.last = l.id;
@@ -255,7 +255,7 @@
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
-    if (l.widget) window.renderWidget($('widget'), l.widget);
+    if (l.widget) window.renderWidget($('widget'), l.widget, part);
   }
   function star(id) {
     const active = state.fav.includes(id);
@@ -268,6 +268,7 @@
     return `<div class="panel empty">${icon(ico, 44)}<h2>${title}</h2><p>${desc}</p><a class="btn primary" href="${link}">${text}${icon('arrow', 18)}</a></div>`;
   }
   function conceptRow(c, due, difficult) {
+    const part = c.l.atlasParts?.[c.i];
     const flag = due.has(c.id) ? '今日到期' : difficult.has(c.id) ? '需巩固' : '';
     return `<div class="flash">
       <details data-concept="${c.id}" ${allOpen ? 'open' : ''}>
@@ -279,6 +280,7 @@
         <p>${c.desc}</p>${ui.guide.example(c)}
         ${c.guide?.refs.length ? ui.guide.marks(c, false, false) : ''}${recall.noteText(c.id)}
         <div class="flash-actions">${recall.noteButton(c.id, true)}
+          ${part ? `<a class="link" href="${lessonLink(c.l.id)}/atlas-${part}">看图</a>` : ''}
           <a class="link" href="${href('recall', 'one~' + c.id)}">${icon('flip', 16)}自测</a>
           ${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题${icon('right', 15)}</a>` : ''}
           <a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a>
@@ -834,7 +836,8 @@
       ' · 青芽自习室';
     renderHeader();
     main.className = 'wrap page-' + route;
-    if (route === 'lesson') renderLesson(l);
+    const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
+    if (route === 'lesson') renderLesson(l, atlas);
     else if (route === 'recall') recall.start(id || 'daily');
     else if (route === 'report') main.innerHTML = ui.report();
     else if (route === 'cards') renderCards();
@@ -844,6 +847,9 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (route === 'lesson' && atlas && main.querySelector('.atlas')) {
+      $('widget').scrollIntoView({ block: 'start' });
+    }
     if (route === 'lesson' && ['worked', 'solution'].includes(anchor) && $('worked')) {
       $('worked').open = true;
       const target = anchor === 'solution' ? $('worked').querySelector('.solution-steps') : $('worked');

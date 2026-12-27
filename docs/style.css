@@ -1052,11 +1052,6 @@ main:focus-visible {
   justify-content: center;
   min-height: 170px;
 }
-.widget-row > svg {
-  width: 42%;
-  max-width: 260px;
-  flex: none;
-}
 .lens {
   width: 164px;
   flex: none;
@@ -1119,14 +1114,6 @@ main:focus-visible {
   color: white;
   background: var(--green);
   border-color: var(--green);
-}
-[data-part] {
-  cursor: pointer;
-}
-[data-part].lit {
-  stroke: #163c36;
-  stroke-width: 4;
-  stroke-dasharray: 5 2;
 }
 .dots {
   width: 210px;
@@ -1801,9 +1788,6 @@ dialog::backdrop {
   .widget-row {
     flex-direction: column;
     gap: 18px;
-  }
-  .widget-row > svg {
-    width: 190px;
   }
   .lens {
     width: 136px;

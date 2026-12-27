@@ -732,6 +732,12 @@
   }
 }
 @media (max-width: 355px) {
+  .flash-actions {
+    gap: 10px;
+  }
+  .flash-actions .link .icon {
+    display: none;
+  }
   .card-modes button,
   .card-modes button span {
     font-size: 12px;
