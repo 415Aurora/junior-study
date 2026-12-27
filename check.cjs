@@ -44,6 +44,17 @@ for (const c of window.courses) {
           l.guide.some((g) => g.level === 3),
           l.id,
         );
+        const w = l.walkthrough;
+        assert.ok(
+          w && l.points[w.point - 1] && w.title && w.question && w.wrong && w.answer,
+          l.id + ' 例题缺项',
+        );
+        assert.ok(w.steps.length === 3 && w.steps.every(([s, t]) => s && t), l.id + ' 讲解缺步骤');
+        if (w.table)
+          assert.ok(
+            w.table.every((row) => row.length === w.table[0].length && row.every(Boolean)),
+            l.id + ' 讲解表格错误',
+          );
         for (const [i, { level, refs }] of l.guide.entries()) {
           const src = l.id + ' 第 ' + (i + 1) + ' 个考点';
           assert.ok([1, 2, 3].includes(level), src);

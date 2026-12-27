@@ -63,10 +63,32 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const hasRefs = l.guide.some((g) => g.refs.length);
     return `<section class="guide-start" aria-label="本节学习建议"><strong>${icon('bolt', 18)}先掌握这 ${points.length} 个考点</strong>
     <div>${points.map((p) => `<a href="${pointURL(p)}">${p.i + 1}　${p.name}</a>`).join('')}</div>
-    <div class="guide-drill">${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
+    <div class="guide-drill">${l.walkthrough ? `<a href="${href('lesson', l.id)}/worked">例题精讲${icon('down', 14)}</a>` : ''}${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
     <details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
     <p>本站按苏教版学习顺序给出建议。先学“优先掌握”，再用“巩固理解”练应用，有余力时看“拓展了解”。</p>
     <p>${hasRefs ? '《53》的“高频、重点、难点、重难”和《必刷题》的“技巧点拨、归纳总结、易错警示”等沿用人教版教辅的主题标记。点开页码可查主题。高频不代表本校考查概率。' : '本节没有匹配到《53》或《必刷题》的明确主题标记，按苏教版教材内容安排复习。'}</p></details></section>`;
+  }
+  function worked(l) {
+    const w = l.walkthrough;
+    if (!w) return '';
+    const p = model.byConcept.get(l.id + '-' + (w.point - 1));
+    return `<details id="worked" class="worked"><summary><b>例题精讲</b><strong>${w.title}</strong>${icon('down', 17)}</summary>
+      <div class="worked-body"><p>${w.question}</p>
+      <div class="wrong-example"><b>常见误答</b>${w.wrong}</div>
+      <details class="solution-steps"><summary>哪里想错了？看分步解析${icon('down', 17)}</summary>
+      <ol>${w.steps.map(([name, reason]) => `<li><strong>${name}</strong><p>${reason}</p></li>`).join('')}</ol>
+      ${
+        w.table
+          ? `<div class="study-table"><table><thead><tr>${w.table[0].map((item) => `<th scope="col">${item}</th>`).join('')}</tr></thead><tbody>${w.table
+              .slice(1)
+              .map((row) => `<tr>${row.map((item) => `<td>${item}</td>`).join('')}</tr>`)
+              .join('')}</tbody></table></div>`
+          : ''
+      }
+      <div class="worked-response"><b>参考作答</b><p>${w.answer}</p></div>
+      <div class="worked-links"><a href="${pointURL(p)}" class="link">${icon('book', 16)}${p.name}</a>
+      <a class="link" href="${href('quiz', 'topic~' + p.id)}">同考点练 ${totals[p.id]} 题${icon('right', 15)}</a></div>
+      </details></div></details>`;
   }
   const groups = [
     [
@@ -142,5 +164,5 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
   }
   const text = (p) =>
     [levels[p.guide?.level], ...(p.example || []), ...(p.guide?.refs || []).map(detail)].join(' ');
-  return { card, marks, example, intro, picker, text, names, options, quick, quizLink };
+  return { card, marks, example, intro, worked, picker, text, names, options, quick, quizLink };
 };

@@ -224,6 +224,7 @@
       <p class="lead">${l.lead}</p>
       ${ui.guide.intro(l)}
       ${l.widget ? '<div id="widget"></div>' : ''}
+      ${ui.guide.worked(l)}
       ${
         l.reference
           ? `<div class="sources"><strong>${icon('book', 17)}对照复习</strong>
@@ -773,6 +774,11 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (route === 'lesson' && anchor === 'worked' && $('worked')) {
+      $('worked').open = true;
+      $('worked').scrollIntoView({ block: 'start' });
+      $('worked').querySelector('summary').focus({ preventScroll: true });
+    }
     if (route === 'lesson' && /^point-\d+$/.test(anchor)) {
       const el = $(anchor);
       el?.scrollIntoView({ block: 'center' });

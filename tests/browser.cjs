@@ -112,8 +112,16 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         for (const l of ls) {
           await go('lesson/' + l.id);
           if (qa('.point').length !== l.points.length || !get('.sources')) throw Error(l.id);
+          if (!get('.worked') || !get('.solution-steps')) throw Error('missing walkthrough ' + l.id);
+          get('.worked').open = true;
+          get('.solution-steps').open = true;
           if (
-            qa('.guide-start a[href*="/lesson/"]').length !== l.guide.filter((g) => g.level === 3).length
+            !get('.worked-response').innerText.includes(l.walkthrough.answer) ||
+            !get('.worked-links a').hash.endsWith('/point-' + (l.walkthrough.point - 1))
+          )
+            throw Error('bad walkthrough ' + l.id);
+          if (
+            qa('.guide-start a[href*="/point-"]').length !== l.guide.filter((g) => g.level === 3).length
           )
             throw Error('guide list ' + l.id);
           for (const [i, section] of qa('.point').entries()) {
@@ -127,6 +135,13 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           }
           qa('.guide-refs, .explain-case, .guide-start details').forEach((el) => (el.open = true));
           if (document.body.scrollWidth > innerWidth) throw Error('lesson overflow ' + l.id);
+          await go('lesson/' + l.id + '/worked');
+          if (
+            !get('.worked[open]') ||
+            get('.solution-steps[open]') ||
+            get('.worked').getBoundingClientRect().top > innerHeight / 2
+          )
+            throw Error('guided example link ' + l.id);
           for (const [mode, bank] of [
             ['', l.quiz],
             ['apply~', l.more],
