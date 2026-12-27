@@ -48,10 +48,10 @@ const Study = (() => {
     );
     const byConcept = new Map(concepts.map((p) => [p.id, p]));
     const questions = lessons.flatMap((l) =>
-      l.quiz.map((item, i) => {
+      [...l.quiz, ...(l.more || [])].map((item, i) => {
         const q = normalize(l, item, i);
-        const topic = byConcept.get(l.id + '-' + (l.topicNumbers?.[i] - 1));
-        return { ...q, topic };
+        const topic = byConcept.get(l.id + '-' + ((item.topicNumber || l.topicNumbers?.[i]) - 1));
+        return { ...q, topic, extra: i >= l.quiz.length };
       }),
     );
     const byQuestion = new Map(questions.map((q) => [q.id, q]));
@@ -81,12 +81,18 @@ const Study = (() => {
       ) {
         pool = questions.filter((q) => matches(q, range) && (type === 'all' || type === q.kind));
         length = size === 'all' ? pool.length : Math.min(Number(size), pool.length);
+      } else if (kind === 'apply' && byLesson.has(range) && p.id === 'apply~' + range) {
+        pool = questions.filter((q) => q.extra && q.l.id === range);
+        length = pool.length;
       } else if (ranges.has(p.id) && p.id !== 'all') {
-        pool = questions.filter((q) => matches(q, p.id));
+        pool = questions.filter((q) => matches(q, p.id) && (!byLesson.has(p.id) || !q.extra));
         length = pool.length;
       } else return null;
       const eligible = new Set(pool.map((q) => q.id));
-      if (length !== list.length || list.some((id) => !eligible.has(id))) return null;
+      // Retain a complete pre-expansion set when the lesson now includes additional exercises.
+      const former = pool.filter((q) => !q.extra);
+      const legacy = former.length === list.length && list.every((id) => !byQuestion.get(id).extra);
+      if ((!legacy && length !== list.length) || list.some((id) => !eligible.has(id))) return null;
       return { id: p.id, ids: list, index: p.index, score: count(p.score) };
     }
     function restore(raw) {

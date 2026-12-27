@@ -22,7 +22,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     const install = async () =>
       p.evaluate(() => {
         const ls = window.courses[0].chapters.flatMap((c) => c.lessons);
-        const all = ls.flatMap((l) => l.quiz.map((x, i) => window.Practice.normalize(l, x, i)));
+        const all = ls.flatMap((l) =>
+          [...l.quiz, ...(l.more || [])].map((x, i) => window.Practice.normalize(l, x, i)),
+        );
         window.k = 'qingya.study.v1.bio7a';
         window.ls = ls;
         window.all = all;
@@ -62,6 +64,13 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
               get('#response').requestSubmit();
               if (!get('.my-answer p')?.textContent.includes('<b>')) throw Error('escaped');
               if (right) qa('.multi-list input').forEach((b) => b.click());
+            } else if (q.kind === 'group') {
+              qa('.classify fieldset').forEach((el, i) =>
+                [...el.querySelectorAll('label')]
+                  .find((label) => (label.textContent === key[i]) === right)
+                  .querySelector('input')
+                  .click(),
+              );
             } else if (q.kind === 'match') {
               qa('.responses select').forEach(
                 (s, i) =>
@@ -102,14 +111,16 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           await go('lesson/' + l.id);
           if (qa('.point').length !== 12 || !get('.sources')) throw Error(l.id);
           if (document.body.scrollWidth > innerWidth) throw Error('lesson overflow ' + l.id);
-          await go('quiz/' + l.id);
-          for (let j = 0; j < l.quiz.length; j++) {
-            const id = reply(true);
-            if (used.has(id)) throw Error('repeat ' + id);
-            used.add(id);
-            count++;
+          for (const mode of l.more ? ['', 'apply~'] : ['']) {
+            await go('quiz/' + mode + l.id);
+            for (let j = 0; j < (mode ? l.more : l.quiz).length; j++) {
+              const id = reply(true);
+              if (used.has(id)) throw Error('repeat ' + id);
+              used.add(id);
+              count++;
+            }
+            if (!get('.result')) throw Error('no result ' + l.id);
           }
-          if (!get('.result')) throw Error('no result ' + l.id);
         }
         const st = JSON.parse(localStorage.getItem(k));
         if (st.done.length !== 15 || st.correct !== all.length || st.errors.length !== 0)
@@ -145,14 +156,14 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           reply(false);
         }
         await go('mistakes');
-        if (qa('.mistake').length !== 9) throw Error('mistakes missing');
+        if (qa('.mistake').length !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
         qa('.review summary').forEach((s) => s.click());
         if (document.body.scrollWidth > innerWidth) throw Error('mistakes overflow');
         await go('quiz/errors');
-        for (let i = 0; i < 9; i++) reply(true);
+        for (let i = 0; i < Object.keys(Practice.kinds).length; i++) reply(true);
         await go('mistakes');
         if (qa('.mistake').length) throw Error('mistakes remain');
-        return 'All 9 wrong answer paths, retries, old mistakes & favorites OK';
+        return 'All wrong answer paths, retries, old mistakes & favorites OK';
       }),
     );
     await p.evaluate(() => go('practice'));

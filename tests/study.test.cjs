@@ -22,7 +22,7 @@ test('every quiz has an existing point in the same lesson', () => {
 test('keeps v1 attempts, stars, pending score and errors without manufacturing accuracy', () => {
   const pending = {
     id: 'scope',
-    ids: model.questions.filter((x) => x.l.id === 'scope').map((x) => x.id),
+    ids: model.questions.filter((x) => x.l.id === 'scope' && !x.extra).map((x) => x.id),
     index: 2,
     score: 1,
   };
@@ -182,4 +182,24 @@ test('new, missed, favorite and annotated cards can be trained separately withou
   assert.equal(model.cardQueue(s, 'due', at(12)).length, 1);
   answer(s, false, 12);
   assert.ok(model.cardFlags(s, at(12)).difficult.has(q.topic.id));
+});
+
+test('preserves full legacy lesson, chapter and type selections after extra exercises are added', () => {
+  const list = model.questions.filter((q) => q.l.id === 'scope');
+  for (const [id, pool] of [
+    ['scope', list.filter((q) => !q.extra)],
+    ['apply~scope', list.filter((q) => q.extra)],
+    ['ch0', model.questions.filter((q) => q.l.i === 0 && !q.extra)],
+    ['mix~scope~all~all', list.filter((q) => !q.extra)],
+    ['mix~scope~fill~all', list.filter((q) => !q.extra && q.kind === 'fill')],
+    ['mix~scope~fill~all', list.filter((q) => q.kind === 'fill')],
+  ]) {
+    const pending = { id, ids: pool.map((q) => q.id), index: 2, score: 1 };
+    assert.deepEqual(model.restore({ pending }).pending, pending, id);
+  }
+  assert.equal(list.length, 42);
+  for (const p of model.concepts) {
+    const items = model.questions.filter((q) => q.topic === p);
+    assert.ok(items.length >= 3 && new Set(items.map((q) => q.kind)).size >= 2, p.id);
+  }
 });

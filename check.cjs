@@ -57,9 +57,15 @@ for (const c of window.courses) {
         points++;
       }
       const ids = new Set();
-      for (const [i, item] of l.quiz.entries()) {
+      const coverage = l.points.map(() => []);
+      for (const [i, item] of [...l.quiz, ...(l.more || [])].entries()) {
         const q = practice.normalize(l, item, i);
         const { kind, text, why, id } = q;
+        if (l.topicNumbers) {
+          const n = item.topicNumber || l.topicNumbers[i];
+          assert.ok(Number.isInteger(n) && coverage[n - 1], id);
+          coverage[n - 1].push(kind);
+        }
         assert.ok(practice.kinds[kind] && !ids.has(id), id);
         ids.add(id);
         assert.ok(text && !questions.has(text) && why, text);
@@ -81,7 +87,17 @@ for (const c of window.courses) {
         if (kind === 'single') assert.equal(choices.length, 4, id);
         if (kind === 'judge') assert.equal(typeof q.truth, 'boolean', id);
         if (kind === 'multi') assert.ok(q.right.length >= 2 && q.wrong.length > 0, id);
-        if (kind === 'match')
+        if (kind === 'revise') assert.equal(text.match(/【[^】]+】/g)?.length, 1, id);
+        if (kind === 'graph') {
+          const { type, title, xTitle, yTitle, values } = q.chart;
+          assert.ok(['bar', 'line'].includes(type) && title && xTitle && yTitle, id);
+          assert.ok(
+            values.length >= 3 && values.every(([name, n]) => name && Number.isFinite(n) && n >= 0),
+            id,
+          );
+        }
+        if (kind === 'group') assert.ok(choices.length >= 2 && choices.length < q.pairs.length, id);
+        if (kind === 'match' || kind === 'group')
           assert.ok(
             q.pairs.every((a) => a.length === 2 && a.every(Boolean)),
             id,
@@ -109,6 +125,15 @@ for (const c of window.courses) {
             id,
           );
         if (kind === 'diagram') assert.ok(window.studyFigure.ids.includes(l.id), id);
+      }
+      if (l.more && c.id === 'bio7a') {
+        assert.equal(l.more.length, 21, l.id + ' 变式题数');
+        coverage.forEach((list, i) =>
+          assert.ok(
+            list.length >= 3 && new Set(list).size >= 2,
+            l.id + ' 第 ' + (i + 1) + ' 个考点习题不足',
+          ),
+        );
       }
     }
   }

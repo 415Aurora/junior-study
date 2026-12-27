@@ -207,12 +207,13 @@
       }</div>`
           : ''
       }
-      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题${icon('right', 15)}</a></div>
+      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题</a>${l.more ? `<a class="link" href="${href('quiz', 'apply~' + l.id)}">${icon('layers', 17)}变式练习 · ${l.more.length} 题</a>` : ''}</div>
       ${l.points.map(([name, text], i) => `${i === 0 || (l.reference && (i === 4 || i === 8)) ? `<h2>${icon(i === 0 ? 'layers' : i === 4 ? 'book' : 'bulb', 22)}${i === 0 ? '核心知识' : i === 4 ? '重点讲解' : '辨析与应用'}</h2>` : ''}<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(l.id + '-' + i)}${star(l.id + '-' + i)}</div></h3><p>${text}</p>${recall.noteText(l.id + '-' + i)}</section>`).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
-      <a class="btn primary" href="${href('quiz', l.id)}">${icon('pen', 18)}随堂练习 · ${l.quiz.length} 题</a></div>
+      <a class="btn primary" href="${href('quiz', l.id)}">${icon('pen', 18)}随堂练习 · ${l.quiz.length} 题</a>
+      ${l.more ? `<a class="btn tinted" href="${href('quiz', 'apply~' + l.id)}">${icon('layers', 17)}变式练习 · ${l.more.length} 题</a>` : ''}</div>
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
@@ -260,7 +261,7 @@
         <details data-concept="${c.id}" ${allOpen ? 'open' : ''}><summary><span class="tag">${label(c.l.i)} · 第${cn(c.l.j + 1)}节</span>
         <strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span>${state.notes[c.id] ? icon('pen', 15) : ''}${due.has(c.id) ? '<em>今日到期</em>' : difficult.has(c.id) ? '<em>需巩固</em>' : ''}</span></summary>
         <p>${c.desc}</p>${recall.noteText(c.id)}
-        <div class="flash-actions">${recall.noteButton(c.id, true)}<a class="link" href="${href('recall', 'one~' + c.id)}">自测</a><a class="link" href="${ui.pointURL(c)}">课本讲解${icon('right', 15)}</a></div>
+        <div class="flash-actions">${recall.noteButton(c.id, true)}<a class="link" href="${href('recall', 'one~' + c.id)}">自测</a>${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题</a>` : ''}<a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a></div>
         </details></div>`,
           )
           .join('')}</div>` +
@@ -310,8 +311,8 @@
       .map(
         (ch) => `<div class="panel set c${ch.i}">
       <div class="set-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3></div>
-      ${ch.lessons.map((l) => `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`).join('')}
-      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${ch.lessons.reduce((n, l) => n + l.quiz.length, 0)} 题${icon('arrow', 16)}</a></div>`,
+      ${ch.lessons.map((l) => (l.more ? `<div class="lesson-practice"><b>${l.name}</b><div><a href="${href('quiz', l.id)}">随堂 ${l.quiz.length} 题${icon('right', 14)}</a><a href="${href('quiz', 'apply~' + l.id)}">变式 ${l.more.length} 题${icon('right', 14)}</a></div></div>` : `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`)).join('')}
+      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${ch.lessons.reduce((n, l) => n + l.quiz.length + (l.more?.length || 0), 0)} 题${icon('arrow', 16)}</a></div>`,
       )
       .join('')}</div>`;
     const range = $('range'),
@@ -379,7 +380,14 @@
       guided = true;
       back = href('report');
       title = id === 'weak' ? '重点巩固' : '考点练习';
-      const groups = model.weak(state).filter((g) => id === 'weak' || id === 'topic~' + g.id);
+      const point = model.byConcept.get(id.split('~')[1]);
+      const groups =
+        id === 'weak'
+          ? model.weak(state)
+          : point
+            ? [{ items: questions.filter((q) => q.topic === point) }]
+            : model.weak(state).filter((g) => id === 'topic~' + g.id);
+      if (point) back = ui.pointURL(point);
       const due = new Set(model.reviews(state).due);
       const priority = (q) =>
         state.errors.includes(q.id) ? 0 : due.has(q) ? 1 : !state.attempts[q.id] ? 2 : 3;
@@ -406,11 +414,16 @@
       else pool = ui.reviewList(tab, reviewFilters);
       title = tab === 'open' ? '错题重练' : '回访练习';
       back = href('mistakes', tab === 'open' ? '' : tab);
+    } else if (id?.startsWith('apply~')) {
+      lesson = lessons.find((l) => 'apply~' + l.id === id);
+      pool = questions.filter((q) => q.l === lesson && q.extra);
+      title = '变式练习';
+      if (lesson) back = lessonLink(lesson.id);
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);
       title = ch.name;
     } else if (lesson) {
-      pool = questions.filter((q) => q.l === lesson);
+      pool = questions.filter((q) => q.l === lesson && !q.extra);
       title = lesson.name;
       back = lessonLink(lesson.id);
     } else if (id?.startsWith('mix~')) {
@@ -419,9 +432,7 @@
       title = kind === 'all' ? '混合练习' : practice.kinds[kind];
       size = count === 'all' ? pool.length : Number(count);
       if (!Number.isSafeInteger(size) || size <= 0) pool = [];
-      lesson = lessons.find(
-        (l) => l.id === range && pool.length === l.quiz.length && size >= pool.length,
-      );
+      lesson = lessons.find((l) => l.id === range && kind === 'all' && size >= pool.length);
     }
     if (!pool?.length) {
       location.replace(back);
@@ -519,7 +530,7 @@
     const previous =
       q.kind === 'short'
         ? q.draft
-        : q.kind === 'match'
+        : q.kind === 'match' || q.kind === 'group'
           ? q.pairs.map(([title], i) => title + ' → ' + values[i]).join('，')
           : values.join(q.kind === 'order' ? ' → ' : '、');
     model.record(state, q, q.good, previous);

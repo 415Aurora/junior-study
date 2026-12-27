@@ -10,8 +10,11 @@
     diagram: '读图题',
     data: '数据分析题',
     short: '简答题',
+    revise: '辨错改写题',
+    group: '归类题',
+    graph: '统计图题',
   };
-  const fields = ['fill', 'diagram', 'data'];
+  const fields = ['fill', 'diagram', 'data', 'revise', 'graph'];
   const escape = (s) =>
     String(s)
       .replaceAll('&', '&amp;')
@@ -39,6 +42,7 @@
     if (q.kind === 'single') choices = shuffle(q.options);
     if (q.kind === 'judge') choices = ['正确', '错误'];
     if (q.kind === 'multi') choices = shuffle([...q.right, ...q.wrong]);
+    if (q.kind === 'group') choices = shuffle([...new Set(q.pairs.map((p) => p[1]))]);
     if (q.kind === 'match' || q.kind === 'order') {
       const seq = q.kind === 'match' ? q.pairs.map((p) => p[1]) : q.steps;
       choices = shuffle(seq);
@@ -56,6 +60,7 @@
         return q.right;
       case 'order':
         return q.steps;
+      case 'group':
       case 'match':
         return q.pairs.map((p) => p[1]);
       case 'short':
@@ -75,9 +80,12 @@
   }
   function prompt(q) {
     let i = 0;
-    return q.text.replaceAll('□', () => `<span class="gap">${'①②③④'[i++]}____</span>`);
+    const text =
+      q.kind === 'revise' ? q.text.replace(/【[^】]+】/g, (s) => '<mark>' + s + '</mark>') : q.text;
+    return text.replaceAll('□', () => `<span class="gap">${'①②③④'[i++]}____</span>`);
   }
   function media(q) {
+    if (q.kind === 'graph') return window.studyChart(q);
     if (q.kind === 'diagram') return window.studyFigure(q.l.id);
     if (q.kind !== 'data') return '';
     const [header, ...rows] = q.table;
@@ -89,7 +97,7 @@
     if (q.kind === 'short')
       return `<b>参考答案</b><p>${q.why}</p><b>得分点</b><ol>${key.map((p) => `<li>${p}</li>`).join('')}</ol>`;
     if (q.kind === 'order') answer = key.join(' → ');
-    if (q.kind === 'match') answer = q.pairs.map((p) => p.join(' → ')).join('，');
+    if (q.kind === 'match' || q.kind === 'group') answer = q.pairs.map((p) => p.join(' → ')).join('，');
     if (fields.includes(q.kind)) answer = key.map((v, i) => '①②③④'[i] + v).join('　');
     return `<b>答案　${answer}</b><p>${q.why}</p>`;
   }
@@ -122,6 +130,24 @@
         })
         .join('')}</div>`;
       return done ? body : inputs(body);
+    }
+    if (q.kind === 'group') {
+      const list = q.pairs
+        .map(([name, category], i) => {
+          const selected = q.values?.[i];
+          const options = q.choices
+            .map((s, j) => {
+              const valid = s === category;
+              const checked = s === selected;
+              const style = done ? (valid ? 'correct' : checked ? 'incorrect' : '') : '';
+              return `<label class="${style}"><input type="radio" name="category-${i}" value="${j}" required ${checked ? 'checked' : ''} ${done ? 'disabled' : ''}><span>${s}${style ? icon(valid ? 'check' : 'close', 15) : ''}</span></label>`;
+            })
+            .join('');
+          return `<fieldset><legend>${i + 1}. ${name}</legend><div>${options}</div></fieldset>`;
+        })
+        .join('');
+      const content = `<p class="task-hint">逐项选择所属类别，同一类别可以重复使用。</p><div class="classify">${list}</div>`;
+      return done ? content : inputs(content);
     }
     if (q.kind === 'short') {
       if (done || q.draft !== undefined) {
@@ -165,6 +191,7 @@
       .join('')}</div>`;
     if (done) return body;
     return (
+      (q.kind === 'revise' ? '<p class="task-hint">只替换标出的错误部分，保留原句其他内容。</p>' : '') +
       (q.kind === 'match' ? '<p class="task-hint">为每一项选出对应内容，每个选项用一次。</p>' : '') +
       inputs(body)
     );
@@ -183,6 +210,14 @@
   }
   function read(q, form, notice) {
     const data = new FormData(form);
+    if (q.kind === 'group') {
+      const answers = q.pairs.map((_, i) => data.get('category-' + i));
+      if (answers.some((x) => x === null)) {
+        notice('请为每一项选择类别');
+        return;
+      }
+      return answers.map((index) => q.choices[Number(index)]);
+    }
     if (q.kind === 'short') {
       if (q.draft !== undefined) return data.getAll('choice').map((i) => q.criteria[i]);
       const draft = data.get('draft').trim();

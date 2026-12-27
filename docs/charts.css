@@ -1,0 +1,204 @@
+.question-chart {
+  background: #f7faf7;
+  border: 1px solid #e2ebe5;
+  border-radius: 15px;
+  margin: 18px 0;
+  padding: 16px 10px 8px;
+  color: var(--forest);
+}
+.question-chart figcaption {
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+.question-chart small {
+  display: inline-block;
+  padding-left: 12px;
+  font-weight: 400;
+  color: #5f7568;
+}
+.question-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 525px;
+  margin: auto;
+}
+.classify fieldset {
+  margin: 0 0 14px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+.classify legend {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.75;
+  padding: 0;
+  margin-bottom: 7px;
+}
+.classify fieldset > div {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.classify label {
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+.classify label span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 41px;
+  padding: 7px 10px;
+  height: 100%;
+  background: white;
+  border: 1px solid #d9e4dc;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.classify input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.classify label:has(input:disabled),
+.classify input:disabled {
+  cursor: default;
+}
+.classify input:focus-visible + span {
+  outline: 3px solid #51b482;
+  outline-offset: 2px;
+}
+.classify input:checked + span,
+.classify .correct span {
+  border-color: #479765;
+  color: #1c663e;
+  background: var(--soft);
+  font-weight: 600;
+}
+.classify .incorrect input:checked + span {
+  border-color: #d68670;
+  color: #943d21;
+  background: #fdf1e9;
+}
+.quiz mark,
+.mistake mark {
+  background: #fff0c6;
+  color: #714611;
+  border-radius: 5px;
+}
+@media (max-width: 450px) {
+  .question-chart {
+    padding: 12px 0 4px;
+  }
+  .question-chart figcaption {
+    font-size: 14px;
+  }
+  .question-chart svg {
+    font-size: 15px;
+  }
+  .classify label span {
+    font-size: 14px;
+    padding: 7px 8px;
+  }
+  .classify legend {
+    font-size: 15px;
+  }
+}
+.lesson-actions {
+  flex-wrap: wrap;
+}
+.lesson-practice {
+  margin: 0 22px;
+  padding: 15px 0;
+  border-top: 1px solid #edf1ed;
+}
+.lesson-practice b {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.lesson-practice > div {
+  display: flex;
+  gap: 14px;
+  margin-top: 9px;
+}
+.set .lesson-practice a {
+  margin: 0;
+  flex: 1;
+  gap: 3px;
+  padding: 10px 4px;
+  justify-content: center;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 14px;
+  border: 0;
+  background: #f4f7f3;
+  color: #385c49;
+}
+.set .lesson-practice a:last-child {
+  background: #eff7f7;
+  color: #38645c;
+}
+.set .lesson-practice a:hover {
+  background: #dcf3e2;
+  color: var(--forest);
+}
+@media (max-width: 800px) {
+  .lesson-tools > a {
+    font-size: 14px;
+  }
+  .lesson-tools .icon {
+    display: none;
+  }
+  .lesson-practice > div {
+    gap: 8px;
+  }
+  .set .lesson-practice a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .lesson-tools > a {
+    flex-basis: 46%;
+    justify-content: flex-start;
+  }
+  .lesson-actions .btn {
+    flex: 1;
+  }
+  .lesson-actions .btn:first-child {
+    flex-basis: 100%;
+  }
+}
+
+.chart-table summary {
+  padding: 8px 4px;
+  text-align: center;
+  color: var(--green);
+  font-size: 14px;
+}
+.chart-table[open] summary {
+  font-weight: 600;
+}
+.chart-table .study-table {
+  max-width: 490px;
+  margin: 8px auto;
+}
+@media (max-width: 600px) {
+  .question-chart svg > g {
+    font-size: 16px;
+  }
+  .question-chart {
+    margin-inline: -5px;
+  }
+}
