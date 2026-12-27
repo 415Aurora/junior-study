@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  const practice = window.Practice;
   const $ = (id) => document.getElementById(id);
   const main = $('main'),
     modal = $('modal');
@@ -86,19 +87,21 @@
       lessons: ch.lessons.map((l, j) => ({ ...l, i, j })),
     }));
     lessons = chapters.flatMap((ch) => ch.lessons);
-    questions = lessons.flatMap((l) =>
-      l.quiz.map(([text, options, why], i) => ({
-        l,
-        id: l.id + '-' + i,
-        text,
-        options: options.split('|'),
-        why,
-      })),
-    );
+    questions = lessons.flatMap((l) => l.quiz.map((item, i) => practice.normalize(l, item, i)));
     concepts = lessons.flatMap((l) =>
       l.points.map(([name, desc], i) => ({ l, id: l.id + '-' + i, name, desc })),
     );
-    state = { done: [], fav: [], errors: [], answered: 0, correct: 0, last: null, view: 'grid' };
+    state = {
+      done: [],
+      fav: [],
+      errors: [],
+      answered: 0,
+      correct: 0,
+      last: null,
+      view: 'grid',
+      attempts: {},
+      pending: null,
+    };
     try {
       Object.assign(state, JSON.parse(localStorage.getItem(key)));
     } catch {
@@ -107,6 +110,8 @@
     state.errors = state.errors.filter((id) => questions.some((q) => q.id === id));
     state.done = state.done.filter((id) => lessons.some((l) => l.id === id));
     state.fav = state.fav.filter((id) => concepts.some((c) => c.id === id));
+    if (state.pending && !state.pending.ids?.every((id) => questions.some((q) => q.id === id)))
+      state.pending = null;
     cardChapter = 'all';
     onlyFav = false;
     allOpen = false;
@@ -117,7 +122,7 @@
       route === 'lesson'
         ? 'home'
         : route === 'quiz'
-          ? param === 'errors'
+          ? param === 'errors' || param?.startsWith('q-')
             ? 'mistakes'
             : 'practice'
           : route;
@@ -186,8 +191,26 @@
       <h1>${l.name}</h1>
       <p class="lead">${l.lead}</p>
       ${l.widget ? '<div id="widget"></div>' : ''}
-      <h2>${icon('layers', 22)}核心知识</h2>
-      ${l.points.map(([name, text], i) => `<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name} ${star(l.id + '-' + i)}</h3><p>${text}</p></section>`).join('')}
+      ${
+        l.reference
+          ? `<div class="sources"><strong>${icon('book', 17)}对照复习</strong>
+      ${l.reference.workbook ? `<p>《初中必刷题 · 狂K重点》 第 ${l.reference.workbook} 页<br>《53 初中同步 · 吃透重难点》 ${l.reference.review} 页</p>` : ''}
+      <small>${l.reference.topics}</small>
+      ${
+        l.summary
+          ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查 · ${l.summary.title}${icon('down', 16)}</summary>
+        <div class="study-table"><table><thead><tr>${l.summary.rows[0].map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead>
+        <tbody>${l.summary.rows
+          .slice(1)
+          .map((row) => `<tr>${row.map((s) => `<td>${s}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table></div>
+        <button type="button" data-act="cover" aria-pressed="false" class="link">遮住答案自测</button></details>`
+          : ''
+      }</div>`
+          : ''
+      }
+      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题${icon('right', 15)}</a></div>
+      ${l.points.map(([name, text], i) => `${i === 0 || (l.reference && (i === 4 || i === 8)) ? `<h2>${icon(i === 0 ? 'layers' : i === 4 ? 'book' : 'bulb', 22)}${i === 0 ? '核心知识' : i === 4 ? '重点讲解' : '辨析与应用'}</h2>` : ''}<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name} ${star(l.id + '-' + i)}</h3><p>${text}</p></section>`).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
@@ -235,23 +258,73 @@
             '浏览所有卡片',
           ));
   }
+  const inRange = (q, range) => range === 'all' || range === 'ch' + q.l.i || range === q.l.id;
+  const inKind = (q, kind) => kind === 'all' || kind === q.kind;
   function renderPractice() {
+    const done = questions.filter((q) => state.attempts[q.id]).length;
+    const typeCount = new Set(questions.map((q) => q.kind)).size;
     main.innerHTML =
       pageTitle(
         'pen',
         '练习中心',
-        `共 ${questions.length} 道题。每题作答后即可查看解析，答错的题会自动收进错题本。`,
+        `共 ${questions.length} 道题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
       ) +
-      `<div class="panel random"><div><h2>${icon('shuffle', 23)}随机练习</h2><p>从全部章节随机抽取 ${Math.min(10, questions.length)} 题</p></div>
-      <a class="btn primary" href="${href('quiz', 'random')}">开始练习${icon('arrow', 18)}</a></div>
+      (state.pending
+        ? `<a class="continue panel" href="${href('quiz', 'resume')}">${icon('retry', 18)} 继续上次练习 <span>已完成 ${state.pending.index} / ${state.pending.ids.length} 题</span>${icon('arrow', 18)}</a>`
+        : '') +
+      `<section class="panel builder">
+      <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
+      <div class="builder-fields">
+      <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label>题型<select id="kind"></select></label>
+      <label>每组题量<select id="amount"></select></label>
+      <a id="begin" class="btn primary">开始练习${icon('arrow', 18)}</a>
+      </div>
+      <p id="pool-info" aria-live="polite"></p>
+    </section>
+    <div class="section-head"><h2>${icon('book', 23)}同步练习</h2></div>
     <div class="card-grid">${chapters
       .map(
         (ch) => `<div class="panel set c${ch.i}">
       <div class="set-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3></div>
       ${ch.lessons.map((l) => `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`).join('')}
-      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习${icon('arrow', 16)}</a></div>`,
+      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${ch.lessons.reduce((n, l) => n + l.quiz.length, 0)} 题${icon('arrow', 16)}</a></div>`,
       )
       .join('')}</div>`;
+    const range = $('range'),
+      kind = $('kind'),
+      amount = $('amount');
+    let preferred = 10;
+    function update() {
+      const eligible = questions.filter((q) => inRange(q, range.value));
+      const old = kind.value;
+      const types = Object.entries(practice.kinds).filter(([k]) => eligible.some((q) => q.kind === k));
+      kind.innerHTML =
+        '<option value="all">混合题型</option>' +
+        types
+          .map(
+            ([k, name]) =>
+              `<option value="${k}">${name} · ${eligible.filter((q) => q.kind === k).length} 题</option>`,
+          )
+          .join('');
+      if (types.some(([k]) => k === old)) kind.value = old;
+      const pool = eligible.filter((q) => inKind(q, kind.value));
+      const n = pool.length;
+      const sizes = [5, 10, 20, 30].filter((s) => s < n);
+      amount.innerHTML =
+        sizes.map((s) => `<option value="${s}">${s} 题</option>`).join('') +
+        `<option value="all">全部 ${n} 题</option>`;
+      amount.value = sizes.includes(preferred) ? String(preferred) : 'all';
+      const unseen = pool.filter((q) => !state.attempts[q.id]).length;
+      $('pool-info').textContent = `可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
+      $('begin').href = href('quiz', ['mix', range.value, kind.value, amount.value].join('~'));
+    }
+    range.onchange = kind.onchange = update;
+    amount.onchange = () => {
+      preferred = Number(amount.value);
+      update();
+    };
+    update();
   }
   function renderMistakes() {
     main.innerHTML =
@@ -267,8 +340,8 @@
             .map(
               (q) => `<article class="panel mistake">
         <a class="link" href="${lessonLink(q.l.id)}">${label(q.l.i)} · ${q.l.name}${icon('right', 15)}</a>
-        <h3>${q.text}</h3>
-        <div class="review"><details><summary>查看解析${icon('down', 16)}</summary><p><b>${q.options[0]}</b>　${q.why}</p></details>
+        <h3><span class="question-type">${practice.kinds[q.kind]}</span>${practice.prompt(q)}</h3>
+        <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}<div class="explain">${practice.rationale(q)}</div></details>
         <a class="btn tinted" href="${href('quiz', 'q-' + q.id)}">重练</a></div>
       </article>`,
             )
@@ -290,13 +363,17 @@
     return copy;
   }
   function startQuiz(id) {
+    const pending = id === 'resume' ? state.pending : null;
+    if (pending) id = pending.id;
     let pool,
       title,
-      back = href('practice');
+      back = href('practice'),
+      size;
     const ch = chapters.find((c) => 'ch' + c.i === id);
-    const lesson = lessons.find((l) => l.id === id);
+    let lesson = lessons.find((l) => l.id === id);
     if (id === 'random') {
-      pool = shuffle(questions).slice(0, 10);
+      pool = questions;
+      size = 10;
       title = '随机练习';
     } else if (id === 'errors' || id?.startsWith('q-')) {
       pool = questions.filter(
@@ -304,10 +381,6 @@
       );
       title = '错题重练';
       back = href('mistakes');
-      if (!pool.length) {
-        location.replace(back);
-        return;
-      }
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);
       title = ch.name;
@@ -315,18 +388,38 @@
       pool = questions.filter((q) => q.l === lesson);
       title = lesson.name;
       back = lessonLink(lesson.id);
-    } else {
+    } else if (id?.startsWith('mix~')) {
+      const [, range, kind, count] = id.split('~');
+      pool = questions.filter((q) => inRange(q, range) && inKind(q, kind));
+      title = kind === 'all' ? '混合练习' : practice.kinds[kind];
+      size = count === 'all' ? pool.length : Number(count);
+      if (!Number.isSafeInteger(size) || size <= 0) pool = [];
+      lesson = lessons.find(
+        (l) => l.id === range && pool.length === l.quiz.length && size >= pool.length,
+      );
+    }
+    if (!pool?.length) {
       location.replace(back);
       return;
+    }
+    let selected;
+    if (pending) {
+      selected = pending.ids.map((qid) => questions.find((q) => q.id === qid));
+    } else {
+      selected = shuffle(pool);
+      if (size && size < pool.length) {
+        selected.sort((a, b) => (state.attempts[a.id] || 0) - (state.attempts[b.id] || 0));
+        selected = selected.slice(0, size);
+      }
     }
     game = {
       id,
       title,
       back,
       lesson,
-      items: shuffle(pool).map((q) => ({ ...q, choices: shuffle(q.options) })),
-      index: 0,
-      score: 0,
+      items: selected.map((q) => ({ ...practice.prepare(q, shuffle), order: [] })),
+      index: pending?.index || 0,
+      score: pending?.score || 0,
     };
     renderQuiz();
   }
@@ -336,60 +429,79 @@
       total = items.length;
     window.scrollTo(0, 0);
     if (!q) {
-      const wrong = items.filter((x) => x.picked !== x.options[0]);
-      const next = lesson && lessons[lessons.indexOf(lesson) + 1];
+      const wrong = total - score,
+        next = lesson && lessons[lessons.indexOf(lesson) + 1];
       main.innerHTML = `<div class="quiz-wrap"><section class="panel result">
-      <div class="score">${score} <small>/ ${total}</small></div>
-      <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
-      <p>${score === total ? '这组知识点掌握得很好。' : `${wrong.length} 道错题已收进错题本，看看解析再试一次吧。`}</p>
-      <div class="actions">${wrong.length ? `<a class="btn primary" href="${href('mistakes')}">去错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
-      ${game.id === 'random' || game.lesson || game.id.startsWith('ch') ? '<button class="btn secondary" data-act="again">再练一组</button>' : ''}</div>
-      <a class="link" href="${lesson ? back : href()}">${lesson ? '返回本节' : '回到首页'}</a>
-    </section></div>`;
+        <div class="score">${score} <small>/ ${total}</small></div>
+        <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
+        <p>${wrong ? `${wrong} 道错题已收进错题本，看看解析再试一次吧。` : '这组知识点掌握得很好。'}</p>
+        <div class="actions">${wrong ? `<a class="btn primary" href="${href('mistakes')}">去错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
+        ${game.id !== 'errors' && !game.id.startsWith('q-') ? '<button class="btn secondary" data-act="again">再练一组</button>' : ''}</div>
+        <a class="link" href="${lesson ? back : href()}">${lesson ? '返回本节' : '回到首页'}</a>
+      </section></div>`;
       return;
     }
-    const answered = q.picked !== undefined,
-      good = q.picked === q.options[0];
+    const answered = q.good !== undefined;
+    const feedback =
+      q.kind === 'short'
+        ? q.good
+          ? '自评 · 已掌握'
+          : '自评 · 还需巩固'
+        : q.good
+          ? '回答正确！'
+          : '再看看这道题';
     main.innerHTML = `<div class="quiz-wrap"><div class="quiz-head"><a href="${back}" class="link">${icon('left', 17)}退出练习</a><strong>${title}</strong><span>${index + 1} / ${total}</span></div>
-    ${bar(index + (answered ? 1 : 0), total)}
-    <section class="panel quiz">
-      <div class="meta">${label(q.l.i)} · ${q.l.name}</div>
-      <h2>${q.text}</h2>
-      <div class="options">${q.choices
-        .map((o, i) => {
-          const correct = o === q.options[0],
-            selected = q.picked === o;
-          const color = !answered ? '' : correct ? 'correct' : selected ? 'incorrect' : '';
-          return `<button class="${color}" ${answered ? 'disabled' : ''} data-act="answer" data-id="${i}"><span>${'ABCD'[i]}</span>${o}${color ? icon(correct ? 'check' : 'close') : ''}</button>`;
-        })
-        .join('')}</div>
+      ${bar(index + (answered ? 1 : 0), total)}
+      <section class="panel quiz" data-kind="${q.kind}">
+      <div class="meta"><span class="question-type">${practice.kinds[q.kind]}</span>${label(q.l.i)} · ${q.l.name}</div>
+      <h2>${practice.prompt(q)}</h2>
+      ${practice.media(q)}
+      ${practice.render(q, icon)}
       ${
         answered
-          ? `<div role="status" class="explain ${good ? 'correct' : 'incorrect'}"><b>${good ? '回答正确！' : '正确答案是 ' + 'ABCD'[q.choices.indexOf(q.options[0])] + ' · ' + q.options[0]}</b><p>${q.why}</p></div>
-      <div class="advance"><button class="btn primary" id="advance" data-act="advance">${index + 1 === total ? '查看结果' : '下一题'}${icon('arrow', 18)}</button></div>`
+          ? `<div role="status" class="explain ${q.good ? 'correct' : 'incorrect'}"><strong>${feedback}</strong>${practice.rationale(q)}</div>
+          <div class="advance"><button class="btn primary" id="advance" data-act="advance">${index + 1 === total ? '查看结果' : '下一题'}${icon('arrow', 18)}</button></div>`
           : ''
       }
-    </section></div>`;
+      </section></div>`;
     if (answered) {
       const next = $('advance');
       next.focus({ preventScroll: true });
       const bottom = next.getBoundingClientRect().bottom;
       const space = window.innerHeight - (window.innerWidth <= 700 ? 95 : 20);
       if (bottom > space) window.scrollBy(0, bottom - space);
+    } else if (q.draft !== undefined) {
+      main.querySelector('.review-answer').scrollIntoView({ block: 'center' });
     }
   }
-  function answer(i) {
+  main.addEventListener('submit', (e) => {
+    if (e.target.id !== 'response') return;
+    e.preventDefault();
     const q = game.items[game.index];
-    if (!q || q.picked !== undefined) return;
-    q.picked = q.choices[i];
+    if (!q || q.good !== undefined) return;
+    const values = practice.read(q, e.target, showToast);
+    if (values === null) renderQuiz();
+    else if (values) answer(values);
+  });
+  function answer(values) {
+    const q = game.items[game.index];
+    if (!q || q.good !== undefined) return;
+    q.values = values;
+    q.good = practice.grade(q, values);
     state.answered++;
-    if (q.picked === q.options[0]) {
+    state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
+    if (q.good) {
       game.score++;
       state.correct++;
       state.errors = state.errors.filter((id) => id !== q.id);
     } else if (!state.errors.includes(q.id)) state.errors.unshift(q.id);
-    if (game.lesson && game.index === game.items.length - 1 && !completed(game.lesson))
-      state.done.push(game.lesson.id);
+    const end = game.index === game.items.length - 1;
+    if (game.lesson && end && !completed(game.lesson)) state.done.push(game.lesson.id);
+    if (game.id !== 'errors' && !game.id.startsWith('q-')) {
+      state.pending = end
+        ? null
+        : { id: game.id, ids: game.items.map((x) => x.id), index: game.index + 1, score: game.score };
+    }
     save();
     renderHeader();
     renderQuiz();
@@ -506,6 +618,12 @@
     if (!btn) return;
     const { act, id } = btn.dataset;
     switch (act) {
+      case 'cover': {
+        const covered = btn.closest('.summary-table').classList.toggle('covered');
+        btn.setAttribute('aria-pressed', String(covered));
+        btn.textContent = covered ? '显示答案' : '遮住答案自测';
+        break;
+      }
       case 'view':
         state.view = id;
         save();
@@ -558,7 +676,10 @@
         renderCards();
         break;
       case 'answer':
-        answer(Number(id));
+        answer([game.items[game.index].choices[Number(id)]]);
+        break;
+      case 'step':
+        practice.step(game.items[game.index], Number(id), icon);
         break;
       case 'advance':
         game.index++;
@@ -576,7 +697,11 @@
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (!modal.open && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key === 'k'))) {
+    if (
+      !modal.open &&
+      !e.target.closest('input,select,textarea') &&
+      (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key === 'k'))
+    ) {
       e.preventDefault();
       openSearch();
     }

@@ -6,6 +6,10 @@ const root = path.join(__dirname, 'docs');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const exists = (file) => assert.ok(fs.existsSync(path.join(root, file)), '找不到 ' + file);
 global.window = {};
+require('./docs/practice.js');
+require('./docs/figures.js');
+const practice = window.Practice;
+const counts = {};
 for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   exists(file);
   if (file.startsWith('courses/') && file.endsWith('.js')) require(path.join(root, file));
@@ -30,18 +34,68 @@ for (const c of window.courses) {
       names.add(l.id);
       assert.ok(l.page > 0 && l.lead && l.name && l.tip && l.think.length === 2, l.id);
       assert.ok(l.quiz.length && l.points.length);
+      if (l.summary)
+        assert.ok(
+          l.summary.rows.every((row) => row.length === 3 && row.every(Boolean)),
+          l.id,
+        );
       for (const pair of l.points) {
         assert.ok(pair.length === 2 && pair.every(Boolean), l.id);
         points++;
       }
-      for (const [question, options, why] of l.quiz) {
-        const choices = options.split('|');
-        assert.ok(question && !questions.has(question) && why, question);
+      const ids = new Set();
+      for (const [i, item] of l.quiz.entries()) {
+        const q = practice.normalize(l, item, i);
+        const { kind, text, why, id } = q;
+        assert.ok(practice.kinds[kind] && !ids.has(id), id);
+        ids.add(id);
+        assert.ok(text && !questions.has(text) && why, text);
+        questions.add(text);
+        counts[kind] = (counts[kind] || 0) + 1;
+        const key = practice.solution(q);
+        assert.ok(key.length && key.every(Boolean) && practice.grade(q, key), id);
+        assert.ok(!practice.grade(q, []), id);
         assert.ok(
-          choices.length === 4 && new Set(choices).size === 4 && choices.every(Boolean),
-          question,
+          !practice.grade(
+            q,
+            key.map(() => '无效答案'),
+          ),
+          id,
         );
-        questions.add(question);
+        const { choices } = practice.prepare(q, (a) => a.slice().reverse());
+        assert.equal(new Set(choices).size, choices.length, id);
+        assert.ok(choices.every(Boolean), id);
+        if (kind === 'single') assert.equal(choices.length, 4, id);
+        if (kind === 'judge') assert.equal(typeof q.truth, 'boolean', id);
+        if (kind === 'multi') assert.ok(q.right.length >= 2 && q.wrong.length > 0, id);
+        if (kind === 'match')
+          assert.ok(
+            q.pairs.every((a) => a.length === 2 && a.every(Boolean)),
+            id,
+          );
+        if (kind === 'order') assert.ok(q.steps.length >= 3, id);
+        if (kind === 'short') assert.ok(q.criteria.length >= 2, id);
+        if (q.answer) {
+          assert.equal(q.answer.length, text.split('□').length - 1, id);
+          assert.ok(
+            q.answer.every((a) => a.every(Boolean)),
+            id,
+          );
+          assert.ok(
+            practice.grade(
+              q,
+              q.answer.map((a) => a.at(-1)),
+            ),
+            id,
+          );
+        }
+        if (kind === 'data')
+          assert.ok(
+            q.table.length >= 3 &&
+              q.table.every((row) => row.length === q.table[0].length && row.every(Boolean)),
+            id,
+          );
+        if (kind === 'diagram') assert.ok(window.studyFigure.ids.includes(l.id), id);
       }
     }
   }
@@ -55,6 +109,7 @@ for (const c of window.courses) {
   );
 }
 assert.ok(registered.size);
+console.log(counts);
 for (const file of fs.readdirSync(root, { recursive: true })) {
   assert.doesNotMatch(file, /\.(?:pdf|docx?|pptx?|zip|rar|7z)$/i);
 }
