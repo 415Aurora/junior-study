@@ -22,6 +22,7 @@ for (const c of window.courses) {
   exists(c.cover);
   if (c.illustrations) exists(c.illustrations);
   const names = new Set(),
+    prompts = new Set(),
     questions = new Set();
   let points = 0;
   for (const ch of c.chapters) {
@@ -29,11 +30,23 @@ for (const c of window.courses) {
     if (ch.image) exists(ch.image);
     for (const l of ch.lessons) {
       assert.match(l.id, /^[a-z0-9-]+$/);
-      assert.doesNotMatch(l.id, /^(?:q-|ch\d+$|errors$|random$)/);
+      assert.doesNotMatch(l.id, /^(?:q-|ch\d+$|errors$|random$|daily$|due$|resume$|weak$|all$|auto$)/);
       assert.ok(!names.has(l.id), '课节编号重复 ' + l.id);
       names.add(l.id);
       assert.ok(l.page > 0 && l.lead && l.name && l.tip && l.think.length === 2, l.id);
       assert.ok(l.quiz.length && l.points.length);
+      if (c.id === 'bio7a' || l.prompts) {
+        assert.equal(l.prompts?.length, l.points.length, l.id + ' 知识卡缺少回忆问题');
+        for (const prompt of l.prompts) {
+          assert.ok(prompt && !prompts.has(prompt), '知识卡问题重复 ' + prompt);
+          prompts.add(prompt);
+        }
+      }
+      if (c.id === 'bio7a' || l.topicNumbers) {
+        assert.equal(l.topicNumbers?.length, l.quiz.length, l.id + ' 考点对应表有遗漏');
+        for (const n of l.topicNumbers)
+          assert.ok(Number.isInteger(n) && l.points[n - 1], l.id + ' 考点序号越界 ' + n);
+      }
       if (l.summary)
         assert.ok(
           l.summary.rows.every((row) => row.length === 3 && row.every(Boolean)),

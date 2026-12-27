@@ -1,0 +1,359 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/index.html')).href;
+(async () => {
+  const browser = await chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+    headless: true,
+  });
+  try {
+    const p = await browser.newPage({ viewport: { width: 360, height: 720 } });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
+    });
+    p.setDefaultTimeout(15000);
+    await p.goto(url);
+    await p.waitForSelector('a.chapter');
+    const install = async () =>
+      p.evaluate(() => {
+        const ls = window.courses[0].chapters.flatMap((c) => c.lessons);
+        const all = ls.flatMap((l) => l.quiz.map((x, i) => window.Practice.normalize(l, x, i)));
+        window.k = 'qingya.study.v1.bio7a';
+        window.ls = ls;
+        window.all = all;
+        window.go = (hash) =>
+          new Promise((resolve) => {
+            if (location.hash === '#/bio7a/' + hash) {
+              resolve();
+              return;
+            }
+            window.addEventListener('hashchange', () => resolve(), { once: true });
+            location.hash = '#/bio7a/' + hash;
+          });
+        window.get = (s) => document.querySelector(s);
+        window.qa = (s) => [...document.querySelectorAll(s)];
+        window.current = () => {
+          const prompt = get('.quiz h2')?.textContent;
+          const q = all.find((q) => q.text === prompt?.replace(/[①②③④]____/g, '□'));
+          if (!q) throw Error('No prompt ' + prompt);
+          return q;
+        };
+        window.reply = (right = true, advance = true) => {
+          const q = current(),
+            key = Practice.solution(q);
+          if (document.body.scrollWidth > innerWidth) throw Error('Overflow ' + q.id);
+          if (q.kind === 'single' || q.kind === 'judge') {
+            qa('.options button')
+              .find((b) => (b.textContent.slice(1) === key[0]) === right)
+              .click();
+          } else {
+            if (q.kind === 'multi') {
+              for (const label of qa('.multi-list label')) {
+                if (key.includes(label.querySelector('span').textContent.slice(3)) === right)
+                  label.querySelector('input').click();
+              }
+            } else if (q.kind === 'short') {
+              get('textarea').value = '<b>回答</b>/测试';
+              get('#response').requestSubmit();
+              if (!get('.my-answer p')?.textContent.includes('<b>')) throw Error('escaped');
+              if (right) qa('.multi-list input').forEach((b) => b.click());
+            } else if (q.kind === 'match') {
+              qa('.responses select').forEach(
+                (s, i) =>
+                  (s.value = [...s.options].find(
+                    (o) => o.textContent === (right ? key[i] : key.at(i - 1)),
+                  ).value),
+              );
+            } else if (q.kind === 'order') {
+              const order = right ? key : key.slice().reverse();
+              for (const item of order)
+                qa('.step-bank button')
+                  .find((b) => b.textContent === item)
+                  .click();
+            } else {
+              qa('.responses input').forEach(
+                (el, i) => (el.value = right ? ' ' + q.answer[i].at(-1) + ' ' : '不知道'),
+              );
+            }
+            get('#response').requestSubmit();
+          }
+          if (!get('.explain.' + (right ? 'correct' : 'incorrect')))
+            throw Error('Grade wrong ' + q.id + ' ' + get('.quiz').innerText);
+          if (!get('.explain').textContent.includes(q.why)) throw Error('Missing why ' + q.id);
+          if (document.body.scrollWidth > innerWidth) throw Error('Answer overflow ' + q.id);
+          if (get('#advance').getBoundingClientRect().bottom > innerHeight - 64)
+            throw Error('Next obscured ' + q.id);
+          if (advance) get('#advance').click();
+          return q.id;
+        };
+      });
+    await install();
+    console.log('Checking every lesson and question');
+    console.log(
+      await p.evaluate(async () => {
+        let count = 0,
+          used = new Set();
+        for (const l of ls) {
+          await go('lesson/' + l.id);
+          if (qa('.point').length !== 12 || !get('.sources')) throw Error(l.id);
+          if (document.body.scrollWidth > innerWidth) throw Error('lesson overflow ' + l.id);
+          await go('quiz/' + l.id);
+          for (let j = 0; j < l.quiz.length; j++) {
+            const id = reply(true);
+            if (used.has(id)) throw Error('repeat ' + id);
+            used.add(id);
+            count++;
+          }
+          if (!get('.result')) throw Error('no result ' + l.id);
+        }
+        const st = JSON.parse(localStorage.getItem(k));
+        if (st.done.length !== 15 || st.correct !== all.length || st.errors.length !== 0)
+          throw Error('incorrect counts');
+        return [count, st.done.length, st.correct, st.errors.length];
+      }),
+    );
+    await p.evaluate(() =>
+      localStorage.setItem(
+        k,
+        JSON.stringify({
+          done: ['scope'],
+          errors: ['animal-cell-1'],
+          fav: ['plant-cell-2'],
+          correct: 5,
+          answered: 6,
+        }),
+      ),
+    );
+    await p.reload();
+    await install();
+    console.log(
+      await p.evaluate(async () => {
+        await go('cards');
+        if (qa('.flash').length !== 180 || !get('.star[data-id="plant-cell-2"][aria-pressed=true]'))
+          throw Error('cards migration');
+        await go('mistakes');
+        if (qa('.mistake').length !== 1) throw Error('migration mistakes');
+        await go('quiz/q-animal-cell-1');
+        reply(true);
+        for (const type of Object.keys(Practice.kinds)) {
+          await go('quiz/mix~scope~' + type + '~all');
+          reply(false);
+        }
+        await go('mistakes');
+        if (qa('.mistake').length !== 9) throw Error('mistakes missing');
+        qa('.review summary').forEach((s) => s.click());
+        if (document.body.scrollWidth > innerWidth) throw Error('mistakes overflow');
+        await go('quiz/errors');
+        for (let i = 0; i < 9; i++) reply(true);
+        await go('mistakes');
+        if (qa('.mistake').length) throw Error('mistakes remain');
+        return 'All 9 wrong answer paths, retries, old mistakes & favorites OK';
+      }),
+    );
+    await p.evaluate(() => go('practice'));
+    await p.selectOption('#range', 'ch0');
+    await p.selectOption('#kind', 'fill');
+    await p.selectOption('#amount', '5');
+    await p.click('#begin');
+    await p.waitForSelector('.quiz[data-kind="fill"]');
+    const one = await p.evaluate(() => {
+      const q = current().id;
+      reply(true);
+      return [q, current().id];
+    });
+    await p.reload();
+    await install();
+    await p.evaluate(() => go('practice'));
+    await p.click('.continue');
+    await p.waitForSelector('.quiz');
+    assert.equal(await p.evaluate(() => current().id), one[1]);
+    await p.evaluate(() => {
+      for (let i = 0; i < 4; i++) reply(true);
+    });
+    assert.ok(await p.locator('.result').count());
+    console.log('Builder, reload, resume and final result OK');
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await p.setViewportSize({ width, height: 800 });
+      await p.evaluate(async () => {
+        for (const page of [
+          'home',
+          'report',
+          'mistakes',
+          'mistakes/later',
+          'practice',
+          'cards',
+          'lesson/scope',
+          'quiz/mix~conservation~diagram~all',
+          'quiz/mix~microbes-life~match~all',
+        ]) {
+          await go(page);
+          if (document.body.scrollWidth > innerWidth) throw Error('wide ' + page + ' ' + innerWidth);
+        }
+      });
+    }
+    await p.evaluate(() => go('home'));
+    await p.keyboard.press('/');
+    await p.fill('#query', '气囊与双重呼吸');
+    await p.click('#results a');
+    await p.waitForSelector('.point.highlight');
+    await p.evaluate(() => {
+      localStorage.removeItem(k);
+      location.hash = '#/bio7a/home';
+    });
+    await p.reload();
+    await install();
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.click('[data-act=plan]');
+    await p.check('input[name=goal][value="5"]');
+    await p.selectOption('select[name=scope]', 'seed');
+    await p.click('#plan-form button');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem(k)).goal), 5);
+    await p.evaluate(async () => {
+      await go('quiz/mix~scope~single~5');
+      reply(true);
+      await go('home');
+    });
+    const pending = await p.evaluate(() => JSON.parse(localStorage.getItem(k)).pending);
+    assert.ok(pending);
+    await p.click('.daily-tools .btn');
+    await p.waitForSelector('.quiz');
+    const missed = await p.evaluate(() => {
+      if (current().l.id !== 'seed' || !get('.quiz-head').innerText.includes('1 / 4'))
+        throw Error('daily scope or count');
+      return reply(false, false);
+    });
+    await p.click('[data-act=reason]');
+    await p.check('input[name=cause][value="概念混淆"]');
+    const note = '复习笔记 <em>标签</em> & 再想一想';
+    await p.fill('#mistake-form textarea', note);
+    await p.click('#mistake-form button');
+    await p.click('.topic-detail summary');
+    await p.click('.topic-detail a');
+    await p.waitForSelector('.point.highlight');
+    await p.evaluate(() => go('report'));
+    assert.equal(await p.locator('.weak-item').count(), 1);
+    await p.click('.weak-item .btn');
+    await p.waitForSelector('.quiz');
+    assert.equal(await p.evaluate(() => current().id), missed);
+    await p.evaluate(() => go('mistakes'));
+    await p.selectOption('#review-cause', '概念混淆');
+    await p.click('.review summary');
+    assert.ok((await p.locator('.saved-note').innerText()).includes(note));
+    assert.equal(await p.locator('.saved-note em').count(), 0);
+    await p.click('.review-filters .btn');
+    await p.waitForSelector('.quiz');
+    await p.evaluate(() => reply(true));
+    await p.evaluate(() => go('mistakes/later'));
+    assert.equal(await p.locator('.mistake').count(), 1);
+    const st = await p.evaluate(() => JSON.parse(localStorage.getItem(k)));
+    assert.deepEqual(st.pending, pending);
+    assert.equal(st.log[missed].note, note);
+    assert.equal(st.log[missed].cause, '概念混淆');
+    assert.equal(st.log[missed].due, await p.evaluate(() => Study.offset(Study.day(), 1)));
+    await p.evaluate(async () => {
+      await go('quiz/mix~scope~judge~all');
+      reply(true, false);
+      get('[data-act=mark]').click();
+      await go('mistakes/later');
+      if (qa('.mistake').length !== 2) throw Error('manual flag');
+    });
+    await p.click('.user');
+    await p.click('[data-act=backup]');
+    const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export-study')]);
+    const bytes = await fs.readFile(await file.path());
+    const imported = JSON.parse(bytes.toString());
+    assert.deepEqual(imported.state, await p.evaluate(() => JSON.parse(localStorage.getItem(k))));
+    const upload = async (buffer) =>
+      p.setInputFiles('#study-file', { name: 'backup.json', mimeType: 'application/json', buffer });
+    await upload(Buffer.from('invalid'));
+    await p.waitForSelector('.backup-box [role=alert]:not(:empty)');
+    await upload(Buffer.from(JSON.stringify({ ...imported, course: 'another' })));
+    await p.waitForFunction(() => get('[role=alert]').textContent.includes('另一门'));
+    await p.click('[data-act=close]');
+    await p.evaluate(() => {
+      localStorage.removeItem(k);
+      location.hash = '#/bio7a/home';
+    });
+    await p.reload();
+    await install();
+    await p.click('.user');
+    await p.click('[data-act=backup]');
+    await upload(bytes);
+    await p.click('#cancel-import');
+    assert.equal(await p.evaluate(() => localStorage.getItem(k)), null);
+    await upload(bytes);
+    await p.click('#confirm-import');
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem(k))), imported.state);
+    await p.evaluate(() => go('report'));
+    await p.click('[data-act=backup]');
+    await p.click('#undo-study');
+    await p.click('#confirm-import');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem(k)).answered), 0);
+    console.log('Daily plan, targeted review, notes, flags, export/import, invalid file and undo OK');
+    await p.evaluate(() => go('home'));
+    await p.click('.deck-entry');
+    await p.waitForSelector('.recall-prompt');
+    await p.keyboard.press('Space');
+    await p.waitForSelector('.recall-answer');
+    await p.click('[data-act=note]');
+    await p.fill('#point-form textarea', note);
+    await p.click('#point-form button');
+    assert.ok((await p.locator('.point-note').innerText()).includes(note));
+    await p.click('.recall-meta .star');
+    await p.click('.rating.again');
+    await p.evaluate(() => {
+      for (let i = 0; i < 4; i++) {
+        get('[data-act=reveal]').click();
+        get('.rating.good').click();
+      }
+      if (!get('.deck-complete') || !get('[data-act=repeatCards]')) throw Error('missing deck result');
+      get('[data-act=repeatCards]').click();
+      get('[data-act=reveal]').click();
+      get('.rating.hard').click();
+      const s = JSON.parse(localStorage.getItem(k));
+      if (s.days[Study.day()].cards !== 5 || s.answered !== 0 || s.fav.length !== 1)
+        throw Error('card stats');
+    });
+    await p.evaluate(() => go('cards'));
+    await p.click('[data-act=cardFilter][data-id=weak]');
+    assert.equal(await p.locator('.flash').count(), 1);
+    await p.click('[data-act=cardFilter][data-id=notes]');
+    await p.click('.flash summary');
+    assert.ok((await p.locator('.flash .point-note').textContent()).includes(note));
+    await p.click('.flash-actions a:last-child');
+    await p.waitForSelector('.point.highlight');
+    assert.equal(await p.locator('.point.highlight .point-note').count(), 1);
+    await p.click('.point.highlight .note-trigger');
+    await p.fill('#point-form textarea', '');
+    await p.click('#point-form button');
+    assert.equal(await p.locator('.point-note').count(), 0);
+    await p.evaluate(() => go('report'));
+    assert.equal(await p.locator('.memory-report').count(), 1);
+    await p.setViewportSize({ width: 320, height: 640 });
+    await p.evaluate(async () => {
+      for (const point of ls.flatMap((l) => l.points.map((_, i) => l.id + '-' + i))) {
+        await go('recall/one~' + point);
+        if (get('.recall-answer') || !get('[data-act=reveal]'))
+          throw Error('card shows answer before reveal ' + point);
+        get('[data-act=reveal]').click();
+        if (!get('.recall-answer') || document.body.scrollWidth > innerWidth)
+          throw Error('card answer or overflow ' + point);
+      }
+    });
+    console.log(
+      'Recall, 180 prompts, keyboard, notes, favorite, self-rating, mistaken cards and same-day repetition OK',
+    );
+    assert.deepEqual(errors, []);
+    console.log('5 screen sizes + search on supplements OK, no browser errors');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

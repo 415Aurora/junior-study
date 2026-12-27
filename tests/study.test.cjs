@@ -1,0 +1,185 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const study = require('../docs/study.js');
+global.window = {};
+require('../docs/practice.js');
+const html = fs.readFileSync(require.resolve('../docs/index.html'), 'utf8');
+for (const [, file] of html.matchAll(/src="(courses\/[^"]+\.js)"/g)) require('../docs/' + file);
+const lessons = window.courses[0].chapters.flatMap((c, i) => c.lessons.map((l, j) => ({ ...l, i, j })));
+const model = study.create(lessons, window.Practice.normalize);
+const [q, q2] = model.questions;
+const d = '2026-12-30';
+const at = (n) => study.offset(d, n);
+const answer = (s, right, n = 0, item = q) => model.record(s, item, right, '当时的回答', at(n));
+test('every quiz has an existing point in the same lesson', () => {
+  assert.equal(model.concepts.length, 180);
+  assert.equal(model.byQuestion.size, model.questions.length);
+  assert.equal(model.byConcept.size, model.concepts.length);
+  for (const item of model.questions) assert.equal(item.topic?.l.id, item.l.id, item.id);
+});
+test('keeps v1 attempts, stars, pending score and errors without manufacturing accuracy', () => {
+  const pending = {
+    id: 'scope',
+    ids: model.questions.filter((x) => x.l.id === 'scope').map((x) => x.id),
+    index: 2,
+    score: 1,
+  };
+  const s = model.restore({
+    done: ['bad', 'scope', 'scope'],
+    errors: [q.id, 'bad'],
+    fav: ['animal-cell-4'],
+    answered: 6,
+    correct: 4,
+    attempts: { [q.id]: 2 },
+    pending,
+  });
+  assert.deepEqual(s.log, {});
+  assert.deepEqual(s.pending, pending);
+  assert.equal(s.fav[0], 'animal-cell-4');
+  assert.deepEqual(s.done, ['scope']);
+  assert.equal(model.weak(s, d)[0].n, 0);
+  assert.equal(model.daily(s, d)[0].id, q.id);
+  answer(s, true);
+  assert.equal(s.answered, 7);
+  assert.equal(s.correct, 5);
+  assert.equal(s.attempts[q.id], 3);
+  assert.deepEqual(s.errors, []);
+  assert.equal(s.log[q.id].due, at(1));
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(s))), s);
+});
+test('invalid local state is bounded and arbitrary keys, dates and pending IDs are ignored', () => {
+  const s = model.restore({
+    done: 3,
+    log: { [q.id]: { n: 4, last: '2026-02-29' } },
+    fav: null,
+    errors: 42,
+    goal: 9999,
+    scope: 'constructor',
+    correct: 123,
+    answered: 1,
+    attempts: { bad: 42, [q.id]: '1' },
+    days: { '2026-13-05': { answers: 4 } },
+    pending: { id: 'random', ids: [q.id, q.id], index: 1, score: 1 },
+  });
+  assert.equal(s.goal, 10);
+  assert.equal(s.scope, 'auto');
+  assert.equal(s.correct, 1);
+  assert.deepEqual(s.attempts, {});
+  assert.deepEqual(s.days, {});
+  assert.deepEqual(s.log, {});
+  assert.equal(s.pending, null);
+  assert.doesNotThrow(() => model.restore(null));
+});
+test('review intervals use calendar days and require a fresh success at or after each due date', () => {
+  const s = model.restore();
+  answer(s, false);
+  answer(s, false);
+  assert.equal(s.errors.length, 1);
+  assert.equal(model.reviews(s, d).open[0], q);
+  answer(s, true);
+  answer(s, true);
+  const r = s.log[q.id];
+  assert.equal(r.due, '2026-12-31');
+  assert.equal(r.stage, 0);
+  assert.equal(model.reviews(s, at(1)).due[0], q);
+  answer(s, true, 1);
+  answer(s, true, 2);
+  assert.equal(r.due, '2027-01-03');
+  assert.equal(r.stage, 1);
+  answer(s, true, 6);
+  assert.equal(r.due, at(13));
+  assert.equal(r.stage, 2);
+  answer(s, true, 13);
+  assert.equal(r.due, '');
+  assert.equal(model.reviews(s, at(14)).done[0], q);
+  assert.equal(model.weak(s, at(14)).length, 0);
+  answer(s, false, 15);
+  assert.equal(r.stage, 0);
+  assert.equal(model.reviews(s, at(15)).open.length, 1);
+  assert.equal(study.week(s, at(15)).length, 7);
+  assert.equal(study.offset('2024-02-28', 1), '2024-02-29');
+});
+test('an uncertain correct answer can be scheduled, a failed revisit restarts the cycle', () => {
+  const s = model.restore();
+  answer(s, true);
+  model.mark(s, q.id, d);
+  assert.deepEqual(s.errors, []);
+  assert.deepEqual(model.reviews(s, d).later, [q]);
+  assert.equal(model.daily(s, at(1))[0].id, q.id);
+  answer(s, false, 1);
+  assert.equal(s.log[q.id].marked, false);
+  assert.equal(s.log[q.id].due, '');
+  answer(s, true, 2);
+  assert.equal(s.log[q.id].due, at(3));
+});
+test('daily group picks a new related question before repeating a same-day miss', () => {
+  const s = model.restore({ goal: 5 });
+  const ids = model.daily(s, d).map((x) => x.id);
+  assert.deepEqual(
+    ids,
+    model.daily(s, d).map((x) => x.id),
+  );
+  assert.equal(new Set(ids).size, 5);
+  assert.ok(model.daily(s, d).every((t) => t.l.id === 'scope'));
+  answer(s, false);
+  const next = model.daily(s, d);
+  assert.equal(next.length, 4);
+  assert.equal(next[0].topic.id, q.topic.id);
+  assert.ok(next.every((t) => t.id !== q.id));
+  assert.equal(model.daily(s, at(1))[0].id, q.id);
+  for (let i = 0; i < 4; i++) answer(s, true, 0, q2);
+  assert.deepEqual(model.daily(s, d), []);
+  s.scope = 'ch3';
+  assert.ok(model.daily(s, at(1)).every((t) => t.l.i === 3));
+  s.scope = 'seed';
+  assert.ok(model.daily(s, at(1)).every((t) => t.l.id === 'seed'));
+  assert.equal(study.week(s, d)[6].answers, 5);
+  assert.equal(study.week(s, d)[6].correct, 4);
+});
+
+test('all cards have a unique recall question and the daily deck honors study scope', () => {
+  assert.equal(new Set(model.concepts.map((p) => p.ask).filter(Boolean)).size, model.concepts.length);
+  const state = model.restore({ scope: 'taxonomy' });
+  const cards = model.cardQueue(state, 'daily', d);
+  assert.equal(cards.length, 5);
+  assert.ok(cards.every((p) => p.l.id === 'taxonomy'));
+  const first = cards[0];
+  model.rateCard(state, first.id, 'again', d);
+  assert.ok(model.cardFlags(state, d).difficult.has(first.id));
+  assert.equal(model.cardQueue(state, 'daily', d).length, 4);
+  assert.equal(model.cardQueue(state, 'weak', d)[0].id, first.id);
+  model.rateCard(state, first.id, 'good', d);
+  assert.equal(state.days[d].cards, 1);
+  assert.equal(model.cardQueue(state, 'due', at(1))[0].id, first.id);
+  for (const p of cards.slice(1)) model.rateCard(state, p.id, 'good', d);
+  assert.equal(model.cardQueue(state, 'daily', d).length, 0);
+  assert.equal(model.cardQueue(state, 'daily', at(1)).length, 5);
+  assert.equal(state.days[d].answers, 0);
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(state))), state);
+});
+test('new, missed, favorite and annotated cards can be trained separately without inventing quiz attempts', () => {
+  const s = model.restore(),
+    p = model.concepts[4];
+  s.fav.push(p.id);
+  s.notes[p.id] = '提示';
+  assert.equal(model.cardQueue(s, 'notes~ch0', d)[0].id, p.id);
+  assert.equal(model.cardQueue(s, 'fav~ch1', d).length, 0);
+  assert.equal(model.cardQueue(s, 'one~' + p.id, d)[0].id, p.id);
+  model.rateCard(s, p.id, 'good', d);
+  model.rateCard(s, p.id, 'good', at(1));
+  assert.equal(s.recall[p.id].due, at(4));
+  model.rateCard(s, p.id, 'good', at(2));
+  assert.equal(s.recall[p.id].due, at(4));
+  model.rateCard(s, p.id, 'good', at(4));
+  assert.equal(s.recall[p.id].due, at(11));
+  model.rateCard(s, p.id, 'good', at(11));
+  assert.equal(s.recall[p.id].due, '');
+  model.rateCard(s, p.id, 'hard', at(11));
+  assert.equal(s.recall[p.id].due, at(12));
+  assert.equal(s.answered, 0);
+  assert.equal(model.cardQueue(s, 'due', at(12)).length, 1);
+  answer(s, false, 12);
+  assert.ok(model.cardFlags(s, at(12)).difficult.has(q.topic.id));
+});

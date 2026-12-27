@@ -4,7 +4,13 @@
   const $ = (id) => document.getElementById(id);
   const main = $('main'),
     modal = $('modal');
+  const study = window.Study;
+  let model, ui, recall;
+  let cardMode = 'all';
+  let reviewFilters = { scope: 'all', cause: '' };
   const paths = {
+    chart: '<path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/>',
+    tune: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     book: '<path d="M12 6C8.5 3.6 5 3.5 2 4v15c3-.5 6.5-.4 10 2 3.5-2.4 7-2.5 10-2V4c-3-.5-6.5-.4-10 2ZM12 6v15"/>',
     cards:
@@ -73,6 +79,7 @@
   function save() {
     try {
       localStorage.setItem(key, JSON.stringify(state));
+      return true;
     } catch {
       storageWarning();
     }
@@ -87,31 +94,19 @@
       lessons: ch.lessons.map((l, j) => ({ ...l, i, j })),
     }));
     lessons = chapters.flatMap((ch) => ch.lessons);
-    questions = lessons.flatMap((l) => l.quiz.map((item, i) => practice.normalize(l, item, i)));
-    concepts = lessons.flatMap((l) =>
-      l.points.map(([name, desc], i) => ({ l, id: l.id + '-' + i, name, desc })),
-    );
-    state = {
-      done: [],
-      fav: [],
-      errors: [],
-      answered: 0,
-      correct: 0,
-      last: null,
-      view: 'grid',
-      attempts: {},
-      pending: null,
-    };
+    model = study.create(lessons, practice.normalize);
+    ({ questions, concepts } = model);
+    let raw = null;
     try {
-      Object.assign(state, JSON.parse(localStorage.getItem(key)));
+      raw = JSON.parse(localStorage.getItem(key));
     } catch {
       storageWarning();
     }
-    state.errors = state.errors.filter((id) => questions.some((q) => q.id === id));
-    state.done = state.done.filter((id) => lessons.some((l) => l.id === id));
-    state.fav = state.fav.filter((id) => concepts.some((c) => c.id === id));
-    if (state.pending && !state.pending.ids?.every((id) => questions.some((q) => q.id === id)))
-      state.pending = null;
+    state = model.restore(raw);
+    ui = window.studyUI({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star });
+    recall = window.studyRecall({ state, model, main, ui, icon, label, bar, href, star, save });
+    cardMode = 'all';
+    reviewFilters = { scope: 'all', cause: '' };
     cardChapter = 'all';
     onlyFav = false;
     allOpen = false;
@@ -119,13 +114,15 @@
   }
   function renderHeader() {
     const active =
-      route === 'lesson'
-        ? 'home'
-        : route === 'quiz'
-          ? param === 'errors' || param?.startsWith('q-')
-            ? 'mistakes'
-            : 'practice'
-          : route;
+      route === 'recall'
+        ? 'cards'
+        : route === 'lesson' || route === 'report'
+          ? 'home'
+          : route === 'quiz'
+            ? param === 'errors' || param === 'due' || param?.startsWith('q-')
+              ? 'mistakes'
+              : 'practice'
+            : route;
     $('header').innerHTML = `<div class="head wrap">
   <a class="brand" href="${href()}"><img src="assets/logo.svg" alt="">青芽自习室</a>
   <nav>${nav.map(([page, title, ico]) => `<a href="${href(page)}" ${active === page ? 'aria-current="page"' : ''}>${icon(ico)}${title}${page === 'mistakes' && state.errors.length ? `<b>${state.errors.length}</b>` : ''}</a>`).join('')}</nav>
@@ -146,6 +143,7 @@
       <div class="actions"><a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a><a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a></div>
     </div>
   </section>
+  ${ui.dailyPanel()}
   <section class="catalog">
     <div class="section-head">
       <h2>${icon('book', 26)}章节学习</h2>
@@ -209,8 +207,8 @@
       }</div>`
           : ''
       }
-      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题${icon('right', 15)}</a></div>
-      ${l.points.map(([name, text], i) => `${i === 0 || (l.reference && (i === 4 || i === 8)) ? `<h2>${icon(i === 0 ? 'layers' : i === 4 ? 'book' : 'bulb', 22)}${i === 0 ? '核心知识' : i === 4 ? '重点讲解' : '辨析与应用'}</h2>` : ''}<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name} ${star(l.id + '-' + i)}</h3><p>${text}</p></section>`).join('')}
+      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a><a class="link" href="${href('quiz', l.id)}">${icon('pen', 17)}随堂练习 · ${l.quiz.length} 题${icon('right', 15)}</a></div>
+      ${l.points.map(([name, text], i) => `${i === 0 || (l.reference && (i === 4 || i === 8)) ? `<h2>${icon(i === 0 ? 'layers' : i === 4 ? 'book' : 'bulb', 22)}${i === 0 ? '核心知识' : i === 4 ? '重点讲解' : '辨析与应用'}</h2>` : ''}<section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(l.id + '-' + i)}${star(l.id + '-' + i)}</div></h3><p>${text}</p>${recall.noteText(l.id + '-' + i)}</section>`).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
@@ -231,29 +229,53 @@
     return `<div class="panel empty">${icon(ico, 44)}<h2>${title}</h2><p>${desc}</p><a class="btn primary" href="${link}">${text}${icon('arrow', 18)}</a></div>`;
   }
   function renderCards() {
-    const list = concepts.filter(
-      (c) =>
-        (cardChapter === 'all' || c.l.i === Number(cardChapter)) &&
-        (!onlyFav || state.fav.includes(c.id)),
-    );
+    const { difficult, due } = model.cardFlags(state);
+    const scope = cardChapter === 'all' ? 'all' : 'ch' + cardChapter;
+    const mode = onlyFav ? 'fav' : cardMode;
+    const filters = {
+      all: () => true,
+      fav: (p) => state.fav.includes(p.id),
+      notes: (p) => !!state.notes[p.id],
+      weak: (p) => difficult.has(p.id),
+      due: (p) => due.has(p.id),
+    };
+    const available = concepts.filter((c) => model.matches(c, scope));
+    const list = available.filter(filters[mode]);
+    const entries = [
+      ['all', '全部'],
+      ['weak', '需巩固'],
+      ['due', '到期'],
+      ['notes', '有笔记'],
+    ];
     main.innerHTML =
-      pageTitle('cards', '知识卡片', '先试着用自己的话解释，再点开卡片核对。') +
-      `<div class="filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<option value="${c.i}" ${Number(cardChapter) === c.i ? 'selected' : ''}>${label(c.i)}　${c.name}</option>`).join('')}</select>
-    <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${state.fav.length}</button>
-    <button class="link end" data-act="openAll">${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
-    <div class="card-grid">${list
-      .map(
-        (c) => `<div class="panel flash c${c.l.i}">${star(c.id)}
-      <details ${allOpen ? 'open' : ''}><summary><span class="tag">${label(c.l.i)} · 第${cn(c.l.j + 1)}节</span><strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span></span></summary>
-      <p>${c.desc}</p><a class="link" href="${lessonLink(c.l.id)}">${c.l.name}${icon('right', 16)}</a></details></div>`,
-      )
-      .join('')}</div>` +
+      pageTitle('cards', '知识卡片', '先试着用自己的话解释，再展开核对。') +
+      recall.entry(mode + '~' + scope, list.length) +
+      `<div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<option value="${c.i}" ${Number(cardChapter) === c.i ? 'selected' : ''}>${label(c.i)}　${c.name}</option>`).join('')}</select>
+        <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${state.fav.length}</button>
+        <button class="link end" data-act="openAll" ${list.length ? '' : 'disabled'}>${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
+        <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div>
+        <div class="card-grid">${list
+          .map(
+            (c) => `<div class="panel flash c${c.l.i}">${star(c.id)}
+        <details data-concept="${c.id}" ${allOpen ? 'open' : ''}><summary><span class="tag">${label(c.l.i)} · 第${cn(c.l.j + 1)}节</span>
+        <strong>${c.name}</strong><span class="hint">${icon('flip', 15)}<span>查看释义</span>${state.notes[c.id] ? icon('pen', 15) : ''}${due.has(c.id) ? '<em>今日到期</em>' : difficult.has(c.id) ? '<em>需巩固</em>' : ''}</span></summary>
+        <p>${c.desc}</p>${recall.noteText(c.id)}
+        <div class="flash-actions">${recall.noteButton(c.id, true)}<a class="link" href="${href('recall', 'one~' + c.id)}">自测</a><a class="link" href="${ui.pointURL(c)}">课本讲解${icon('right', 15)}</a></div>
+        </details></div>`,
+          )
+          .join('')}</div>` +
       (list.length
         ? ''
         : empty(
-            'star',
-            '当前范围还没有收藏',
-            '点知识点旁的星标，就能把它留在这里。',
+            onlyFav ? 'star' : 'cards',
+            onlyFav ? '当前范围还没有收藏' : '这个范围暂无符合条件的卡片',
+            onlyFav
+              ? '点知识点旁的星标，就能把它留在这里。'
+              : mode === 'notes'
+                ? '可以在课文或卡片里写下自己的理解。'
+                : mode === 'weak'
+                  ? '答错的考点和没想起的卡片会出现在这里。'
+                  : '可先背一组新卡，稍后再来回忆。',
             href('cards'),
             '浏览所有卡片',
           ));
@@ -269,6 +291,7 @@
         '练习中心',
         `共 ${questions.length} 道题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
       ) +
+      ui.dailyPanel() +
       (state.pending
         ? `<a class="continue panel" href="${href('quiz', 'resume')}">${icon('retry', 18)} 继续上次练习 <span>已完成 ${state.pending.index} / ${state.pending.ids.length} 题</span>${icon('arrow', 18)}</a>`
         : '') +
@@ -327,32 +350,7 @@
     update();
   }
   function renderMistakes() {
-    main.innerHTML =
-      pageTitle(
-        'errors',
-        '错题本',
-        `还有 ${state.errors.length} 道题待复习。再次答对后，题目会自动移出错题本。`,
-      ) +
-      (state.errors.length
-        ? `<div class="filters"><a class="btn primary" href="${href('quiz', 'errors')}">${icon('retry', 18)}全部重练</a></div>` +
-          state.errors
-            .map((id) => questions.find((q) => q.id === id))
-            .map(
-              (q) => `<article class="panel mistake">
-        <a class="link" href="${lessonLink(q.l.id)}">${label(q.l.i)} · ${q.l.name}${icon('right', 15)}</a>
-        <h3><span class="question-type">${practice.kinds[q.kind]}</span>${practice.prompt(q)}</h3>
-        <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}<div class="explain">${practice.rationale(q)}</div></details>
-        <a class="btn tinted" href="${href('quiz', 'q-' + q.id)}">重练</a></div>
-      </article>`,
-            )
-            .join('')
-        : empty(
-            'check',
-            '暂时没有错题',
-            '完成一组练习，看看哪些知识点还需要巩固。',
-            href('practice'),
-            '去练习',
-          ));
+    main.innerHTML = ui.mistakes(param, reviewFilters);
   }
   function shuffle(items) {
     const copy = items.slice();
@@ -371,16 +369,43 @@
       size;
     const ch = chapters.find((c) => 'ch' + c.i === id);
     let lesson = lessons.find((l) => l.id === id);
-    if (id === 'random') {
+    let guided = false;
+    if (id === 'daily') {
+      guided = true;
+      title = '今日练习';
+      back = href();
+      pool = model.daily(state);
+    } else if (id === 'weak' || id?.startsWith('topic~')) {
+      guided = true;
+      back = href('report');
+      title = id === 'weak' ? '重点巩固' : '考点练习';
+      const groups = model.weak(state).filter((g) => id === 'weak' || id === 'topic~' + g.id);
+      const due = new Set(model.reviews(state).due);
+      const priority = (q) =>
+        state.errors.includes(q.id) ? 0 : due.has(q) ? 1 : !state.attempts[q.id] ? 2 : 3;
+      pool = groups
+        .flatMap((g) => g.items)
+        .sort(
+          (a, b) =>
+            priority(a) - priority(b) || (state.attempts[a.id] || 0) - (state.attempts[b.id] || 0),
+        )
+        .slice(0, 10);
+    } else if (id === 'random') {
       pool = questions;
       size = 10;
       title = '随机练习';
-    } else if (id === 'errors' || id?.startsWith('q-')) {
-      pool = questions.filter(
-        (q) => state.errors.includes(q.id) && (id === 'errors' || id === 'q-' + q.id),
-      );
-      title = '错题重练';
-      back = href('mistakes');
+    } else if (id === 'errors' || id === 'due' || id?.startsWith('q-')) {
+      guided = true;
+      const sets = model.reviews(state);
+      const tab = id.startsWith('q-')
+        ? Object.keys(sets).find((k) => sets[k].some((q) => 'q-' + q.id === id)) || 'open'
+        : id === 'due'
+          ? 'due'
+          : 'open';
+      if (id.startsWith('q-')) pool = sets[tab].filter((q) => 'q-' + q.id === id);
+      else pool = ui.reviewList(tab, reviewFilters);
+      title = tab === 'open' ? '错题重练' : '回访练习';
+      back = href('mistakes', tab === 'open' ? '' : tab);
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);
       title = ch.name;
@@ -403,7 +428,8 @@
       return;
     }
     let selected;
-    if (pending) {
+    if (guided) selected = pool;
+    else if (pending) {
       selected = pending.ids.map((qid) => questions.find((q) => q.id === qid));
     } else {
       selected = shuffle(pool);
@@ -417,6 +443,7 @@
       title,
       back,
       lesson,
+      guided,
       items: selected.map((q) => ({ ...practice.prepare(q, shuffle), order: [] })),
       index: pending?.index || 0,
       score: pending?.score || 0,
@@ -436,7 +463,7 @@
         <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
         <p>${wrong ? `${wrong} 道错题已收进错题本，看看解析再试一次吧。` : '这组知识点掌握得很好。'}</p>
         <div class="actions">${wrong ? `<a class="btn primary" href="${href('mistakes')}">去错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
-        ${game.id !== 'errors' && !game.id.startsWith('q-') ? '<button class="btn secondary" data-act="again">再练一组</button>' : ''}</div>
+        ${!game.guided ? '<button class="btn secondary" data-act="again">再练一组</button>' : `<a class="btn secondary" href="${href('report')}">学习报告</a>`}</div>
         <a class="link" href="${lesson ? back : href()}">${lesson ? '返回本节' : '回到首页'}</a>
       </section></div>`;
       return;
@@ -453,13 +480,14 @@
     main.innerHTML = `<div class="quiz-wrap"><div class="quiz-head"><a href="${back}" class="link">${icon('left', 17)}退出练习</a><strong>${title}</strong><span>${index + 1} / ${total}</span></div>
       ${bar(index + (answered ? 1 : 0), total)}
       <section class="panel quiz" data-kind="${q.kind}">
-      <div class="meta"><span class="question-type">${practice.kinds[q.kind]}</span>${label(q.l.i)} · ${q.l.name}</div>
+      <div class="meta"><span class="question-type">${practice.kinds[q.kind]}</span>${label(q.l.i)} · ${q.l.name}${q.reason ? `<em class="task-reason">${q.reason}</em>` : ''}</div>
       <h2>${practice.prompt(q)}</h2>
       ${practice.media(q)}
       ${practice.render(q, icon)}
       ${
         answered
           ? `<div role="status" class="explain ${q.good ? 'correct' : 'incorrect'}"><strong>${feedback}</strong>${practice.rationale(q)}</div>
+          ${ui.feedback(q)}
           <div class="advance"><button class="btn primary" id="advance" data-act="advance">${index + 1 === total ? '查看结果' : '下一题'}${icon('arrow', 18)}</button></div>`
           : ''
       }
@@ -488,16 +516,17 @@
     if (!q || q.good !== undefined) return;
     q.values = values;
     q.good = practice.grade(q, values);
-    state.answered++;
-    state.attempts[q.id] = (state.attempts[q.id] || 0) + 1;
-    if (q.good) {
-      game.score++;
-      state.correct++;
-      state.errors = state.errors.filter((id) => id !== q.id);
-    } else if (!state.errors.includes(q.id)) state.errors.unshift(q.id);
+    const previous =
+      q.kind === 'short'
+        ? q.draft
+        : q.kind === 'match'
+          ? q.pairs.map(([title], i) => title + ' → ' + values[i]).join('，')
+          : values.join(q.kind === 'order' ? ' → ' : '、');
+    model.record(state, q, q.good, previous);
+    if (q.good) game.score++;
     const end = game.index === game.items.length - 1;
     if (game.lesson && end && !completed(game.lesson)) state.done.push(game.lesson.id);
-    if (game.id !== 'errors' && !game.id.startsWith('q-')) {
+    if (!game.guided) {
       state.pending = end
         ? null
         : { id: game.id, ids: game.items.map((x) => x.id), index: game.index + 1, score: game.score };
@@ -510,6 +539,22 @@
     modal.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${title}</h2><button aria-label="关闭" data-act="close">${icon('close')}</button></div>${content}`;
     modal.showModal();
   }
+  function openBackup() {
+    window.studyBackup({
+      course,
+      model,
+      state,
+      key,
+      modal,
+      showModal,
+      showToast,
+      onRestored() {
+        setCourse(course);
+        if (route === 'quiz' || route === 'recall') location.replace(href('report'));
+        else navigate();
+      },
+    })();
+  }
   function profile() {
     showModal(
       '我的学习记录',
@@ -521,6 +566,7 @@
     <a href="${href('practice')}"><b>${state.answered ? pct(state.correct, state.answered) + '%' : '—'}</b>正确率</a>
     <a href="${href('mistakes')}"><b>${state.errors.length}</b>待复习</a>
     <button data-act="favorites"><b>${state.fav.length}</b>收藏卡片</button></section>
+    <div class="profile-links"><a href="${href('report')}" class="link">${icon('chart', 18)}学习报告</a><button class="link" data-act="plan">${icon('tune', 17)}每日目标</button><button class="link" data-act="backup">${icon('file', 17)}备份与恢复</button></div>
     <small>${$('storage-info').textContent}。标记学完或做完本节随堂练习，即可记录学习进度。</small></div>`,
     );
   }
@@ -571,25 +617,40 @@
   }
   function navigate() {
     modal.close();
-    const [, cid, page = 'home', id] = location.hash.split('/');
+    const [, cid, page = 'home', id, anchor] = location.hash.split('/');
     const selected = window.courses.find((c) => c.id === cid) || window.courses[0];
     if (course !== selected) setCourse(selected);
+    if (
+      !['mistakes', 'quiz'].includes(page) ||
+      (page === 'quiz' && !['errors', 'due'].includes(id) && !id?.startsWith('q-'))
+    )
+      reviewFilters = { scope: 'all', cause: '' };
     route = page;
     param = id;
     const l = lessons.find((l) => l.id === id);
     if (
-      !['home', 'cards', 'practice', 'mistakes', 'lesson', 'quiz'].includes(page) ||
+      !['home', 'cards', 'practice', 'mistakes', 'lesson', 'quiz', 'report', 'recall'].includes(page) ||
       (page === 'lesson' && !l)
     )
       route = 'home';
     document.title =
-      (route === 'lesson' ? l.name : route === 'quiz' ? '练习' : nav.find((p) => p[0] === route)[1]) +
+      (route === 'recall'
+        ? '回忆自测'
+        : route === 'report'
+          ? '学习报告'
+          : route === 'lesson'
+            ? l.name
+            : route === 'quiz'
+              ? '练习'
+              : nav.find((p) => p[0] === route)[1]) +
       ' · ' +
       course.subject +
       ' · 青芽自习室';
     renderHeader();
     main.className = 'wrap page-' + route;
     if (route === 'lesson') renderLesson(l);
+    else if (route === 'recall') recall.start(id || 'daily');
+    else if (route === 'report') main.innerHTML = ui.report();
     else if (route === 'cards') renderCards();
     else if (route === 'practice') renderPractice();
     else if (route === 'mistakes') renderMistakes();
@@ -597,6 +658,11 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (route === 'lesson' && /^point-\d+$/.test(anchor)) {
+      const el = $(anchor);
+      el?.scrollIntoView({ block: 'center' });
+      el?.classList.add('highlight');
+    }
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a');
@@ -605,6 +671,7 @@
       modal.close();
       if (target === href('cards') && !a.hasAttribute('data-keep')) {
         cardChapter = 'all';
+        cardMode = 'all';
         onlyFav = false;
         allOpen = false;
       }
@@ -628,6 +695,25 @@
         state.view = id;
         save();
         renderHome();
+        break;
+      case 'plan':
+        showModal('每日计划', ui.planForm());
+        break;
+      case 'clearFilters':
+        reviewFilters = { scope: 'all', cause: '' };
+        renderMistakes();
+        break;
+      case 'mark':
+        model.mark(state, id);
+        save();
+        btn.closest('.quiz-followup').outerHTML = ui.feedback(game.items[game.index]);
+        showToast('已加入明天的回访');
+        break;
+      case 'reason':
+        showModal('记录错因', ui.noteForm(id));
+        break;
+      case 'backup':
+        openBackup();
         break;
       case 'profile':
         profile();
@@ -667,7 +753,22 @@
         if (filter) filter.innerHTML = icon('star', 17) + '已收藏 ' + state.fav.length;
         break;
       }
+      case 'cardFilter':
+        onlyFav = false;
+        cardMode = id;
+        renderCards();
+        break;
+      case 'reveal':
+      case 'rate':
+      case 'repeatCards':
+        recall.act(act, id);
+        break;
+      case 'note':
+        showModal('知识点笔记', recall.noteForm(model.byConcept.get(id)));
+        modal.querySelector('textarea').focus();
+        break;
       case 'onlyFav':
+        cardMode = 'all';
         onlyFav = !onlyFav;
         renderCards();
         break;
@@ -691,12 +792,18 @@
     }
   });
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'review-scope' || e.target.id === 'review-cause') {
+      reviewFilters = { scope: $('review-scope').value, cause: $('review-cause').value };
+      renderMistakes();
+      $(e.target.id)?.focus({ preventScroll: true });
+    }
     if (e.target.id === 'chapter') {
       cardChapter = e.target.value;
       renderCards();
     }
   });
   document.addEventListener('keydown', (e) => {
+    if (route === 'recall' && !modal.open) recall.keyboard(e);
     if (
       !modal.open &&
       !e.target.closest('input,select,textarea') &&
@@ -704,6 +811,55 @@
     ) {
       e.preventDefault();
       openSearch();
+    }
+  });
+  modal.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.target,
+      data = new FormData(form);
+    if (form.id === 'plan-form') {
+      state.goal = Number(data.get('goal'));
+      state.scope = data.get('scope');
+      save();
+      modal.close();
+      if (route === 'home') renderHome();
+      if (route === 'practice') renderPractice();
+      if (route === 'report') main.innerHTML = ui.report();
+      showToast('每日计划已更新');
+    } else if (form.id === 'point-form') {
+      const id = form.dataset.id,
+        p = model.byConcept.get(id);
+      const note = data.get('note').trim().slice(0, 500);
+      if (note) state.notes[id] = note;
+      else delete state.notes[id];
+      save();
+      modal.close();
+      if (route === 'recall') recall.render(false);
+      if (route === 'cards') {
+        const expanded = Array.from(main.querySelectorAll('details[open]'), (el) => el.dataset.concept);
+        renderCards();
+        main
+          .querySelectorAll('details')
+          .forEach((el) => (el.open = expanded.includes(el.dataset.concept)));
+      }
+      if (route === 'lesson') {
+        const el = $('point-' + p.i);
+        el.querySelector('.point-note')?.remove();
+        el.querySelector('.note-trigger').outerHTML = recall.noteButton(id);
+        el.insertAdjacentHTML('beforeend', recall.noteText(id));
+      }
+      showToast(note ? '笔记已保存' : '笔记已清空');
+    } else if (form.id === 'mistake-form') {
+      const id = form.dataset.id,
+        r = state.log[id];
+      r.cause = data.get('cause');
+      r.note = data.get('note').trim().slice(0, 240);
+      save();
+      modal.close();
+      if (route === 'mistakes') renderMistakes();
+      else if (route === 'quiz')
+        main.querySelector('.quiz-followup').outerHTML = ui.feedback(game.items[game.index]);
+      showToast('已记录');
     }
   });
   modal.addEventListener('click', (e) => {
