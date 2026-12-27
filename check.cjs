@@ -140,6 +140,22 @@ for (const c of window.courses) {
         assert.equal(new Set(choices).size, choices.length, id);
         assert.ok(choices.every(Boolean), id);
         if (kind === 'single') assert.equal(choices.length, 4, id);
+        if (c.id === 'bio7a' && (kind === 'single' || kind === 'multi')) {
+          const notes = l.optionReasons?.[id];
+          const alternatives = kind === 'single' ? q.options.slice(1) : q.wrong;
+          assert.ok(notes, id + ' 缺少选项解析');
+          assert.deepEqual(
+            Object.keys(notes).sort(),
+            alternatives.slice().sort(),
+            id + ' 选项与解析不匹配',
+          );
+          for (const opt of alternatives) {
+            const explanation = notes[opt];
+            assert.ok(explanation.length >= 8 && explanation !== why, id);
+            const result = practice.rationale({ ...q, values: [opt] });
+            assert.ok(result.includes(explanation) && result.includes('<span>误选</span>'), id);
+          }
+        }
         if (kind === 'judge') assert.equal(typeof q.truth, 'boolean', id);
         if (kind === 'multi') assert.ok(q.right.length >= 2 && q.wrong.length > 0, id);
         if (kind === 'revise') assert.equal(text.match(/【[^】]+】/g)?.length, 1, id);

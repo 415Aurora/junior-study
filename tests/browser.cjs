@@ -96,6 +96,20 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           if (!get('.explain.' + (right ? 'correct' : 'incorrect')))
             throw Error('Grade wrong ' + q.id + ' ' + get('.quiz').innerText);
           if (!get('.explain').textContent.includes(q.why)) throw Error('Missing why ' + q.id);
+          if (['single', 'multi'].includes(q.kind)) {
+            const notes = q.l.optionReasons[q.id];
+            if (qa('.choice-reason').length !== Object.keys(notes).length)
+              throw Error('Missing option explanations ' + q.id);
+            if (right && (get('.choice-review > .choice-reason') || get('.choice-missing')))
+              throw Error('Correct flagged ' + q.id);
+            if (!right && !get('.choice-review > .choice-reason'))
+              throw Error('No explanation for pick ' + q.id);
+            if (get('.choice-more')) {
+              get('.choice-more').open = true;
+              if (document.body.scrollWidth > innerWidth) throw Error('Wide options ' + q.id);
+              get('.choice-more').open = false;
+            }
+          }
           if (document.body.scrollWidth > innerWidth) throw Error('Answer overflow ' + q.id);
           if (get('#advance').getBoundingClientRect().bottom > innerHeight - 64)
             throw Error('Next obscured ' + q.id);
@@ -249,7 +263,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         }
         await go('mistakes');
         if (qa('.mistake').length !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
-        qa('.review summary').forEach((s) => s.click());
+        qa('.review > details > summary').forEach((s) => s.click());
+        if (qa('.choice-review > .choice-reason').length < 2 || !get('.choice-missing'))
+          throw Error('missing previous selection review');
         const record = get('.mistake[data-question="' + reading.id + '"]');
         if (
           !record ||

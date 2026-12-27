@@ -213,13 +213,61 @@
     const [header, ...rows] = q.table;
     return `<div class="study-table"><table><caption>题目材料 · 示意数据</caption><thead><tr>${header.map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((s) => `<td>${s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
-  function rationale(q) {
+  // Older records store selected option texts joined by "、". Some option
+  // texts contain that punctuation too, so consume complete known choices.
+  function previousChoices(q, text) {
+    if (!text) return null;
+    const pool = q.kind === 'single' ? q.options.slice() : [...q.right, ...q.wrong];
+    pool.sort((a, b) => b.length - a.length);
+    const previous = [];
+    while (text) {
+      const match = pool.findIndex((s) => text === s || text.startsWith(s + '、'));
+      if (match < 0) return null;
+      const [choice] = pool.splice(match, 1);
+      previous.push(choice);
+      text = text.slice(choice.length + 1);
+    }
+    return previous;
+  }
+  function choiceReview(q, picked) {
+    const notes = q.l?.optionReasons?.[q.id];
+    if (!notes) return '';
+    const others = [];
+    const selected = [];
+    for (const [option, why] of Object.entries(notes)) {
+      const missed = picked?.includes(option);
+      const item = `<div class="choice-reason"><b>${missed ? '<span>误选</span>' : ''}${escape(option)}</b><p>${escape(why)}</p></div>`;
+      (missed ? selected : others).push(item);
+    }
+    const extra = others.length
+      ? `<details class="choice-more"><summary>${others.length === 1 ? '为什么不选另一项？' : '其余 ' + others.length + ' 项为什么不选？'}</summary>${others.join('')}</details>`
+      : '';
+    return `<div class="choice-review">${selected.join('')}${extra}</div>`;
+  }
+  function rationale(q, last) {
     const key = solution(q);
     let answer = key.join('、');
     if (q.kind === 'reading')
       return `<b>逐问解析</b><ol class="reading-key">${q.questions.map((s, i) => `<li>${q.values ? '' : `<div>${s}</div>`}<b>${key[i]}</b>　${q.solutions[i]}</li>`).join('')}</ol><p>${q.why}</p>`;
     if (q.kind === 'short')
       return `<b>参考答案</b><p>${q.why}</p><b>得分点</b><ol>${key.map((p) => `<li>${p}</li>`).join('')}</ol>`;
+    if (q.kind === 'single' || q.kind === 'multi') {
+      const picked = q.values || previousChoices(q, last);
+      const options =
+        q.kind === 'single'
+          ? `<b class="correct-key">答案　${escape(answer)}</b>`
+          : `<b class="correct-key">正确选项</b><ul class="option-keys">${key
+              .map((opt) => {
+                const flag = !picked
+                  ? ''
+                  : picked.includes(opt)
+                    ? '<span class="choice-hit">选对</span>'
+                    : '<span class="choice-missing">漏选</span>';
+                return `<li>${flag}${escape(opt)}</li>`;
+              })
+              .join('')}</ul>`;
+      return `${options}<p>${q.why}</p>${choiceReview(q, picked)}`;
+    }
     if (q.kind === 'order') answer = key.join(' → ');
     if (q.kind === 'match' || q.kind === 'group') answer = q.pairs.map((p) => p.join(' → ')).join('，');
     if (fields.includes(q.kind)) answer = key.map((v, i) => '①②③④'[i] + v).join('　');

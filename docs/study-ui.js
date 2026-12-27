@@ -128,7 +128,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         <div class="mistake-meta"><a href="${topicURL(q)}" class="link">${label(q.l.i)} · ${q.l.name}${icon('right', 15)}</a><span>${status}</span></div>
         <h3><span class="question-type">${practice.kinds[q.kind]}</span>${practice.prompt(q)}</h3>
         <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}
-          <div class="explain">${r.previous ? `<p class="previous">上次错答　${escape(r.previous)}</p>` : ''}${practice.rationale(q)}</div>
+          <div class="explain">${r.previous ? `<p class="previous">上次错答　${escape(r.previous)}</p>` : ''}${practice.rationale(q, r.previous)}</div>
           ${q.topic ? `<p>关联考点 · ${q.topic.name}　${q.topic.desc}</p>` : ''}
           ${r.note ? `<p class="saved-note">订正笔记　${escape(r.note)}</p>` : ''}
           </details>

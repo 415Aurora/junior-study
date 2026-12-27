@@ -13,6 +13,34 @@ const [q, q2] = model.questions;
 const d = '2026-12-30';
 const at = (n) => study.offset(d, n);
 const answer = (s, right, n = 0, item = q) => model.record(s, item, right, '当时的回答', at(n));
+test('each alternative is matched by wording even after options are shuffled or saved with punctuation', () => {
+  let explanations = 0;
+  const { prepare, rationale, solution } = window.Practice;
+  const rotate = (a) => a.slice(1).concat(a[0]).reverse();
+  for (const item of model.questions.filter((q) => ['multi', 'single'].includes(q.kind))) {
+    const question = prepare(item, rotate);
+    const wrong = item.wrong || item.options.slice(1);
+    const correct = solution(item);
+    const notes = item.l.optionReasons[item.id];
+    explanations += wrong.length;
+    const n = question.choices.length;
+    for (let mask = 1; mask < 1 << n; mask++) {
+      const values = question.choices.filter((_, i) => mask & (1 << i));
+      if (item.kind === 'single' && values.length > 1) continue;
+      const immediate = rationale({ ...question, values });
+      assert.equal(immediate, rationale(item, values.join('、')), item.id + ' ' + values.join('、'));
+      const shown = immediate.split('<details class="choice-more"')[0];
+      for (const opt of wrong) assert.equal(shown.includes(notes[opt]), values.includes(opt), item.id);
+      assert.equal(
+        shown.includes('class="choice-missing"'),
+        item.kind === 'multi' && correct.some((s) => !values.includes(s)),
+        item.id,
+      );
+    }
+    assert.ok(!rationale(item, '<img src=x>').includes('<img src=x>'));
+  }
+  assert.equal(explanations, 406);
+});
 test('numeric answers respect field units, Chinese notation and dimension changes', () => {
   const grade = (id, values) => window.Practice.grade(model.byQuestion.get(id), values);
   for (const pair of [
