@@ -399,3 +399,46 @@ test('when every question for a topic was just attempted, transfer does not sile
   );
   assert.deepEqual(model.transfer(state, record, d), []);
 });
+
+test('atlas progress is isolated by lesson and first picks can be repaired in a later round', () => {
+  const state = model.restore(null);
+  const original = structuredClone(state);
+  const record = (id, part, correct) => model.identify(state, id, part, correct);
+  record('plant-cell', 'nucleus', true);
+  record('animal-cell', 'nucleus', false);
+  record('plant-cell', 'nucleus', true);
+  record('animal-cell', 'wall', true);
+  record('unknown', 'nucleus', false);
+  assert.equal(model.atlasStatus(state).known, 1);
+  assert.equal(model.atlasStatus(state).missed, 1);
+  record('animal-cell', 'nucleus', true);
+  assert.equal(model.atlasStatus(state).missed, 0);
+  for (const l of lessons) for (const part of l.plate.parts) record(l.id, part.id, true);
+  const tally = model.atlasStatus(state);
+  assert.equal(tally.passed, lessons.length);
+  assert.equal(tally.known, tally.total);
+  assert.equal(tally.total, 89);
+  record('seed', 'coat', false);
+  assert.equal(model.atlasStatus(state, [model.byLesson.get('seed')]).passed, 0);
+  assert.deepEqual(model.restore(JSON.parse(JSON.stringify(state))), state);
+  assert.deepEqual({ ...state, atlas: {} }, original);
+});
+test('restoring legacy or invalid atlas data discards only unknown, duplicated and conflicting labels', () => {
+  const old = { done: ['seed'], notes: { 'seed-0': '桃核不等于种子' }, answered: 5, correct: 4 };
+  assert.deepEqual(model.restore(old).atlas, {});
+  const restored = model.restore({
+    ...old,
+    atlas: {
+      'plant-cell': {
+        known: ['nucleus', 'nucleus', 'wall', 'phantom'],
+        missed: ['wall', 'wall', false, null],
+      },
+      'animal-cell': { known: ['wall'] },
+      scope: { missed: 'eye' },
+      other: { known: ['root'] },
+      single: null,
+    },
+  });
+  assert.deepEqual(restored.atlas, { 'plant-cell': { known: ['nucleus'], missed: ['wall'] } });
+  for (const field of Object.keys(old)) assert.deepEqual(restored[field], old[field]);
+});

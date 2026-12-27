@@ -12,7 +12,10 @@
 - 每个知识点至少有 4 道关联题、3 种题型。83 个“优先掌握”考点和 81 个带教辅标记的考点，合并去重后共 123 个，每个至少有 6 道题、4 种题型。两个“易错警示”考点各有 7 道题。试试[显微镜与科学探究加练](https://415aurora.github.io/junior-study/#/bio7a/quiz/focus~scope)。
 - 另有 15 道例题精讲。先找出示范回答中的问题，再看配图、三步解析和参考作答。精讲不计入练习题数和成绩。例题可参看[显微镜视野估算](https://415aurora.github.io/junior-study/#/bio7a/lesson/scope/worked)、[气囊与肺](https://415aurora.github.io/junior-study/#/bio7a/lesson/vertebrate/worked)和[相机记录与保护成效](https://415aurora.github.io/junior-study/#/bio7a/lesson/conservation/worked)。
 - 课程中的教辅页码对应《初中必刷题 · 狂K重点》和《53 初中同步 · 吃透重难点》七上人教版的印刷页码。页码供对照复习，网站题目为重新编写的同考点练习。生物资源保护等教辅未单列的专题依照苏教版教材和笔记整理。
-- 调整显微镜倍数，模拟细胞分裂，比较生物分类等级。点开[叶肉细胞](https://415aurora.github.io/junior-study/#/bio7a/lesson/plant-cell/atlas-vacuole)或[动物细胞](https://415aurora.github.io/junior-study/#/bio7a/lesson/animal-cell/atlas-nucleus)可直接点结构查看功能。切到“识图自测”会遮住名称，一轮后可以单独重练出错的结构。识图自测不计入练习成绩。
+- [互动图鉴](https://415aurora.github.io/junior-study/#/bio7a/atlas)覆盖 6 章 15 节课，共 89 处可点选。点图形或标注看讲解，键盘方向键可在标注间移动，按回车选择。还可以调整显微镜倍数，模拟细胞分裂，比较生物分类等级。
+- 15 幅图共有 63 步导读。选“分步看”，可以[跟随食物进入草履虫](https://415aurora.github.io/junior-study/#/bio7a/lesson/single/atlas-walk)、[逐层剥开桃子](https://415aurora.github.io/junior-study/#/bio7a/lesson/seed/atlas-walk)或[沿分类树比较亲缘关系](https://415aurora.github.io/junior-study/#/bio7a/lesson/taxonomy/atlas-walk)。箭头表示简化的路线与方向，图形和速度不代表真实比例。
+- “识图自测”按名称定位，“猜一猜”根据功能或现象定位。两种模式共用同一份识图进度，每处按最近一轮第一次点选记录。全部找对即可通过一幅图，随时可选其他章节。答错后可继续尝试，再从[易错处](https://415aurora.github.io/junior-study/#/bio7a/atlas/missed)单独重练。识图记录随备份一起导出，和每日题数、练习成绩分开统计。
+- 课文中可点“遮住释义”，尝试复述，再逐条点开标题检查。知识卡片、课文和部分练习解析均可跳到对应图解。搜索“图鉴”可以找到全部插图，也可以直接搜“鞭毛”“叶绿体”等名称。
 - 210 个考点各有一道回忆问题和一段情境讲解。[知识卡片](https://415aurora.github.io/junior-study/#/bio7a/cards)按章、节排列，可同时展开多条释义进行对照。电脑端可用左侧目录跳转，手机端可点节名旁的筛选图标回到顶部。按整章、单节、复习等级和教辅标记筛选后，可以直接“背筛选结果”。
 - 按 `/` 或 `Ctrl + K` 可搜索知识点、举例、分步解析和教辅主题。试着输入“例题精讲”“53 高频”或“必刷题易错”，选中结果会自动展开对应段落。
 - “优先掌握、巩固理解、拓展了解”是本站依据本册内容给出的学习顺序。《53》的“高频、重点、难点、重难”等和《必刷题》的“技巧点拨、归纳总结、易错警示”等对应原书主题，不用于预测本校考试。展开考点旁的出处可查看具体主题和页码。例如 [鸟类的气囊与肺](https://415aurora.github.io/junior-study/#/bio7a/lesson/vertebrate/point-9)。
@@ -65,8 +68,10 @@
 7. `biology-guide.js` 分开保存本站复习建议和教辅原书标记。`biology-examples.js` 按知识点顺序配置例子。页码使用印刷页码，按主题对应，缺少原书标记的内容保留为空。其后追加的 30 个考点、回忆问题、举例和标记在 `biology-supplement.js` 中。`biology-tasks.js` 提供共用题目格式，`biology-challenge.js` 保存综合练习，图形在 `challenge-figures.js` 中。`biology-focus.js` 保存按优先掌握或教辅主题安排的加练，`study.js` 中的 `banks` 按发布先后区分各组，旧练习保留原来的题目和顺序。每节的分步精讲及对应考点在 `biology-walkthroughs.js` 中，配图和文字描述在 `biology-visuals.js` 中。
 8. 单选、多选的干扰项解析由 `biology-options.js` 按题号和选项原文对应。改动选项文字时同步更新，`node check.cjs` 会核对遗漏和错位。
 9. 如已安装 Node.js，可在仓库根目录运行 `node check.cjs`，检查课程编号、题型、判分、图表、知识点覆盖和静态资源。网页运行无需 Node.js。
+10. `docs/courses/atlas-*.js` 定义图形、标注、问题和分步讲解。`biology-atlas.js` 用课节编号装配图鉴，标注的 `points` 按当前课节知识点从 0 起算。`atlas.js` 处理交互，`trail.js` 绘制地图和图鉴目录。保持课节和标注编号稳定，避免影响已保存的识图记录。
 
 ### 回归测试
 
 - `node --test tests/study.test.cjs` 使用 Node.js 内置测试框架，检查旧记录迁移、每日推荐、错题与背卡的日期计算。
 - `node tests/browser.cjs` 在临时浏览器中实际作答、背卡和恢复备份，需另行提供 `playwright-core` 和 Edge，可通过 `PLAYWRIGHT_CHANNEL` 更换浏览器通道。传入网站地址作为首个参数可验证已发布的版本。
+- `node tests/atlas.cjs` 使用相同浏览器环境，检查 18 档屏宽的标注和点按位置，完成全部导读、两种识图练习和易错处重练，并核对地图、进度、目录、搜索及原有互动工具。

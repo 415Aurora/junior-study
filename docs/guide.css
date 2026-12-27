@@ -64,7 +64,7 @@
   font-size: 13px;
   line-height: 1.65;
 }
-.point > .guide-marks {
+.point .guide-marks {
   margin: 5px 0 5px 35px;
 }
 .study-rank,
@@ -245,7 +245,7 @@
   .guide-start a {
     font-size: 14px;
   }
-  .point > .guide-marks,
+  .point .guide-marks,
   .point .explain-case {
     margin-left: 0;
   }

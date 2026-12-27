@@ -81,11 +81,9 @@
         : '虎和豹同属豹属，亲缘关系更近。';
     });
   }
-  window.renderWidget = (root, id, part) => {
+  window.renderWidget = (root, id) => {
     const widgets = {
       scope,
-      animal: (r) => window.cellAtlas(r, false, part),
-      plant: (r) => window.cellAtlas(r, true, part),
       divide,
       taxonomy,
     };

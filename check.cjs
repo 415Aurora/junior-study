@@ -16,6 +16,55 @@ for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (file.startsWith('courses/') && file.endsWith('.js')) require(path.join(root, file));
 }
 const registered = new Set();
+const svgIds = new Set();
+function checkPlate(l) {
+  const figure = l.plate;
+  assert.ok(figure?.title && figure.caption && figure.svg, l.id + ' 图鉴缺失');
+  assert.doesNotMatch(figure.svg, /undefined|NaN|<script|\son\w+\s*=|javascript:|href="(?!#)/i);
+  assert.ok(figure.parts.length >= 3 && figure.parts.length <= 9, l.id + ' 标注数量');
+  const ids = new Set(),
+    used = new Set(),
+    marks = new Set(),
+    names = new Set();
+  for (const [, id] of figure.svg.matchAll(/\bid="([^"]+)"/g)) {
+    assert.ok(!svgIds.has(id), '图鉴重复 SVG 编号 ' + id);
+    svgIds.add(id);
+  }
+  for (const part of figure.parts) {
+    const { id, name, side, x, y, desc, detail, ask, hint, points } = part;
+    const key = l.id + '/' + id;
+    assert.match(id, /^[a-z]+$/, key);
+    assert.ok(!ids.has(id) && !['clue', 'quiz', 'walk', 'missed', 'view', 'resume'].includes(id), key);
+    ids.add(id);
+    assert.ok(name && name.length <= 5 && !names.has(name) && desc && detail && ask && hint, key);
+    names.add(name);
+    assert.ok(!marks.has(ask) && !ask.includes(name), key + ' 题干重复或含答案');
+    marks.add(ask);
+    assert.ok(
+      ['left', 'right'].includes(side) && x >= 100 && x <= 400 && y >= 30 && y <= 300,
+      key + ' 引线越界',
+    );
+    assert.ok(
+      figure.parts.every((p) => p === part || p.side !== side || Math.abs(p.y - y) >= 58),
+      key + ' 标签重叠',
+    );
+    for (const i of points) {
+      assert.ok(Number.isInteger(i) && l.points[i] && !used.has(i), key + ' 重复或未知考点 ' + i);
+      used.add(i);
+      assert.equal(l.atlasParts[i], id, key);
+    }
+  }
+  const shapes = Array.from(figure.svg.matchAll(/data-structure="([^"]+)"/g), (m) => m[1]);
+  assert.deepEqual(shapes.sort(), [...ids].sort(), l.id + ' 标注与图形不一致');
+  if (figure.initial) assert.ok(ids.has(figure.initial), l.id);
+  if (l.plate.walk) {
+    assert.ok(figure.walk.title && figure.walk.steps.length >= 2, l.id);
+    for (const { focus, headline, body, trace } of figure.walk.steps) {
+      assert.ok(ids.has(focus) && headline && body, l.id + ' 分步讲解 ' + focus);
+      if (trace) assert.match(trace, /^M[.0-9 A-Za-z,-]+$/);
+    }
+  }
+}
 for (const c of window.courses) {
   assert.match(c.id, /^[a-z0-9-]+$/);
   assert.ok(!registered.has(c.id), '课程编号重复');
@@ -37,6 +86,7 @@ for (const c of window.courses) {
       names.add(l.id);
       assert.ok(l.page > 0 && l.lead && l.name && l.tip && l.think.length === 2, l.id);
       assert.ok(l.quiz.length && l.points.length);
+      if (c.id === 'bio7a' || l.plate) checkPlate(l);
       if (c.id === 'bio7a' || l.guide) {
         assert.equal(l.guide?.length, l.points.length, l.id + ' 复习等级缺失');
         assert.equal(l.examples?.length, l.points.length, l.id + ' 举例缺失');

@@ -76,8 +76,6 @@ window.courses.push({
           id: 'animal-cell',
           name: '动物细胞的结构与功能',
           page: 14,
-          widget: 'animal',
-          atlasParts: { 0: 'membrane', 1: 'cytoplasm', 2: 'nucleus', 9: 'nucleus', 10: 'mito' },
           lead: '神经细胞有长长的突起，肌细胞却细而长。这些差异和它们的工作有什么关系？',
           points: [
             [
@@ -131,19 +129,6 @@ window.courses.push({
           id: 'plant-cell',
           name: '植物细胞的结构与功能',
           page: 21,
-          widget: 'plant',
-          atlasParts: {
-            0: 'wall',
-            1: 'vacuole',
-            2: 'chloro',
-            3: 'wall',
-            5: 'membrane',
-            6: 'chloro',
-            7: 'vacuole',
-            8: 'mito',
-            9: 'chloro',
-            12: 'membrane',
-          },
           lead: '西瓜切开会流出甜甜的汁水，西瓜细胞把这些汁水存在哪里？',
           points: [
             [

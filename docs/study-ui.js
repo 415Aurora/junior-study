@@ -29,6 +29,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         ? '全册'
         : byLesson.get(scope)?.name || chapters.find((c) => 'ch' + c.i === scope)?.name;
   function dailyPanel(compact = false) {
+    const atlas = model.atlasStatus(state);
     const { answers } = activeDay(),
       remaining = Math.max(0, state.goal - answers);
     const tasks = model.daily(state);
@@ -62,6 +63,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
       <div class="daily-copy"><h2>${remaining ? '今日目标' : '今日达标'} <span><b>${answers}</b> / ${state.goal} 题</span><button data-act="plan" title="设置每日目标" aria-label="设置每日目标">${icon('tune', 17)}</button></h2>
       <p>${desc}</p></div>
       <div class="daily-tools">
+        ${atlas.total && !compact ? `<a class="link atlas-entry" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 18)}${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '识图 ' + atlas.passed + '/' + atlas.figures.length}</a>` : ''}
         <a class="link deck-entry" href="${cardCount ? href('recall', 'daily') : dueCards ? href('recall', 'due') : href('cards')}">${icon('flip', 18)}${cards >= 5 && dueCards ? '到期 ' + dueCards + ' 张' : '背卡 ' + cards + '/5'}</a>
         ${!compact ? `<a class="link report-entry" href="${href('report')}">${icon('chart', 18)}学习报告</a>` : ''}
         <a class="btn ${remaining ? 'primary' : 'tinted'}" href="${href(action[0], action[1])}">${action[2]}${icon('arrow', 17)}</a>
@@ -90,8 +92,14 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     return `<details class="topic-detail"><summary>${icon('book', 16)}回看考点 · ${p.name} ${icon('down', 15)}</summary>
       ${guide.marks(p)}<p>${p.desc}</p>${guide.example(p)}
       ${state.notes[p.id] ? `<p class="saved-note">我的笔记　${escape(state.notes[p.id])}</p>` : ''}
-      <div><a class="link" href="${pointURL(p)}">定位课文${icon('right', 15)}</a>${star(p.id)}</div>
+      <div>${plateLink(p)}<a class="link" href="${pointURL(p)}">定位课文${icon('right', 15)}</a>${star(p.id)}</div>
       </details>`;
+  }
+  function plateLink(p) {
+    const part = p.l.atlasParts?.[p.i];
+    return part
+      ? `<a class="link topic-plate" href="${href('lesson', p.l.id)}/atlas-${part}">${icon('leaf', 15)}看图解</a>`
+      : '';
   }
   function feedback(q) {
     const r = state.log[q.id];
@@ -129,7 +137,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         <h3><span class="question-type">${practice.kinds[q.kind]}</span>${practice.prompt(q)}</h3>
         <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}
           <div class="explain">${r.previous ? `<p class="previous">上次错答　${escape(r.previous)}</p>` : ''}${practice.rationale(q, r.previous)}</div>
-          ${q.topic ? `<p>关联考点 · ${q.topic.name}　${q.topic.desc}</p>` : ''}
+          ${q.topic ? `<p>关联考点 · ${q.topic.name}　${q.topic.desc}</p>${plateLink(q.topic)}` : ''}
           ${r.note ? `<p class="saved-note">订正笔记　${escape(r.note)}</p>` : ''}
           </details>
           ${r.n ? `<button class="link cause-link" data-act="reason" data-id="${q.id}">${icon('pen', 15)}${r.cause || (r.note ? '编辑记录' : '记错因')}</button>` : ''}
@@ -261,6 +269,22 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
       ${state.sessions.slice(0, 3).map(row).join('')}
       ${state.sessions.length > 3 ? `<details class="extra-points"><summary>查看更早的 ${state.sessions.length - 3} 组 ${icon('down', 15)}</summary>${state.sessions.slice(3).map(row).join('')}</details>` : ''}</section>`;
   }
+  function atlasReport() {
+    const s = model.atlasStatus(state);
+    if (!s.total) return '';
+    const pending = s.figures.filter((f) => f.missed.length);
+    return `<section class="report-section atlas-report">
+      <div class="report-title"><h2>识图进度</h2><a class="link" href="${href('atlas', pending.length ? 'missed' : '')}">${pending.length ? '重练易错处' : '查看地图'}${icon('right', 16)}</a></div>
+      <p>通过 ${s.passed} / ${s.figures.length} 幅　已掌握 ${s.known} / ${s.total} 处　待重练 ${s.missed} 处</p>
+      <div class="atlas-bars">${chapters
+        .map((ch) => {
+          const status = model.atlasStatus(state, ch.lessons);
+          return `<a href="${href('atlas', 'ch' + ch.i)}"><span>${ch.station || label(ch.i)}</span>${status.known} / ${status.total}${bar(status.known, status.total)}</a>`;
+        })
+        .join('')}</div>
+      ${pending.length ? `<div class="atlas-pending">${pending.map(({ l, missed }) => `<a href="${href('lesson', l.id)}/atlas-missed">${l.plate.title} · ${missed.length} 处${icon('right', 15)}</a>`).join('')}</div>` : ''}
+      <p>每处按本轮第一次点选记录，和答题正确率、背卡进度分开计算。</p></section>`;
+  }
   function report() {
     const groups = model.weak(state);
     const sets = model.reviews(state);
@@ -309,6 +333,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
           .join('')}</div></section>`
           : ''
       }
+      ${atlasReport()}
       ${recent()}
       <section class="panel report-section chapter-report">
         <div class="report-title"><h2>章节表现</h2><span>已练 ${Object.keys(state.attempts).length} / ${questions.length} 道</span></div>

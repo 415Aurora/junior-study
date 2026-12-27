@@ -356,6 +356,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
         for (const page of [
           'home',
           'report',
+          'atlas',
+          'atlas/all',
+          'atlas/missed',
           'mistakes',
           'mistakes/later',
           'practice',
@@ -412,7 +415,12 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     const atlasLinks = await p
       .locator('.flash-actions a[href*="/atlas-"]')
       .evaluateAll((links) => links.map((link) => link.hash.slice(8)));
-    assert.equal(atlasLinks.length, 15);
+    assert.equal(
+      atlasLinks.length,
+      await p.evaluate(() =>
+        window.courses[0].chapters[0].lessons.reduce((n, l) => n + Object.keys(l.atlasParts).length, 0),
+      ),
+    );
     for (const link of new Set(atlasLinks)) {
       await p.evaluate((link) => go(link), link);
       const id = link.split('/atlas-')[1];
@@ -466,7 +474,12 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       await p.click('[data-atlas=explore]');
       assert.equal(await p.locator('.atlas-label.unseen').count(), 0);
       assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-      assert.equal(await p.evaluate(() => localStorage.getItem(k)), before);
+      const { atlas: previous, ...beforeOther } = JSON.parse(before);
+      const { atlas, ...afterOther } = await p.evaluate(() => JSON.parse(localStorage.getItem(k)));
+      assert.deepEqual(afterOther, beforeOther);
+      assert.equal(atlas[lesson].known.length, total);
+      assert.deepEqual(atlas[lesson].missed, []);
+      for (const id in previous) if (id !== lesson) assert.deepEqual(atlas[id], previous[id]);
     }
     console.log('Cell diagram labels, direct figure clicks, keyboard answers and missed-only replay OK');
     console.log(
@@ -523,7 +536,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await p.fill('#mistake-form textarea', note);
     await p.click('#mistake-form button');
     await p.click('.topic-detail summary');
-    await p.click('.topic-detail a');
+    await p.click('.topic-detail a[href*="/point-"]');
     await p.waitForSelector('.point.highlight');
     await p.evaluate(() => go('report'));
     assert.equal(await p.locator('.weak-item').count(), 1);
@@ -551,12 +564,18 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       get('[data-act=mark]').click();
       await go('mistakes/later');
       if (qa('.mistake').length !== 2) throw Error('manual flag');
+      await go('lesson/seed/atlas-quiz');
+      const first = get('.atlas h4').textContent.slice(3);
+      const parts = ls.find((l) => l.id === 'seed').plate.parts;
+      get('[data-label="' + parts.find((p) => p.name !== first).id + '"]').click();
+      await go('mistakes/later');
     });
     await p.click('.user');
     await p.click('[data-act=backup]');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export-study')]);
     const bytes = await fs.readFile(await file.path());
     const imported = JSON.parse(bytes.toString());
+    assert.equal(imported.state.atlas.seed.missed.length, 1);
     assert.deepEqual(imported.state, await p.evaluate(() => JSON.parse(localStorage.getItem(k))));
     const upload = async (buffer) =>
       p.setInputFiles('#study-file', { name: 'backup.json', mimeType: 'application/json', buffer });

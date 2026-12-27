@@ -5,11 +5,14 @@
   const main = $('main'),
     modal = $('modal');
   const study = window.Study;
-  let model, ui, recall;
+  let model, ui, recall, trail;
   let cardMode = 'all',
     guideFilter = 'all';
   let reviewFilters = { scope: 'all', cause: '' };
   const paths = {
+    map: '<path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
+    eye: '<path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    hide: '<path d="m3 3 18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q6 9 14 6M9 10q-1 6 5 5"/>',
     chart: '<path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/>',
     tune: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -45,6 +48,7 @@
   const label = (i) => '第' + cn(i + 1) + '章';
   const nav = [
     ['home', '学习首页', 'home'],
+    ['atlas', '互动图鉴', 'map'],
     ['cards', '知识卡片', 'cards'],
     ['practice', '练习中心', 'pen'],
     ['mistakes', '错题本', 'errors'],
@@ -105,6 +109,7 @@
     }
     state = model.restore(raw);
     ui = window.studyUI({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star });
+    trail = window.studyTrail({ model, state, chapters, icon, href, label, main });
     recall = window.studyRecall({ state, model, main, ui, icon, label, bar, href, star, save });
     cardMode = 'all';
     reviewFilters = { scope: 'all', cause: '' };
@@ -116,18 +121,26 @@
   }
   function renderHeader() {
     const active =
-      route === 'recall'
-        ? 'cards'
-        : route === 'lesson' || route === 'report'
-          ? 'home'
-          : route === 'quiz'
-            ? param === 'errors' || param === 'due' || param?.startsWith('q-')
-              ? 'mistakes'
-              : 'practice'
-            : route;
+      route === 'lesson' && trail.enabled && location.hash.split('/')[4]?.startsWith('atlas-')
+        ? 'atlas'
+        : route === 'recall'
+          ? 'cards'
+          : route === 'lesson' || route === 'report'
+            ? 'home'
+            : route === 'quiz'
+              ? param === 'errors' || param === 'due' || param?.startsWith('q-')
+                ? 'mistakes'
+                : 'practice'
+              : route;
     $('header').innerHTML = `<div class="head wrap">
   <a class="brand" href="${href()}"><img src="assets/logo.svg" alt="">青芽自习室</a>
-  <nav>${nav.map(([page, title, ico]) => `<a href="${href(page)}" ${active === page ? 'aria-current="page"' : ''}>${icon(ico)}${title}${page === 'mistakes' && state.errors.length ? `<b>${state.errors.length}</b>` : ''}</a>`).join('')}</nav>
+  <nav aria-label="主导航">${nav
+    .filter(([page]) => page !== 'atlas' || trail.enabled)
+    .map(
+      ([page, title, ico]) =>
+        `<a href="${href(page)}" ${active === page ? 'aria-current="page"' : ''}>${icon(ico)}${title}${page === 'mistakes' && state.errors.length ? `<b>${state.errors.length}</b>` : ''}</a>`,
+    )
+    .join('')}</nav>
   <div class="tools">
     <button class="search" data-act="search" aria-label="搜索知识点">${icon('search', 19)}<span>搜索知识点</span><kbd>/</kbd></button>
     <button class="user" data-act="profile" aria-label="我的学习记录"><img src="assets/avatar.svg" alt=""></button>
@@ -201,16 +214,24 @@
               ? ['grid', '综合拓展']
               : null;
     return `${section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
-      <section id="point-${i}" class="point"><h3><span>${i + 1}</span>${name}<div class="point-tools">${recall.noteButton(id)}${star(id)}</div></h3>${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</section>`;
+      <section id="point-${i}" class="point">
+        <h3><span>${String(i + 1).padStart(2, '0')}</span>
+          <button class="point-name${p.guide?.level === 3 ? ' underlined' : ''}" aria-expanded="true" aria-controls="meaning-${i}" data-act="meaning" data-id="${i}"><strong>${name}</strong>${icon('down', 15)}</button>
+          <div class="point-tools">${recall.noteButton(id)}${star(id)}</div>
+        </h3>
+        <div id="meaning-${i}" class="meaning">${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</div>
+      </section>`;
   }
   function renderLesson(l, part) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
     state.last = l.id;
     save();
-    main.innerHTML = `<div class="crumbs"><a href="${href()}">章节学习</a>${icon('right', 16)}${ch.name}</div>
+    main.innerHTML = `<div class="crumbs"><a href="${href()}">章节学习</a>${icon('right', 16)}<span>${ch.name}</span>
+      <a class="notes-jump" href="${lessonLink(l.id)}/notes">课文笔记${icon('down', 15)}</a>
+      <button data-act="contents" aria-controls="contents" aria-expanded="false">${icon('list', 17)}目录</button></div>
   <div class="reader">
-    <aside>
+    <aside id="contents" aria-label="课程目录">
       <h2>${icon('book')}课程目录</h2>
       ${chapters
         .map(
@@ -222,11 +243,12 @@
         .join('')}
     </aside>
     <article class="lesson">
-      <div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${course.edition}教材 第 ${l.page} 页</div>
-      <h1>${l.name}</h1>
+      <div class="lesson-heading"><div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${course.edition}教材 第 ${l.page} 页</div>
+      <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
+      ${l.plate ? '<div id="widget"></div>' : ''}
+      ${l.widget ? '<div id="experiment"></div>' : ''}
       ${ui.guide.intro(l)}
-      ${l.widget ? '<div id="widget"></div>' : ''}
       ${ui.guide.worked(l)}
       ${
         l.reference
@@ -246,7 +268,8 @@
       }</div>`
           : ''
       }
-      <div class="lesson-tools"><span>${l.points.length} 个知识点</span><a class="link lesson-recall" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a>${bundleLinks(l, 'top')}</div>
+      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} 个知识点</strong><button class="link" data-act="hideMeanings" aria-pressed="false">${icon('hide', 17)}遮住释义</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a></div>
+      <div class="lesson-drills">${bundleLinks(l, 'top')}</div></div>
       ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
@@ -255,7 +278,8 @@
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
-    if (l.widget) window.renderWidget($('widget'), l.widget, part);
+    if (l.plate) window.drawPlate($('widget'), l, part, { model, state, save, href, icon, ui });
+    if (l.widget) window.renderWidget($('experiment'), l.widget);
   }
   function star(id) {
     const active = state.fav.includes(id);
@@ -276,7 +300,7 @@
         <strong>${c.name}${state.notes[c.id] ? icon('pen', 15) : ''}</strong>
         ${ui.guide.card(c, flag)}${icon('down', 18)}
       </summary>
-      <div class="flash-body">
+    <div class="flash-body">
         <p>${c.desc}</p>${ui.guide.example(c)}
         ${c.guide?.refs.length ? ui.guide.marks(c, false, false) : ''}${recall.noteText(c.id)}
         <div class="flash-actions">${recall.noteButton(c.id, true)}
@@ -394,12 +418,20 @@
     </section>
     <div class="section-head"><h2>${icon('book', 23)}同步练习</h2></div>
     ${lessons.some((l) => l.focus?.length) ? '<p class="focus-hint">“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。</p>' : ''}
-    <div class="card-grid">${chapters
+    <div class="practice-index">${chapters
       .map(
-        (ch) => `<div class="panel set c${ch.i}">
-      <div class="set-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3></div>
-      ${ch.lessons.map((l) => (l.more ? `<div class="lesson-practice"><b>${l.name}</b><div>${bundleLinks(l, 'practice')}</div></div>` : `<a href="${href('quiz', l.id)}"><span>${l.name}</span><small>${l.quiz.length} 题</small>${icon('right', 16)}</a>`)).join('')}
-      <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${questions.filter((q) => q.l.i === ch.i).length} 题${icon('arrow', 16)}</a></div>`,
+        (ch) => `<section class="practice-chapter c${ch.i}">
+      <div class="practice-title">${art(ch.i)}<div><span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
+        <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${questions.filter((q) => q.l.i === ch.i).length} 题${icon('arrow', 15)}</a></div>
+      </div>
+      <div>${ch.lessons
+        .map(
+          (
+            l,
+          ) => `<div class="practice-line"><a href="${lessonLink(l.id)}"><em>${String(l.j + 1).padStart(2, '0')}</em>${l.name}</a>
+        <div>${bundleLinks(l, 'practice')}</div></div>`,
+        )
+        .join('')}</div></section>`,
       )
       .join('')}</div>`;
     const range = $('range'),
@@ -713,6 +745,7 @@
     })();
   }
   function profile() {
+    const atlas = model.atlasStatus(state);
     showModal(
       '我的学习记录',
       `<div class="profile">
@@ -723,6 +756,7 @@
     <a href="${href('practice')}"><b>${state.answered ? pct(state.correct, state.answered) + '%' : '—'}</b>正确率</a>
     <a href="${href('mistakes')}"><b>${state.errors.length}</b>待复习</a>
     <button data-act="favorites"><b>${state.fav.length}</b>收藏卡片</button></section>
+    ${atlas.total ? `<a class="profile-atlas" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 17)}已掌握 ${atlas.known} / ${atlas.total} 处　${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '查看图鉴'}${icon('right', 16)}</a>` : ''}
     <div class="profile-links"><a href="${href('report')}" class="link">${icon('chart', 18)}学习报告</a><button class="link" data-act="plan">${icon('tune', 17)}每日目标</button><button class="link" data-act="backup">${icon('file', 17)}备份与恢复</button></div>
     <small>${$('storage-info').textContent}。标记学完或做完本节随堂练习，即可记录学习进度。</small></div>`,
     );
@@ -773,7 +807,31 @@
           });
       }
     }
-    const found = [...rows, ...worked, ...points];
+    const plates = [];
+    if (kw)
+      for (const l of lessons) {
+        if (!l.plate) continue;
+        if (contains('互动图鉴' + l.plate.title)) {
+          plates.push({
+            l,
+            title: '图鉴 · ' + l.plate.title,
+            desc: l.name,
+            anchor: 'atlas-view',
+            icon: 'leaf',
+          });
+        } else {
+          for (const part of l.plate.parts)
+            if (contains(part.name) || contains('图鉴' + part.name))
+              plates.push({
+                l,
+                title: '图鉴 · ' + part.name,
+                desc: l.plate.title + ' · ' + part.desc,
+                anchor: 'atlas-' + part.id,
+                icon: 'leaf',
+              });
+        }
+      }
+    const found = [...rows, ...plates, ...worked, ...points];
     $('results').innerHTML = found.length
       ? found
           .map(
@@ -786,7 +844,7 @@
   function openSearch() {
     showModal(
       '搜索知识点',
-      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、例题和知识点" placeholder="搜考点、例题精讲、53 高频等"></label><div id="results"></div>`,
+      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、图鉴、例题和知识点" placeholder="搜考点、图鉴、例题、53 高频等"></label><div id="results"></div>`,
     );
     const input = $('query');
     input.oninput = () => updateResults(input.value);
@@ -804,6 +862,12 @@
     return i === -1;
   }
   function navigate() {
+    const withinMap =
+      route === 'atlas' &&
+      main.querySelector('.trail-map') &&
+      location.hash.startsWith(href('atlas') + '/');
+    const previousY = window.scrollY;
+    const mapFocus = withinMap && document.activeElement?.closest('.trail-filter a,.trail-map a');
     modal.close();
     const [, cid, page = 'home', id, anchor] = location.hash.split('/');
     const selected = window.courses.find((c) => c.id === cid) || window.courses[0];
@@ -817,7 +881,10 @@
     param = id;
     const l = lessons.find((l) => l.id === id);
     if (
-      !['home', 'cards', 'practice', 'mistakes', 'lesson', 'quiz', 'report', 'recall'].includes(page) ||
+      !['home', 'atlas', 'cards', 'practice', 'mistakes', 'lesson', 'quiz', 'report', 'recall'].includes(
+        page,
+      ) ||
+      (page === 'atlas' && !trail.enabled) ||
       (page === 'lesson' && !l)
     )
       route = 'home';
@@ -838,6 +905,7 @@
     main.className = 'wrap page-' + route;
     const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
     if (route === 'lesson') renderLesson(l, atlas);
+    else if (route === 'atlas') trail.render(id);
     else if (route === 'recall') recall.start(id || 'daily');
     else if (route === 'report') main.innerHTML = ui.report();
     else if (route === 'cards') renderCards();
@@ -847,8 +915,23 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (withinMap && route === 'atlas') {
+      window.scrollTo(0, Math.min(previousY, main.querySelector('.trail-map').offsetTop));
+      if (mapFocus)
+        main
+          .querySelector(
+            mapFocus.hasAttribute('data-stop')
+              ? '.trail-map [aria-current]'
+              : '.trail-filter [aria-current]',
+          )
+          ?.focus({ preventScroll: true });
+    }
     if (route === 'lesson' && atlas && main.querySelector('.atlas')) {
       $('widget').scrollIntoView({ block: 'start' });
+    }
+    if (route === 'lesson' && anchor === 'notes') {
+      $('notes').scrollIntoView({ block: 'start' });
+      $('notes').focus({ preventScroll: true });
     }
     if (route === 'lesson' && ['worked', 'solution'].includes(anchor) && $('worked')) {
       $('worked').open = true;
@@ -926,6 +1009,26 @@
     if (!btn) return;
     const { act, id } = btn.dataset;
     switch (act) {
+      case 'contents': {
+        const open = $('contents').classList.toggle('show');
+        btn.setAttribute('aria-expanded', String(open));
+        break;
+      }
+      case 'meaning':
+      case 'hideMeanings': {
+        const all = main.querySelector('[data-act="hideMeanings"]');
+        const hide = all.getAttribute('aria-pressed') !== 'true';
+        for (const toggle of main.querySelectorAll('[data-act="meaning"]')) {
+          if (act === 'meaning' && toggle !== btn) continue;
+          const body = $(toggle.getAttribute('aria-controls'));
+          body.hidden = act === 'meaning' ? !body.hidden : hide;
+          toggle.setAttribute('aria-expanded', String(!body.hidden));
+        }
+        const covered = !!main.querySelector('.meaning[hidden]');
+        all.setAttribute('aria-pressed', String(covered));
+        all.innerHTML = covered ? icon('eye', 17) + '显示全部释义' : icon('hide', 17) + '遮住释义';
+        break;
+      }
       case 'cover': {
         const covered = btn.closest('.summary-table').classList.toggle('covered');
         btn.setAttribute('aria-pressed', String(covered));
@@ -1117,7 +1220,7 @@
         const el = $('point-' + p.i);
         el.querySelector('.point-note')?.remove();
         el.querySelector('.note-trigger').outerHTML = recall.noteButton(id);
-        el.insertAdjacentHTML('beforeend', recall.noteText(id));
+        el.querySelector('.meaning').insertAdjacentHTML('beforeend', recall.noteText(id));
       }
       showToast(note ? '笔记已保存' : '笔记已清空');
     } else if (form.id === 'mistake-form') {

@@ -51,6 +51,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
       </details>`
           : ''
       }
+      ${isLesson && p.l.atlasParts?.[p.i] ? `<a class="link point-plate" href="${href('lesson', p.l.id)}/atlas-${p.l.atlasParts[p.i]}">${icon('leaf', 15)}看图</a>` : ''}
       ${isLesson && totals[p.id] ? `<a class="link topic-drill" href="${href('quiz', 'topic~' + p.id)}" aria-label="练习${p.name}，共 ${totals[p.id]} 题">${icon('pen', 14)}练 ${totals[p.id]} 题</a>` : ''}</section>`;
   }
   function example(p) {

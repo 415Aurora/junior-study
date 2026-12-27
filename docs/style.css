@@ -2,17 +2,19 @@
   --accent: #218567;
   --bg: #ddf4eb;
   --tint: #e8f8f0;
-  --ink: #20372f;
-  --green: #188254;
-  --forest: #105739;
+  --ink: #1e3932;
+  --green: #146344;
+  --forest: #133f32;
   --soft: #e9f6ed;
-  --muted: #617368;
-  --line: #e1e9e2;
+  --muted: #576d63;
+  --line: #dce4d9;
+  --paper: #fcfbf5;
+  --serif: Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
   --shadow: 0 3px 12px #213d2d05, 0 1px 3px #213d2d03;
   color-scheme: light;
   font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   color: var(--ink);
-  background: #f8faf7;
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
 }
 * {
@@ -84,11 +86,8 @@ body {
   display: flex;
   flex-direction: column;
 }
-body:has(.page-cards, .page-lesson, .page-practice, .page-quiz, .page-mistakes) {
-  background: white;
-}
 header {
-  background: #fff;
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .head,
@@ -123,7 +122,6 @@ footer,
 .lesson h3,
 .tip b,
 .next,
-.set a,
 .profile > div,
 .reader aside h2,
 .widget-row,
@@ -150,7 +148,7 @@ footer,
 }
 nav {
   height: 100%;
-  gap: clamp(20px, 3vw, 48px);
+  gap: clamp(16px, 2.1vw, 35px);
 }
 nav a {
   height: 100%;
@@ -243,7 +241,7 @@ main {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 6px;
   background: #e6f7e8;
   display: flex;
   align-items: center;
@@ -431,8 +429,7 @@ h2 .icon,
   background: #fff;
   box-shadow: 0 1px 4px #1e42241c;
 }
-.grid,
-.card-grid {
+.grid {
   display: grid;
   gap: 20px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -467,12 +464,8 @@ h2 .icon,
   --bg: #ddf4eb;
   --tint: #e8f8f0;
 }
-.chapter,
 .panel {
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  background: white;
+  background: transparent;
 }
 .chapter {
   display: flex;
@@ -482,13 +475,12 @@ h2 .icon,
   overflow: hidden;
   min-height: clamp(182px, 14.4vw, 198px);
   padding: 22px 23px 19px;
-  background: linear-gradient(115deg, #fff 23%, var(--tint) 120%);
+  border-top: 1px solid var(--line);
   container-type: inline-size;
 }
 .chapter:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px #1b382412;
-  border-color: color-mix(in srgb, var(--accent) 25%, white);
+  border-color: var(--accent);
+  color: var(--green);
 }
 .art {
   display: block;
@@ -840,9 +832,6 @@ select {
 .end {
   margin-left: auto;
 }
-.card-grid {
-  align-items: stretch;
-}
 .empty,
 .result {
   padding: 56px 24px;
@@ -866,44 +855,6 @@ select {
 }
 .random h2 svg {
   margin: 0 10px 2px 0;
-}
-.set {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.set-title {
-  padding: 22px;
-  background: linear-gradient(110deg, white, var(--tint));
-  position: relative;
-}
-.set-title .art {
-  width: 83px;
-  top: 10px;
-  right: 12px;
-}
-.set h3 {
-  margin-top: 12px;
-  font-size: 18px;
-}
-.set a {
-  padding: 16px 0;
-  gap: 8px;
-  border-top: 1px solid #edf1ed;
-  margin: 0 22px;
-  font-size: 15px;
-}
-.set a:hover {
-  color: var(--green);
-}
-.set small {
-  color: var(--muted);
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 13px;
-}
-.set a.link {
-  margin-top: auto;
 }
 .mistake {
   padding: 24px 0;
@@ -1038,11 +989,13 @@ select {
 main:focus-visible {
   outline: none;
 }
-#widget {
+#widget,
+#experiment {
   padding: 22px 0 8px;
   border-top: 1px solid var(--line);
 }
-#widget h3 {
+#widget h3,
+#experiment h3 {
   font-size: 17px;
   color: #295a3d;
   margin-bottom: 14px;
@@ -1093,7 +1046,8 @@ main:focus-visible {
   color: var(--green);
   margin-top: 12px;
 }
-#widget p {
+#widget p,
+#experiment p {
   font-size: 15px;
   line-height: 1.8;
   color: #415e4d;
@@ -1294,8 +1248,7 @@ dialog::backdrop {
   .tools {
     gap: 14px;
   }
-  .grid,
-  .card-grid {
+  .grid {
     gap: 16px;
   }
   .chapter {
@@ -1319,18 +1272,6 @@ dialog::backdrop {
     grid-template-columns: 265px 1fr;
     gap: 16px;
   }
-  .set-title .art {
-    width: 68px;
-  }
-  .set-title {
-    padding: 18px;
-  }
-  .set h3 {
-    font-size: 16px;
-  }
-  .set a {
-    margin: 0 18px;
-  }
 }
 @media (max-width: 960px) {
   .search {
@@ -1343,8 +1284,7 @@ dialog::backdrop {
   kbd {
     display: none;
   }
-  .chapters.grid,
-  .card-grid {
+  .chapters.grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hero {
@@ -1380,22 +1320,16 @@ dialog::backdrop {
     margin-bottom: 15px;
   }
   .reader aside h2,
-  .reader aside details:not([open]) {
-    display: none;
-  }
-  .reader aside details[open] summary {
+  .reader aside:not(.show) {
     display: none;
   }
   .lesson-link {
-    display: inline-flex;
+    display: flex;
     gap: 5px;
     padding: 8px 10px;
   }
   .lesson {
     padding-inline: 0;
-  }
-  .set-title .art {
-    width: 78px;
   }
 }
 @media (max-width: 800px) {
@@ -1480,14 +1414,14 @@ dialog::backdrop {
     gap: 0;
     height: calc(64px + env(safe-area-inset-bottom));
     padding: 0 4px env(safe-area-inset-bottom);
-    background: #fffffff9;
+    background: #fcfbf5fa;
     border-top: 1px solid var(--line);
   }
   .head nav a {
     flex-direction: column;
     justify-content: center;
     gap: 4px;
-    width: 25%;
+    flex: 1;
     font-size: 12px;
   }
   .head nav a > .icon {
@@ -1592,15 +1526,13 @@ dialog::backdrop {
   .switch .icon {
     width: 16px;
   }
-  .chapters.grid,
-  .card-grid {
+  .chapters.grid {
     grid-template-columns: 1fr;
     gap: 14px;
   }
   .chapter {
     min-height: 164px;
     padding: 16px 20px;
-    border-radius: 16px;
   }
   .chapter h3,
   .chapter h3.long {
@@ -1701,9 +1633,7 @@ dialog::backdrop {
     gap: 6px;
     min-height: 42px;
   }
-  .set h3 {
-    font-size: 17px;
-  }
+
   .quiz-head {
     gap: 8px;
     font-size: 14px;

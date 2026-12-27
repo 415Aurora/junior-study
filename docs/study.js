@@ -292,7 +292,16 @@ const Study = (() => {
         days: {},
         recall: {},
         notes: {},
+        atlas: {},
       };
+      for (const { id, plate } of lessons) {
+        const saved = data.atlas?.[id];
+        if (!plate || !obj(saved)) continue;
+        const valid = new Set(plate.parts.map((p) => p.id));
+        const missed = ids(saved.missed, valid);
+        const known = ids(saved.known, valid).filter((part) => !missed.includes(part));
+        if (missed.length || known.length) state.atlas[id] = { known, missed };
+      }
       for (const { id } of questions) {
         const n = count(data.attempts?.[id]);
         if (n) state.attempts[id] = n;
@@ -333,6 +342,32 @@ const Study = (() => {
         if (note) state.notes[id] = note;
       }
       return state;
+    }
+    // A prompt counts once, on the first pick. A later round can repair a miss.
+    function identify(state, lessonId, part, correct) {
+      if (!byLesson.get(lessonId)?.plate?.parts.some((p) => p.id === part)) return;
+      const entry = (state.atlas[lessonId] ||= { known: [], missed: [] });
+      const key = correct ? 'known' : 'missed',
+        other = correct ? 'missed' : 'known';
+      entry[other] = entry[other].filter((id) => id !== part);
+      if (!entry[key].includes(part)) entry[key].push(part);
+    }
+    function atlasStatus(state, selection = lessons) {
+      const figures = selection
+        .filter((l) => l.plate)
+        .map((l) => {
+          const { known, missed } = state.atlas[l.id] || { known: [], missed: [] };
+          const total = l.plate.parts.length;
+          return { l, known, missed, total, passed: known.length === total };
+        });
+      const sum = (fn) => figures.reduce((n, f) => n + fn(f), 0);
+      return {
+        figures,
+        total: sum((f) => f.total),
+        known: sum((f) => f.known.length),
+        missed: sum((f) => f.missed.length),
+        passed: sum((f) => Number(f.passed)),
+      };
     }
     function record(state, q, correct, answer, today = day()) {
       const id = q.id;
@@ -611,6 +646,8 @@ const Study = (() => {
       byConcept,
       byLesson,
       restore,
+      identify,
+      atlasStatus,
       record,
       mark,
       reviews,

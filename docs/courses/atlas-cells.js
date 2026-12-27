@@ -1,5 +1,5 @@
 'use strict';
-// One labelled drawing is shared by exploration and the ungraded identification exercise.
+// Each diagram is used both in the chapter trail and in its interactive lesson.
 (() => {
   const info = {
     wall: [
@@ -147,159 +147,46 @@
       <circle cx="302" cy="163" r="7"/><circle cx="285" cy="154" r="5"/><circle cx="153" cy="230" r="4"/><circle cx="331" cy="83" r="6"/>
    </g>`;
 
-  function leader([id, x, y]) {
-    const start = x < 250 ? 84 : 416;
-    return `<g class="atlas-leader" data-leader="${id}" transform="translate(0 ${y})">
-      <path d="M${start} 0H${x}" fill="none" stroke="#fff" stroke-width="5" opacity=".85"/>
-      <path d="M${start} 0H${x}" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      <circle cx="${x}" r="4" fill="currentColor" stroke="#fff" stroke-width="1.6"/>
-    </g>`;
-  }
-  function label([id, x, y], i) {
-    return `<button type="button" class="atlas-label" data-label="${id}" style="${x < 250 ? 'left' : 'right'}:0;top:${(100 * y) / 330}%" data-number="${i + 1}">${info[id][0]}</button>`;
-  }
-  const shuffled = (items) => {
-    const copy = items.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
+  const db = (window.BioPlates ||= {});
+  const prompts = {
+    wall: '哪一层能支撑细胞，让相邻的植物细胞排列得较规整？',
+    membrane: '哪一层控制物质进出细胞？',
+    cytoplasm: '哪处引线指向细胞膜以内、细胞核以外的浅色基质？',
+    nucleus: '细胞内的遗传物质主要分布在哪里？',
+    chloro: '哪种结构能利用光能制造有机物？',
+    vacuole: '哪种结构里装着含糖和色素等物质的细胞液？',
+    mito: '细胞进行有氧呼吸的主要场所在哪里？',
   };
-  window.cellAtlas = (root, isPlant, initial) => {
-    const labels = isPlant ? plantLabels : animalLabels;
-    const ids = labels.map(([id]) => id);
-    let active = ids.includes(initial) ? initial : isPlant ? 'vacuole' : 'nucleus';
-    let mode = 'explore',
-      queue = [],
-      index = 0,
-      solved = false;
-    const missed = new Set(),
-      shown = new Set();
-    const title = isPlant ? '成熟叶肉细胞' : '典型动物细胞';
-    root.innerHTML = `<section class="atlas" aria-label="${title}互动示意图">
-      <div class="atlas-title">
-        <h3>${title}</h3>
-        <div role="group" aria-label="识图模式"><button type="button" data-atlas="explore" aria-pressed="true">看结构</button><button type="button" data-atlas="quiz" aria-pressed="false">识图自测</button></div>
-      </div>
-      <div class="atlas-content">
-        <figure>
-          <div class="atlas-plate">
-            <svg viewBox="0 0 500 330" aria-hidden="true">${definitions}${isPlant ? plant : animal}${labels.map(leader).join('')}</svg>
-            ${labels.map(label).join('')}
-          </div>
-          <figcaption>示意图用颜色区分结构，大小未按实际比例绘制。</figcaption>
-        </figure>
-        <div class="atlas-copy">
-          <div role="status" aria-live="polite" aria-atomic="true"></div>
-          <div class="atlas-actions"></div>
-        </div>
-      </div>
-    </section>`;
-    const get = (s) => root.querySelector(s);
-    const buttons = [...root.querySelectorAll('[data-label]')];
-    const shapes = [...root.querySelectorAll('[data-structure], [data-leader]')];
-    const copy = get('[role="status"]'),
-      actions = get('.atlas-actions');
-    const explain = (id) => {
-      if (!isPlant && id === 'membrane') return '动物细胞没有细胞壁。这张图最外面的一层就是细胞膜。';
-      if (!isPlant && id === 'nucleus')
-        return '这张图画的是典型动物细胞。也有特例，例如人体成熟的红细胞没有细胞核。';
-      if (!isPlant && id === 'mito') return '肌肉收缩需要能量，肌细胞里常含有大量线粒体。';
-      return info[id][2];
+  const examples = {
+    membrane: '动物细胞没有细胞壁。这张图最外面的一层就是细胞膜。',
+    nucleus: '这张图画的是典型动物细胞。也有特例，例如人体成熟的红细胞没有细胞核。',
+    mito: '肌肉收缩需要能量，肌细胞里常含有大量线粒体。',
+  };
+  for (const isPlant of [true, false]) {
+    const key = isPlant ? 'plant-cell' : 'animal-cell';
+    const points = isPlant
+      ? { wall: [0, 3], vacuole: [1, 7], chloro: [2, 6, 9], membrane: [5, 12], mito: [8] }
+      : { membrane: [0], cytoplasm: [1], nucleus: [2, 9], mito: [10] };
+    db[key] = {
+      title: isPlant ? '成熟叶肉细胞' : '典型动物细胞',
+      caption: '示意图用颜色区分结构，大小未按实际比例绘制。',
+      initial: isPlant ? 'vacuole' : 'nucleus',
+      svg: (definitions + (isPlant ? plant : animal)).replaceAll('atlas-', key + '-'),
+      parts: (isPlant ? plantLabels : animalLabels).map(([id, x, y]) => {
+        const [name, desc, detail, hint] = info[id];
+        return {
+          id,
+          name,
+          x,
+          y,
+          side: x < 250 ? 'left' : 'right',
+          desc,
+          detail: (!isPlant && examples[id]) || detail,
+          hint,
+          ask: prompts[id],
+          points: points[id] || [],
+        };
+      }),
     };
-    function updatePlate() {
-      for (const el of root.querySelectorAll('[data-atlas]')) {
-        el.setAttribute(
-          'aria-pressed',
-          String(el.dataset.atlas === (mode === 'explore' ? 'explore' : 'quiz')),
-        );
-      }
-      for (const el of shapes) {
-        const id = el.dataset.structure || el.dataset.leader;
-        el.classList.toggle('selected', id === active);
-      }
-      for (const b of buttons) {
-        const { label: id, number } = b.dataset;
-        const hidden = mode === 'quiz' && !shown.has(id);
-        const text = hidden ? '①②③④⑤⑥⑦'[number - 1] : info[id][0];
-        b.disabled = mode === 'quiz' && solved;
-        b.textContent = text;
-        b.setAttribute('aria-label', hidden ? `第 ${number} 处，${info[id][3]}` : text);
-        b.setAttribute('aria-pressed', String(active === id));
-        b.classList.toggle('unseen', hidden);
-        b.classList.toggle('missed', mode === 'quiz' && !solved && shown.has(id));
-      }
-    }
-    function explore(id) {
-      mode = 'explore';
-      active = id;
-      updatePlate();
-      copy.innerHTML = `<small>点图或名称，查看结构与功能</small><h4>${info[id][0]}</h4><p>${info[id][1]}</p><p>${explain(id)}</p>`;
-      actions.innerHTML = '';
-    }
-    function ask() {
-      shown.clear();
-      active = '';
-      solved = false;
-      updatePlate();
-      copy.innerHTML = `<small>第 ${index + 1} / ${queue.length} 处 · 本轮不计入练习成绩</small>
-       <h4>请找出${info[queue[index]][0]}</h4>
-       <p>点图上的结构或引线旁的序号。</p>`;
-      actions.innerHTML = '';
-    }
-    function begin(pool) {
-      mode = 'quiz';
-      queue = shuffled(pool);
-      index = 0;
-      missed.clear();
-      ask();
-    }
-    function select(id) {
-      if (mode !== 'quiz') return explore(id);
-      if (solved) return;
-      active = id;
-      shown.add(id);
-      const wanted = queue[index];
-      solved = id === wanted;
-      if (!solved) missed.add(wanted);
-      updatePlate();
-      copy.innerHTML = `<small>第 ${index + 1} / ${queue.length} 处 · ${solved ? '答对了' : '再试一次'}</small>
-       <h4 class="${solved ? '' : 'retry'}">${solved ? '找到了，' + info[id][0] : '这里是' + info[id][0]}</h4>
-       <p>${info[id][1]}</p><p>${solved ? explain(id) : '请继续找' + info[wanted][0] + '。'}</p>`;
-      if (solved) {
-        actions.innerHTML = `<button type="button" class="link" data-step="next">${index + 1 === queue.length ? '看本轮结果' : '下一处'} →</button>`;
-        actions.firstElementChild.focus({ preventScroll: true });
-      }
-    }
-    function finish() {
-      mode = 'finish';
-      active = '';
-      updatePlate();
-      copy.innerHTML = `<small>本轮完成 · 不计入练习成绩</small><h4>一次找对 ${queue.length - missed.size} / ${queue.length} 处</h4>
-       <p>${missed.size ? '再认一遍' + [...missed].map((id) => info[id][0]).join('、') + '。' : '所有结构都认对了。试着说说每个结构的作用。'}</p>`;
-      actions.innerHTML = `${missed.size ? '<button type="button" class="link" data-step="missed">只练易错处</button>' : ''}<button type="button" class="link" data-step="repeat">再测一轮</button>`;
-      actions.firstElementChild.focus({ preventScroll: true });
-    }
-    root.querySelector('.atlas').addEventListener('click', (e) => {
-      const b = e.target.closest('button, [data-structure]');
-      if (!b) return;
-      const { atlas, step, label, structure } = b.dataset;
-      if (atlas === 'explore') explore(active || ids[0]);
-      else if (atlas === 'quiz') {
-        if (mode !== 'quiz') begin(ids);
-      } else if (label || structure) select(label || structure);
-      else if (step) {
-        if (step === 'next') {
-          index++;
-          if (index === queue.length) return finish();
-          ask();
-        }
-        if (step === 'missed') begin([...missed]);
-        if (step === 'repeat') begin(ids);
-        buttons[0].focus({ preventScroll: true });
-      }
-    });
-    explore(active);
-  };
+  }
 })();
