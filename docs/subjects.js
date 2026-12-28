@@ -20,6 +20,26 @@ window.subjectShelf = ({ icon, showModal, storageWarning }) => {
     );
   const info = (c) =>
     details[c.id] || { name: c.subject, scope: c.grade + ' · ' + c.edition, symbol: 'book' };
+
+  // Prepare the small vector panoramas after first paint. Never preload the larger
+  // biology paintings, voice bundle or any images on a metered data-saver request.
+  if (typeof window.Image === 'function' && !window.navigator.connection?.saveData) {
+    window.addEventListener('load', () => {
+      const warm = () => {
+        for (const c of courses) {
+          if (c.id === document.documentElement.dataset.course && document.querySelector('.hero')) continue;
+          for (const path of [c.cover, c.illustrations]) {
+            if (!/^assets\/[\w-]+\.svg$/.test(path)) continue;
+            const image = new Image();
+            image.fetchPriority = 'low';
+            image.src = path;
+          }
+        }
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(warm);
+      else setTimeout(warm, 0);
+    }, { once: true });
+  }
   // Tiny field-guide illustrations also serve as landmarks in the switcher.
   const drawings = {
     bio7a: `<path fill="#cae5a9" d="M4 36C-1 19 16 4 38 7c6 17-8 39-34 29Z" stroke="none"/>
@@ -115,32 +135,44 @@ window.subjectShelf = ({ icon, showModal, storageWarning }) => {
       <button class="all-progress link" data-act="subjects" aria-haspopup="dialog">${icon('chart', 17)}各科进度${icon('right', 15)}</button>
     </div>`;
   }
+  function shortcut(record, reviews, tasks, atlas, lab) {
+    if (record.pending) return ['quiz/resume', '继续练习'];
+    if (reviews.open.length) return ['mistakes/open', '待订正 ' + reviews.open.length];
+    if (reviews.due.length) return ['mistakes/due', '待回访 ' + reviews.due.length];
+    if (record.lastLab && !record.labs.includes(record.lastLab))
+      return ['lab/' + record.lastLab, '上次互动'];
+    if (record.last) return ['lesson/' + record.last, '接着读'];
+    if (record.labs.length) {
+      const index = tasks.findIndex(l => l.id === record.lastLab) + 1;
+      const next = [...tasks.slice(index), ...tasks.slice(0, index)].find(l => !record.labs.includes(l.id));
+      return next ? ['lab/' + next.id, '下一项'] : ['lab/all', '再练一次'];
+    }
+    if (tasks.length) return ['lab', lab];
+    if (atlas.missed) return ['atlas/missed', '重练易错处'];
+    if (atlas.known) return ['atlas', '继续识图'];
+    if (atlas.total) return ['atlas', lab];
+  }
   function open(c, state) {
     let total = 0;
     const rows = courses
       .map((item) => {
-        const { name, scope } = info(item);
+        const { name, scope, lab } = info(item);
         const { lessons, model } = get(item);
         const record = item === c ? state : load(item);
         const today = record.days[window.Study.day()]?.answers || 0;
-        const { open, due } = model.reviews(record);
+        const atlas = model.atlasStatus(record);
+        const tasks = lessons.filter(l => l.lab);
+        const progress = [];
+        if (record.labs.length) progress.push(`${lab} ${record.labs.length} / ${tasks.length} 项`);
+        if (atlas.known || atlas.missed) progress.push(`识图 ${atlas.known} / ${atlas.total} 处`);
         total += today;
         const base = '#/' + item.id + '/';
-        const resume = record.pending
-          ? ['quiz/resume', '继续练习']
-          : open.length
-            ? ['mistakes/open', '待订正 ' + open.length]
-            : due.length
-              ? ['mistakes/due', '待回访 ' + due.length]
-              : record.lastLab && !record.labs.includes(record.lastLab)
-              ? ['lab/' + record.lastLab, '上次互动']
-                : record.last
-                  ? ['lesson/' + record.last, '接着读']
-                  : null;
+        const resume = shortcut(record, model.reviews(record), tasks, atlas, lab);
         return `<div class="subject-row subject-${item.id}">
         <a class="subject-pick" href="${base}home" ${item === c ? 'aria-current="true"' : ''}>
           ${emblem(item)}<div><div><b>${name}</b>${item === c ? '<span>当前</span>' : ''}<small>${scope}</small></div>
-          <p>已学 ${record.done.length} / ${lessons.length} 节 <i></i> 今日 ${today} / ${record.goal} 题</p></div>
+          <p><span>已学 ${record.done.length}/${lessons.length} 节</span><span>今日 ${today}/${record.goal} 题</span></p>
+          ${progress.length ? `<p class="subject-activity">${progress.map(text => `<span>${text}</span>`).join('')}</p>` : ''}</div>
           ${icon('right', 17)}
         </a>
         ${resume ? `<a class="subject-resume" href="${base}${resume[0]}" aria-label="${name}，${resume[1]}">${resume[1]}${icon('arrow', 14)}</a>` : ''}
@@ -151,17 +183,23 @@ window.subjectShelf = ({ icon, showModal, storageWarning }) => {
       '切换学科',
       `<div class="subjects">
       <p class="subject-today">今天共练习了 <b>${total}</b> 道题</p>
-      ${rows}<p class="subject-note">各科分别记录进度、笔记和错题。下次打开首页，会自动回到上次学习的学科。</p></div>`,
+      ${rows}<p class="subject-note">点学科名进首页，点右侧链接直接学习。进度分科保存，下次会回到上次学习的学科。</p></div>`,
     );
     const picker = document.querySelector('#modal .subjects');
     const links = [...picker.querySelectorAll('.subject-pick')];
     picker.querySelector('[aria-current]')?.focus({ preventScroll: true });
     picker.onkeydown = (e) => {
-      if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const row = e.target.closest('.subject-row');
+      if (!row) return;
       e.preventDefault();
-      const current = e.target.closest('.subject-row')?.querySelector('.subject-pick');
+      const current = row.querySelector('.subject-pick');
+      if (e.key === 'ArrowLeft') return current.focus();
+      if (e.key === 'ArrowRight') return row.querySelector('.subject-resume')?.focus();
       const index = links.indexOf(current) + (e.key === 'ArrowDown' ? 1 : -1);
-      links[(index + links.length) % links.length].focus();
+      const next = links[(index + links.length) % links.length];
+      const action = e.target.closest('.subject-resume') && next.parentElement.querySelector('.subject-resume');
+      (action || next).focus();
     };
   }
   return { trigger, strip, lookup, activate, save, open, courses, info, get, emblem };

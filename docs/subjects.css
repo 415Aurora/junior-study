@@ -262,7 +262,7 @@
 .subject-pick b {
   font-size: 18px;
 }
-.subject-pick span {
+.subject-pick b + span {
   font-size: 12px;
   background: var(--soft);
   padding: 2px 5px;
@@ -280,10 +280,20 @@
   gap: 2px 9px;
 }
 .subject-pick p {
+  display: flex;
+  flex-wrap: wrap;
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
-.subject-pick i {
+.subject-pick p span {
+  white-space: nowrap;
+}
+.subject-pick p.subject-activity {
+  margin-top: 0;
+  color: var(--tone-ink);
+}
+.subject-pick p span + span::before {
+  content: '';
   display: inline-block;
   height: 3px;
   width: 3px;
@@ -298,6 +308,8 @@
 }
 .subject-resume {
   min-height: 42px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   gap: 4px;
@@ -337,8 +349,14 @@
   .subject-resume {
     font-size: 12px;
   }
-  .subject-pick i {
-    margin-inline: 2px;
+  .subject-pick p span + span::before {
+    margin-inline: 5px;
+  }
+  .subject-pick p.subject-activity {
+    column-gap: 8px;
+  }
+  .subject-pick p.subject-activity span + span::before {
+    display: none;
   }
 }
 @media (max-width: 370px) {
@@ -358,6 +376,21 @@
   }
   .subject-pick b {
     font-size: 16px;
+  }
+}
+@media (max-height: 740px) {
+  #modal:has(.subjects) {
+    max-height: calc(100dvh - 24px);
+    padding-block: 12px;
+  }
+  .subject-pick {
+    padding-block: 8px;
+  }
+  .subject-today {
+    margin-bottom: 8px;
+  }
+  .subject-note {
+    padding-top: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
