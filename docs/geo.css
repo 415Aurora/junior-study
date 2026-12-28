@@ -34,7 +34,50 @@
 .field-list span {font-size:16px;font-weight:600;text-wrap:balance}
 .field-index .lesson-refs {border-top:1px solid var(--line);padding-top:20px}
 [data-course="geo7a"] .lesson .meta {flex-wrap:wrap}
+.geo-resources {display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0 30px}
+.geo-resources a {display:flex;align-items:center;gap:16px;padding:16px 21px;border-radius:15px;color:#245d4b;background:#eaf2e4}
+.geo-resources a+a {background:#e6f1f2;color:#215d6e}
+.geo-resources a:hover {box-shadow:inset 0 0 0 1px currentColor}
+.geo-resources .icon:last-child {margin-left:auto}
+.geo-resources strong {font-size:17px;line-height:1.55}
+.geo-resources small {display:block;font-size:14px;line-height:1.65;color:#47645e}
+.geo-compare {font-size:15px;margin-bottom:15px;line-height:1.55}
+.case-graphic {display:block;margin:12px 0 16px}
+.case-graphic figcaption {font-size:16px;line-height:1.75;color:#354f43;margin-bottom:12px}
+.case-graphic svg {display:block;margin:0 auto;width:100%;max-width:535px}
+.geo-plate-question {margin:10px 0 16px}
+.geo-plate-question .study-figure {margin-bottom:0}
+button.geo-enlarge {display:block;margin:4px auto;padding:8px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+dialog:has(.geo-zoom) {width:min(94vw,856px);padding:20px}
+.geo-zoom {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.geo-zoom svg {display:block;width:100%;min-width:550px;max-width:800px;margin:auto}
+.geo-zoom svg[viewBox="85 0 330 330"] {max-width:580px;min-width:450px}
+.geo-alt {line-height:1.8;margin:14px 0 0;font-size:15px}
+@media(max-width:620px){
+  dialog:has(.geo-zoom) {padding:14px}
+  .geo-zoom:before {content:"左右滑动查看整幅图";display:block;font-size:13px;margin-bottom:10px;color:var(--muted)}
+}
+[data-course="geo7a"] .worked-body>.study-table {margin:10px 0 18px}
+[data-course="geo7a"] .worked-body>.study-table :is(td,th) {word-break:normal;white-space:normal}
+[data-course="geo7a"] .lesson-actions:has(a:nth-child(6))>.btn:last-child {grid-column:1/-1}
+@media(min-width:1000px){
+  [data-course="geo7a"] .practice-line>div {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  [data-course="geo7a"] .practice-line>div a {padding-inline:3px;gap:0}
+}
+@media(max-width:840px){
+  .geo-resources {gap:10px}
+  .geo-resources a {gap:10px;padding:14px}
+}
 @media(max-width:640px){
+  .geo-resources {grid-template-columns:1fr;gap:8px;margin:16px 0 24px}
+  .geo-resources a {padding:12px 14px}
+  .geo-resources strong {font-size:16px}
+  .geo-resources small {font-size:13px}
+  .case-graphic figcaption {font-size:14px}
+  .case-graphic svg {width:calc(100% + 20px);margin-inline:-10px}
+  [data-course="geo7a"] .quiz-head {gap:5px}
+  [data-course="geo7a"] .quiz-head strong {text-align:center;line-height:1.55}
+  [data-course="geo7a"] .quiz-head :is(a,span) {flex-shrink:0}
   [data-course="geo7a"] .page-title::after {width:66px;height:66px}
   [data-course="geo7a"] .hero .edition {font-size:12px;gap:5px}
   [data-course="geo7a"] .intro h1 {font-size:clamp(27px,7.5vw,35px)}

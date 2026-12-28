@@ -140,6 +140,12 @@
     <button class="user" data-act="profile" aria-label="我的学习记录"><img src="assets/avatar.svg" alt=""></button>
   </div></div>`;
   }
+  function resources() {
+    if (!course.resources) return '';
+    return `<section class="geo-resources" aria-label="地理专题">${course.resources.map(([url, name, hint, symbol]) =>
+      `<a href="${url}">${icon(symbol, 26)}<span><strong>${name}</strong><small>${hint}</small></span>${icon('right',18)}</a>`
+    ).join('')}</section>`;
+  }
   function fieldworkIndex() {
     const list = lessons.filter(l => l.activity);
     if (!list.length) return '';
@@ -171,7 +177,7 @@
     const start = `<a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a>`;
     const explore = labs.enabled ? `<a class="btn secondary" href="${href('lab')}">${icon(labs.symbol,18)}${labs.title}</a>` : `<a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a>`;
     const sentences = course.id === 'english' && window.Phrases ? window.Phrases.entry(lessons, state, icon) : '';
-    main.innerHTML = hero(start + explore) + sentences + `<section class="catalog">
+    main.innerHTML = hero(start + explore) + sentences + resources() + `<section class="catalog">
     <div class="section-head">
       <h2>${icon('book', 26)}章节学习</h2>
       <div class="overall">已学 <strong>${doneCount(lessons)}</strong> / ${lessons.length} 节 ${bar(doneCount(lessons), lessons.length)}</div>
@@ -275,6 +281,7 @@
       ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
       ${sprint ? sprint.intro(l) : ui.guide.intro(l)}
       ${ui.guide.worked(l)}
+      ${l.compare ? `<a class="link geo-compare" href="${l.compare}">${icon('chart',18)}世界气候对照图 · 选两站比一比${icon('right',16)}</a>` : ''}
       ${
         l.reference
           ? `<div class="sources"><strong>${icon('book', 17)}对照复习</strong>
@@ -445,8 +452,9 @@
       <p id="pool-info" aria-live="polite"></p>
       ${ui.guide.quick()}
     </section>
+    ${resources()}
     <div class="section-head"><h2>${icon('book', 23)}${sprint ? '按题型练习' : '同步练习'}</h2></div>
-    ${lessons.some((l) => l.focus?.length) ? '<p class="focus-hint">“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。</p>' : ''}
+    ${lessons.some((l) => l.focus?.length) ? `<p class="focus-hint">${course.focusHint || '“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。'}</p>` : ''}
     <div class="practice-index">${chapters
       .map(
         (ch) => `<section class="practice-chapter c${ch.i}">
@@ -598,7 +606,7 @@
       const prefix = id.split('~')[0];
       lesson = lessons.find((l) => prefix + '~' + l.id === id);
       pool = questions.filter((q) => q.l === lesson && q.bank === prefix);
-      title = study.sessionTypes[prefix];
+      title = prefix === 'case' && lesson ? lesson.caseTitle : study.sessionTypes[prefix];
       if (lesson) back = lessonLink(lesson.id);
     } else if (ch) {
       pool = questions.filter((q) => q.l.i === ch.i);
@@ -627,7 +635,7 @@
     else if (pending) {
       selected = pending.ids.map((qid) => questions.find((q) => q.id === qid));
     } else {
-      selected = shuffle(pool);
+      selected = id.startsWith('case~') ? pool : shuffle(pool);
       if (size && size < pool.length) {
         selected = model.sample(selected, state.attempts, size);
       }
@@ -735,7 +743,7 @@
     else game.missed.push(q.id);
     const end = game.index === game.items.length - 1;
     if (end) game.record = model.finish(state, game);
-    if (game.lesson && !game.id.startsWith('focus~') && end && !completed(game.lesson))
+    if (game.lesson && !/^(focus|case)~/.test(game.id) && end && !completed(game.lesson))
       state.done.push(game.lesson.id);
     if (!game.guided) {
       state.pending = end
@@ -873,6 +881,13 @@
       .map(l=>({l, title:info.lab+' · '+l.lab.title, desc:l.lab.intro, icon:info.symbol, url:prefix+'lab/'+l.id})) : [];
     if (kw && [info.name, subject.subject, subject.edition].some(contains)) {
       rows.unshift({title:subject.subject+' · 学习首页',desc:info.scope,icon:'home',url:prefix+'home'});
+    }
+    if (kw && subject.resources) {
+      for (const [url, title, desc, icon] of subject.resources)
+        if (contains(title + desc)) rows.push({url, title, desc, icon});
+      for (const l of lessons)
+        if (l.caseTitle && contains('读图卷' + l.caseTitle + l.caseSkills))
+          rows.push({url:prefix+'quiz/case~'+l.id, title:'读图 · '+l.caseTitle, desc:l.caseSkills, icon:'map'});
     }
     const phrases = kw && subject.id === 'english' && window.Phrases ? window.Phrases.search(lessons, contains) : [];
     return [...rows, ...scenes, ...phrases, ...activities, ...tasks, ...plates, ...worked, ...points].map(r=>({
@@ -1104,6 +1119,15 @@
     if (!btn) return;
     const { act, id } = btn.dataset;
     switch (act) {
+      case 'enlargeFigure': {
+        const diagram = btn.closest('figure').querySelector('svg');
+        showModal('读图与文字说明', '<div class="geo-zoom" tabindex="0" aria-label="放大图，可横向滚动"></div><p class="geo-alt"></p>');
+        const copy = diagram.cloneNode(true);
+        copy.removeAttribute('class');
+        modal.querySelector('.geo-zoom').append(copy);
+        modal.querySelector('.geo-alt').textContent = diagram.getAttribute('aria-label');
+        break;
+      }
       case 'contents': {
         const open = $('contents').classList.toggle('show');
         btn.setAttribute('aria-expanded', String(open));

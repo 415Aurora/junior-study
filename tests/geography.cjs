@@ -20,7 +20,7 @@ const base = process.argv[2] || pathToFileURL(path.join(__dirname,'../docs/index
     const stats = await p.evaluate(async () => {
       const course = courses.find(c=>c.id==='geo7a');
       const lessons = course.chapters.flatMap(c=>c.lessons);
-      const questions = lessons.flatMap(l=>[...l.quiz,...l.more,...l.challenge].map((q,i)=>Practice.normalize(l,q,i)));
+      const questions = lessons.flatMap(l=>[...l.quiz,...l.more,...l.challenge,...l.focus,...(l.caseStudy || [])].map((q,i)=>Practice.normalize(l,q,i)));
       const lookup = new Map(questions.map(q=>[q.text,q]));
       const get = s=>document.querySelector(s);
       const all = s=>Array.from(document.querySelectorAll(s));
@@ -45,7 +45,10 @@ const base = process.argv[2] || pathToFileURL(path.join(__dirname,'../docs/index
         await go('lesson/'+l.id);
         verify(get('h1').textContent===l.name && all('.point').length===l.points.length,l.id);
         verify(!/苏教版|必刷题|53 高频/.test(get('main').textContent),'串科');
-        for(const s of ['.lesson-refs','.summary-table','.worked','.solution-steps']) get(s).open=true;
+        for(const s of ['.lesson-refs','.summary-table','.worked']) get(s).open=true;
+        if(l.walkthrough.table) verify(get('.worked-body > .study-table')?.offsetHeight,'题干缺表格');
+        get('.solution-steps').open=true;
+        verify(get('.worked-visual svg')?.clientWidth>150 && get('.worked-visual figcaption').textContent,'例题图');
         verify(all('.lesson-refs a').length===l.sources.length && all('.lesson-refs a').every(a=>a.protocol==='https:'),'来源');
         fits('讲解');
         if (l.activity) {
@@ -83,7 +86,8 @@ const base = process.argv[2] || pathToFileURL(path.join(__dirname,'../docs/index
         visited.add(q.id);
         const key=Practice.solution(q);
         fits(q.id);
-        if(q.kind==='diagram')verify(get('svg.study-figure [data-structure]'),'读图');
+        if(q.caseFigure)verify(get('.case-graphic svg') && get('.case-graphic figcaption').textContent===q.material,'读图卷');
+        else if(q.kind==='diagram')verify(get('svg.study-figure [data-structure]'),'读图');
         if(q.kind==='single'||q.kind==='judge'){
           all('.options button').find(el=>el.textContent.slice(1)===key[0]).click();
         }else{
@@ -123,8 +127,8 @@ const base = process.argv[2] || pathToFileURL(path.join(__dirname,'../docs/index
     console.log(stats);
     assert.equal(stats.activities,6);
     assert.equal(stats.lessons,16);
-    assert.equal(stats.topics,113);
-    assert.equal(stats.total,353);
+    assert.equal(stats.topics,161);
+    assert.equal(stats.total,809);
     assert.equal(stats.labels,65);
     await p.reload();
     const snapshot=()=>p.evaluate(()=>localStorage.getItem('qingya.study.v1.geo7a'));

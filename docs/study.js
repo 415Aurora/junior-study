@@ -11,6 +11,7 @@ const Study = (() => {
     { id: 'apply', field: 'more', title: '变式', icon: 'layers' },
     { id: 'challenge', field: 'challenge', title: '综合', icon: 'bulb' },
     { id: 'focus', field: 'focus', title: '加练', icon: 'bolt' },
+    { id: 'case', field: 'caseStudy', title: '读图', icon: 'map' },
   ];
   const sessionTypes = {
     daily: '今日练习',
@@ -19,6 +20,7 @@ const Study = (() => {
     apply: '变式练习',
     challenge: '综合练习',
     focus: '考点加练',
+    case: '分章读图',
     chapter: '整章练习',
     mix: '自选练习',
     weak: '重点巩固',

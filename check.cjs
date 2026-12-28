@@ -143,7 +143,7 @@ for (const c of window.courses) {
           l.id + ' 例题缺项',
         );
         assert.ok(w.steps.length === 3 && w.steps.every(([s, t]) => s && t), l.id + ' 讲解缺步骤');
-        if (c.id === 'bio7a' || w.visual) {
+        if (c.id === 'bio7a' || c.id === 'geo7a' || w.visual) {
           assert.ok(w.visual?.alt && w.visual.caption, l.id + ' 缺少精讲图描述');
           assert.match(w.visual.svg, /^<svg role="img" aria-label="[^"]+" viewBox="0 0 340 \d+"/);
           assert.doesNotMatch(w.visual.svg, /undefined|NaN|<script|onload=/i);
@@ -206,6 +206,7 @@ for (const c of window.courses) {
         ...(l.more || []),
         ...(l.challenge || []),
         ...(l.focus || []),
+        ...(l.caseStudy || []),
       ].entries()) {
         const q = practice.normalize(l, item, i);
         const { kind, text, why, id } = q;
@@ -233,7 +234,7 @@ for (const c of window.courses) {
         assert.equal(new Set(choices).size, choices.length, id);
         assert.ok(choices.every(Boolean), id);
         if (kind === 'single') assert.equal(choices.length, 4, id);
-        if (c.id === 'bio7a' && (kind === 'single' || kind === 'multi')) {
+        if (['bio7a', 'geo7a'].includes(c.id) && (kind === 'single' || kind === 'multi')) {
           const notes = l.optionReasons?.[id];
           const alternatives = kind === 'single' ? q.options.slice(1) : q.wrong;
           assert.ok(notes, id + ' 缺少选项解析');
@@ -303,9 +304,21 @@ for (const c of window.courses) {
             id,
           );
         if (kind === 'diagram') {
-          if (q.usePlate) assert.ok(l.plate?.svg && l.plate.alt && practice.media(q).includes(l.plate.svg), id);
+          if (q.caseFigure) assert.ok(q.material && practice.media(q).includes(q.caseFigure), id);
+          else if (q.usePlate) assert.ok(l.plate?.svg && l.plate.alt && practice.media(q).includes(l.plate.svg), id);
           else if (q.figure) assert.ok(window.challengeFigure.ids.includes(q.figure), id);
           else assert.ok(window.studyFigure.ids.includes(l.id), id);
+        }
+      }
+      if (c.id === 'geo7a') {
+        assert.ok(l.sources.length && l.sources.every(([name,url,note]) => name && /^https:\/\//.test(url) && note), l.id);
+        const ext = window.geoExtra[l.id];
+        assert.equal(ext.concepts.length, 3, l.id);
+        assert.equal(Object.keys(ext.reasons).length, Object.keys(l.optionReasons).length, l.id);
+        if (l.walkthrough.table) assert.ok(l.walkthrough.givenTable, l.id);
+        for (const [i, list] of coverage.entries()) {
+          const min = l.guide[i].level === 3 ? 5 : 4;
+          assert.ok(list.length >= min && new Set(list).size >= 3, l.id + ' 考点覆盖不足 ' + (i+1));
         }
       }
       if (l.more && c.id === 'bio7a') {

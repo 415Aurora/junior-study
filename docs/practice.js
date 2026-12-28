@@ -82,6 +82,8 @@
     ['area', 1, '平方米', 'm2', '平方公尺'],
     ['area', 10000, '公顷', 'hm2', 'ha'],
     ['area', 1e6, '平方千米', '平方公里', 'km2'],
+    ['area', 1e10, '万平方千米', '万平方公里'],
+    ['area', 1e14, '亿平方千米', '亿平方公里'],
     ['mass', 1, '毫克', 'mg'],
     ['mass', 1000, '克', 'g'],
     ['mass', 1e6, '千克', 'kg', '公斤'],
@@ -91,9 +93,17 @@
     ['time', 1, '分钟', '分', 'min'],
     ['time', 60, '小时', 'h'],
     ['ratio', 1, '%', '百分比'],
+    ['ratio', 0.1, '‰'],
     ['points', 1, '个百分点'],
     ['density', 1, '人/平方千米', '人/平方公里', '人/km2'],
-    ['permille', 1, '‰'],
+    ['population', 1, '人'],
+    ['population', 10000, '万人'],
+    ['population', 1e8, '亿人'],
+    ['cost', 1, '元'],
+    ['cost', 1e8, '亿元'],
+    ['dollars', 1, '美元'],
+    ['dollars', 1e8, '亿美元'],
+    ['hour', 1, '时', '点'],
     ['angle', 1, '°'],
   ];
   const unitMap = new Map(
@@ -119,6 +129,14 @@
     '单位',
     '对',
     '粒',
+    '座',
+    '日',
+    '月',
+    '个月',
+    '份',
+    '枚',
+    '级',
+    '升',
   ].sort((a, b) => b.length - a.length);
   function printedUnit(q, i) {
     let part = q.text.split('□')[i + 1];
@@ -126,6 +144,7 @@
     if (q.kind === 'reading') {
       const prompt = q.questions[i];
       if (prompt.includes('百分之几')) return '%';
+      if (/[经纬].*多少度/.test(prompt)) return '°';
       part = prompt.split(/多少|几/).at(-1);
     }
     const tail = norm(part || '');
@@ -168,6 +187,8 @@
       .replace(/[。.]$/, '');
     if (actual.startsWith('百分之') && field === '%') actual = actual.slice(3) + '%';
     if (field === '°') actual = actual.replace(/度$/, '°');
+    if (field === '人' && /每平方千米/.test(q.text))
+      actual = actual.replace(/人\/(?:平方千米|平方公里|km2)$/, '人');
     const suffix = suffixes.find((s) => actual.endsWith(s)) || '';
     if (suffix) actual = actual.slice(0, -suffix.length);
     const from = unitMap.get(suffix),
@@ -214,6 +235,9 @@
     return text.replaceAll('□', () => `<span class="gap">${'①②③④'[i++]}____</span>`);
   }
   function media(q) {
+    const larger = '<button type="button" class="link geo-enlarge" data-act="enlargeFigure" aria-haspopup="dialog">放大读图与文字说明</button>';
+    if (q.caseFigure)
+      return `<figure class="case-graphic"><figcaption>${escape(q.material)}</figcaption>${q.caseFigure}${larger}</figure>`;
     if (q.mediaImage && q.material) {
       const { material, mediaImage, ...rest } = q;
       return `<figure class="zh-cartoon"><img src="${escape(mediaImage)}" alt="${escape(material)}"><details><summary>查看画面文字说明</summary><p>${escape(material)}</p></details></figure>` + media(rest);
@@ -224,7 +248,7 @@
     }
     if (q.kind === 'graph') return window.studyChart(q);
     if (q.kind === 'diagram' && q.usePlate)
-      return `<svg class="study-figure" role="img" aria-label="${q.l.plate.alt}" viewBox="85 0 330 330">${q.l.plate.svg}</svg>`;
+      return `<figure class="geo-plate-question"><svg class="study-figure" role="img" aria-label="${q.l.plate.alt}" viewBox="85 0 330 330">${q.l.plate.svg}</svg>${larger}</figure>`;
     if (q.kind === 'diagram')
       return q.figure ? window.challengeFigure(q.figure) : window.studyFigure(q.l.id);
     if (q.kind === 'reading')

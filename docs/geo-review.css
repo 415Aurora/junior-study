@@ -1,0 +1,103 @@
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1c3e38;--green:#17614d;--blue:#206789;--muted:#516962;--line:#d7e3d9}
+body{background:#f7f6ee;margin:0;color:var(--ink);font:16px/1.68 "Segoe UI","Microsoft YaHei",sans-serif}
+header,main{width:min(940px,92vw);margin:auto}
+h1,h2,p,ol,figure{margin:0}
+a{color:var(--green);text-underline-offset:4px}
+header,header a,nav,.intro,.print,.paper-head,.paper-foot,.main-title,.paper-head span{display:flex;align-items:center;gap:12px}
+header,.intro,.paper-head,.paper-foot,.main-title{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--line)}
+header a,nav a,.do{font-weight:650;text-decoration:none}
+header a:first-child{font-size:19px;gap:6px}
+h1{font-size:36px}
+h2{font-size:26px;line-height:1.4}
+.intro{padding:28px 0;align-items:end}
+.intro p,.section{color:var(--muted)}
+.intro p:first-child,.section{font-size:14px;letter-spacing:.05em;font-weight:600;color:var(--green)}
+.print{display:grid;grid-template-columns:auto auto;gap:6px 12px;font-size:15px}
+button,.do,select{font:inherit;padding:8px 12px;cursor:pointer;border-radius:9px}
+select{color:inherit;background:#fffffb;border:1px solid var(--line)}
+button,.do{font-weight:600;color:white;background:var(--green);border:0}
+button{grid-column:1/-1}
+.do{font-size:15px;white-space:nowrap}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;font-size:15px}
+nav a{padding:9px 5px;text-align:center;border-radius:9px;background:#e6efe4;white-space:nowrap}
+nav b{margin-right:7px;font-size:13px;color:#846032}
+nav a[data-current],nav a:hover{background:#d1e5cd}
+:focus-visible{outline:3px solid #dc8229;outline-offset:3px}
+#book{margin:24px 0}
+.sheet{padding:28px clamp(20px,5vw,58px);background:#fffefa;border-radius:16px;border:1px solid var(--line);margin-bottom:22px;scroll-margin-top:15px}
+.sheet h2{margin:6px 0 14px}
+.context{line-height:1.8}
+figure{margin:18px 0}
+figure svg{display:block;margin:auto;width:min(100%,585px)}
+figcaption{font-size:13px;margin:7px auto;text-align:center;color:var(--muted)}
+ol{padding:0;list-style:none}
+li{display:flex;align-items:baseline;gap:12px;margin:12px 0;break-inside:avoid}
+li>div{flex:1}
+.number{font-weight:700;text-align:center;font-size:14px;min-width:25px;border-radius:50%;background:#dfede3;color:var(--green);line-height:25px}
+.blank{color:transparent;margin:0 4px;display:inline-block;min-width:4em;text-align:center;line-height:1.2;border-bottom:1px solid #64746f}
+details{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+summary{font-size:16px;color:var(--green);font-weight:600;cursor:pointer}
+.solutions b{display:inline-block;margin-right:1em;color:var(--blue)}
+.solutions small{display:block;color:#715021;margin-top:4px;line-height:1.6}
+.references{margin:32px 4px 50px;font-size:15px;color:var(--muted)}
+.references h2{font-size:18px}
+.references p{margin:12px 0}
+.key,.paper-head,.paper-foot,.name,.lines{display:none}
+@media screen and (max-width:800px){
+  nav{grid-template-columns:repeat(3,1fr)}
+  .intro{display:block;padding:18px 0}
+  .print{display:flex;margin-top:15px;flex-wrap:wrap;gap:8px}
+  .print select,button{min-height:42px;font-size:14px}
+  .print label{font-size:14px}
+  h1{font-size:30px}
+}
+@media screen and (max-width:560px){
+  .main-title{display:block}
+  .main-title h2{font-size:23px;margin-bottom:10px}
+  .section{font-size:12px;letter-spacing:0}
+  .do{display:inline-block;margin-bottom:10px}
+  header{font-size:14px}
+  .intro p{font-size:14px}
+  nav{font-size:13px;gap:5px}
+  nav b{display:none}
+  .print{display:grid;grid-template-columns:auto 1fr}
+  button{font-size:15px}
+  .sheet{padding:17px 15px;font-size:15px;line-height:1.8}
+  figure{margin:12px -10px}
+  figcaption{padding:0 10px;font-size:12px}
+  .number{min-width:22px;line-height:22px}
+  li{gap:8px}
+}
+@media print{
+  body,main,#book{width:auto;margin:0;background:white}
+  body{font-size:11pt;line-height:1.62;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header,.intro,nav,.references,.do,details,.sheet.skip{display:none!important}
+  .sheet{border:none;background:#fff;margin:0;border-radius:0;width:210mm;height:296mm;padding:12mm 17mm 11mm;display:flex;flex-direction:column;break-after:page}
+  .sheet:last-child{break-after:auto}
+  .sheet>*{flex-shrink:0}
+  .paper-head,.paper-foot,.paper-head span{display:flex;font-size:9.5pt;color:var(--green);gap:7px;letter-spacing:.04em}
+  .paper-head{padding-bottom:2.5mm;border-bottom:1.4pt solid var(--green);font-weight:650}
+  .paper-head img{width:6mm;height:6mm}
+  .paper-foot{margin-top:auto;padding-top:2.6mm;border-top:1px solid #a7bdb7}
+  .paper-foot strong{font-size:11pt}
+  .main-title{margin-top:5mm}
+  .section{font-size:10pt}
+  .sheet h2{font-size:20pt;margin:1mm 0 3mm}
+  .name{display:block;border-bottom:1px solid var(--muted);font-size:10pt;padding:0 2mm 1mm;color:var(--muted)}
+  figure{margin:4mm 0 1mm}
+  figure svg{width:149mm}
+  figcaption{font-size:9pt;margin:1.4mm auto}
+  .exercises li{margin:4.5mm 0;font-size:11.5pt;line-height:1.78}
+  .lines{display:block}
+  .lines i{display:block;border-bottom:1px solid #aebab5;height:9mm}
+  .key>section{padding:6mm 0 4mm}
+  .key>section+section{border-top:1px dashed #a7bdb7}
+  .key h2{font-size:15pt;margin:0 0 1.5mm}
+  .key .number{min-width:21px;line-height:21px;font-size:10pt}
+  .method{background:#eff6ed;color:var(--green);padding:1.5mm 3mm;font-size:10pt}
+  .key li{line-height:1.67;font-size:11.5pt;margin:3.2mm 0}
+  .solutions small{font-size:10.5pt;line-height:1.7}.key .method{font-size:10.5pt}
+}

@@ -2,7 +2,7 @@
 
 [进入学习网站](https://415aurora.github.io/junior-study/)
 
-从七年级生物学开始的初中学习网站。四科共 71 节课、516 个知识点和 1,988 道练习，支持手机和电脑，无需登录。
+从七年级生物学开始的初中学习网站。四科共 71 节课、564 个知识点和 2,444 道练习，支持手机和电脑，无需登录。
 
 ## 选一科，动手试试
 
@@ -11,7 +11,7 @@
 | [生物 · 苏教版七上](https://415aurora.github.io/junior-study/#/bio7a/home) | 15 | 210 | 1,100 | [在植物细胞中找液泡](https://415aurora.github.io/junior-study/#/bio7a/lesson/plant-cell/atlas-vacuole) |
 | [语文 · 统编七上期末冲刺](https://415aurora.github.io/junior-study/#/zh7a/home) | 28 | 121 | 343 | [圈出《秋词》中的两个动词](https://415aurora.github.io/junior-study/#/zh7a/lab/c-poemart) |
 | [英语 · 通用生活场景](https://415aurora.github.io/junior-study/#/english/home) | 12 | 72 | 192 | [听英语指路，沿海湾找书店](https://415aurora.github.io/junior-study/#/english/lab/directions) |
-| [地理 · 湘教版七上](https://415aurora.github.io/junior-study/#/geo7a/home) | 16 | 113 | 353 | [在经纬网上移动帆船](https://415aurora.github.io/junior-study/#/geo7a/lab/globe) |
+| [地理 · 湘教版七上](https://415aurora.github.io/junior-study/#/geo7a/home) | 16 | 161 | 809 | [在经纬网上移动帆船](https://415aurora.github.io/junior-study/#/geo7a/lab/globe) |
 
 首页可以直接点学科图标。进入课程后，点页眉的学科名可以换科、查看各科今日目标、继续上次练习。第一次打开网站进入生物，此后默认回到上次学习的学科。打开具体课程的链接会直接进入该页。按 `/` 搜索时可以切换搜索范围，选“全部”会同时查四科。
 
@@ -39,7 +39,9 @@
 
 下载项目后可直接打开[地理学习入口](docs/geography.html)。地理的答题、背卡、错题和识图记录按课程编号 `geo7a` 单独保存。
 
-- 按教材印刷页码编排 6 章 16 节，共 113 个知识点和 353 道练习。每节配有例题精讲、考点速查表和一幅互动图，合计 65 处可点选标注。
+- 按教材印刷页码编排 6 章 16 节，共 161 个知识点、809 道练习。每节有带图例题、考点速查表和一幅互动图，共 65 处可点选标注。每个考点至少配 4 道题、3 种题型，102 个优先考点均有至少 5 道题。146 道单选、多选题的 390 个干扰项分别说明错误原因。
+- [分章读图卷](docs/geo-review.html)有校园量距、观测站连线、河谷坡度、聚落变化、气候季历和跨国运输 6 组情境。每组 4 道读图填空和 1 道简答，均已计入题库。可逐章在线作答、退出后续做，也可按 A4 打印 6 页题目和 3 页答案。
+- [世界气候对照图](docs/geo-climate.html)收录 14 个气象站的月常年值。点选月份、切换站点，或把南北半球的季节对齐。数据来自[日本气象厅 ClimatView](https://www.data.jma.go.jp/tcc/tcc/products/climate/climatview/outline.html)，统计时段为 1991—2020 年。8 组预设对比的读图小测不计入课程成绩。
 - 从首页的“探究与实践”可直达 6 个章末活动。试着用比例尺估算步行路程，或给北京中轴线设计导览卡。每项活动都有步骤、参考作答和资料出处。
 - 教学内容参考[教育部地理课程标准](https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf)、[湘教版同步教学设计](https://zy.21cnjy.com/23683380)等公开资料。讲解、练习和示意图由本站编写，模拟数据供练习使用。各节列出参考链接，访问部分外部资料需要登录。
 
@@ -134,3 +136,5 @@
 - `node tests/browser.cjs` 在临时浏览器中实际作答、背卡和恢复备份，需另行提供 `playwright-core` 和 Edge，可通过 `PLAYWRIGHT_CHANNEL` 更换浏览器通道。传入网站地址作为首个参数可验证已发布的版本。
 - `node tests/atlas.cjs` 使用相同浏览器环境，检查 18 档屏宽的标注和点按位置，完成全部导读、两种识图练习和易错处重练，并核对地图、进度、目录、搜索及原有互动工具。
 - `node tests/geography.cjs` 使用相同浏览器环境，逐题验证地理判分，检查课节和实践活动跳转、课程切换与进度保存，并在 5 档屏宽下检查全部地理标注的点按位置。
+- `node --test tests/geo-content.test.cjs` 检查地理旧记录兼容性、加练与读图卷的题号、错项解析、地理单位和气候站数据。
+- `node tests/geo-review.cjs` 检查分章卷的续答、放大读图、打印范围、气候站切换与小测。

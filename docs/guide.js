@@ -79,20 +79,18 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     const w = l.walkthrough;
     if (!w) return '';
     const p = model.byConcept.get(l.id + '-' + (w.point - 1));
+    const table = w.table ? `<div class="study-table"><table><thead><tr>${w.table[0].map((item) => `<th scope="col">${item}</th>`).join('')}</tr></thead><tbody>${w.table
+      .slice(1)
+      .map((row) => `<tr>${row.map((item) => `<td>${item}</td>`).join('')}</tr>`)
+      .join('')}</tbody></table></div>` : '';
     return `<details id="worked" class="worked"><summary><b>例题精讲</b><strong>${w.title}</strong>${icon('down', 17)}</summary>
       <div class="worked-body"><p>${w.question}</p>
+      ${w.givenTable ? table : ''}
       <div class="wrong-example"><b>常见误答</b>${w.wrong}</div>
       <details class="solution-steps"><summary>哪里想错了？看分步解析${icon('down', 17)}</summary>
       ${w.visual ? `<figure class="worked-visual">${w.visual.svg}<figcaption>${w.visual.caption}</figcaption></figure>` : ''}
       <ol>${w.steps.map(([name, reason]) => `<li><strong>${name}</strong><p>${reason}</p></li>`).join('')}</ol>
-      ${
-        w.table
-          ? `<div class="study-table"><table><thead><tr>${w.table[0].map((item) => `<th scope="col">${item}</th>`).join('')}</tr></thead><tbody>${w.table
-              .slice(1)
-              .map((row) => `<tr>${row.map((item) => `<td>${item}</td>`).join('')}</tr>`)
-              .join('')}</tbody></table></div>`
-          : ''
-      }
+      ${w.givenTable ? '' : table}
       <div class="worked-response"><b>参考作答</b><p>${w.answer}</p></div>
       <div class="worked-links"><a href="${pointURL(p)}" class="link">${icon('book', 16)}${p.name}</a>
       <a class="link" href="${href('quiz', 'topic~' + p.id)}">同考点练 ${totals[p.id]} 题${icon('right', 15)}</a></div>
