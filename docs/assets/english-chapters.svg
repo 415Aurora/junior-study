@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="sun"><circle cx="99" cy="100" r="76" fill="#fee6ae"/><path d="M35 50 31 27m12 20 9-21m98 108 12 12m-6-25 21 6" stroke="#d89548" stroke-width="4"/></g>
+    <g id="mint"><path d="M31 155C-15 85 63 26 121 32c76 4 78 93 36 125-38 28-109 22-126-2Z" fill="#c4e5d9"/><path d="M153 32v20m-10-10h20M25 121v12m-6-6h12" stroke="#519385" stroke-width="4"/></g>
+    <g id="leaf" fill="#448a69"><path d="M0 0q-36-11-21-26Q-3-25 0 0q-8-37 6-34Q21-34 0 0q18-30 27-19Q34-6 0 0"/></g>
+    <g id="shade"><ellipse cx="98" cy="164" rx="69" ry="9" fill="#31575a" opacity=".14"/></g>
+  </defs>
+  <!-- Photography club -->
+  <g><use href="#mint"/><use href="#shade"/>
+    <g transform="rotate(-9 88 107)" stroke="#244c52" stroke-width="4">
+      <rect x="43" y="72" width="27" height="12" rx="4" fill="#cc6248"/>
+      <path d="M81 87l8-20h37l11 20" fill="#385a60"/>
+      <rect x="28" y="83" width="134" height="74" rx="12" fill="#ef9463"/>
+      <path d="M29 103H161" fill="none"/>
+      <rect x="40" y="113" width="20" height="34" rx="7" fill="#bb5738" stroke="none"/>
+      <circle cx="106" cy="120" r="33" fill="#fff6d3"/><circle cx="106" cy="120" r="24" fill="#387388"/>
+      <path d="M94 116q3-10 13-10" fill="none" stroke="white" stroke-width="6"/>
+    </g>
+    <g transform="rotate(8 134 53)"><path fill="#fffdf0" stroke="#2e635b" stroke-width="4" d="M88 22h78Q187 22 187 44v8q0 19-21 19h-29l-14 13 2-13H88Q72 71 72 54V39Q72 22 88 22Z"/>
+      <text x="129" y="55" fill="#275952" font-family="Georgia,serif" font-weight="bold" font-size="26" text-anchor="middle">Hello!</text>
+    </g>
+  </g>
+  <!-- Pepper and the alarm clock -->
+  <g transform="translate(200 0)"><use href="#sun"/><use href="#shade"/>
+    <g fill="#d76948" stroke="#85462d" stroke-width="4">
+      <path d="M31 80Q9 36 63 39zM113 39q50-3 35 42Z"/>
+      <circle cx="90" cy="108" r="62"/>
+    </g>
+    <circle cx="90" cy="108" r="53" fill="#fff6df"/>
+    <path d="M90 63v6m0 78v6m-45-45h6m78 0h6M90 69v39l-14 24" stroke="#355960" stroke-width="6" fill="none"/>
+    <circle cx="90" cy="108" r="6" fill="#d96b49"/>
+    <path d="M120 162q-15-23 9-38q-17-11-9-29l2-16 14 11q9-3 19 0l15-12 1 17q5 20-11 28q16 11 13 32 12-3 5-19q-4-7 3-8q10 1 8 23q-2 17-31 15Z" fill="#2c4852"/>
+    <path d="M132 104h3m19 0h3" stroke="#ffe6a0" stroke-width="5"/>
+    <path d="M130 126q16 6 30-2" stroke="#f6945b" stroke-width="6" fill="none"/>
+  </g>
+  <!-- Takeaway breakfast -->
+  <g transform="translate(400 0)"><use href="#mint"/><use href="#shade"/>
+    <g transform="rotate(-10 78 97)" stroke="#275357" stroke-width="4">
+      <path d="M31 57h87l-12 105H43Z" fill="#fff3d1"/>
+      <path d="M36 89h77l-4 46H41Z" fill="#428174"/>
+      <path d="M29 66V53l8-3 4-12h65l5 12 8 2v14Z" fill="#26515d"/>
+      <path d="M39 51h64" stroke="#5e8788"/>
+      <path d="M75 124q-27-17-11-23 8-2 11 6 9-12 16-4 6 8-16 21" fill="#fff5cd" stroke="none"/>
+    </g>
+    <g transform="rotate(16 128 120)">
+      <path d="M98 130q-20-30-2-41-11-30 15-41 26-9 51 1 32 9 16 40 16 15-2 39l-5 33h-64Z" fill="#f7bb5c" stroke="#9a5427" stroke-width="4"/>
+      <path d="M100 84q23-6 45-24m-38 49q28-9 50-28m-47 51q29-8 49-24" stroke="#fff0ba" stroke-width="10" fill="none"/>
+      <path d="M98 100l13 9 9-12 12 10 10-12 9 9 11-9 10 8 10-6-5 68H99Z" stroke="#a9563e" stroke-width="4" fill="#ec805a"/>
+      <path d="M111 127h54m-53 10h54" stroke="#ffe7bf" stroke-width="4"/>
+    </g>
+  </g>
+  <!-- Streets and signpost -->
+  <g transform="translate(0 200)"><use href="#sun"/><use href="#shade"/>
+    <path d="M15 111l51-15 49 16 61-14-3 61-52 15-57-14-47 10Z" fill="#fff3cb" stroke="#b18547" stroke-width="4"/>
+    <path d="M67 99l-2 58 54 14-4-56Z" fill="#d4dcb8"/>
+    <path d="M35 147q29-40 63-12t64-15" fill="none" stroke="#32998a" stroke-width="5" stroke-dasharray="5 9"/>
+    <path d="M98 138V22" stroke="#815237" stroke-width="10"/>
+    <g stroke="#264d4c" stroke-width="4">
+      <path d="M62 29h93l22 18-22 17H62Z" fill="#e97250"/>
+      <path d="M129 73H42L22 89l20 19h87Z" fill="#458c76"/>
+    </g>
+    <path d="M85 47h57l-9-8m9 8-9 8M104 90H54l9-8m-9 8 9 8" stroke="#fff3d7" stroke-width="5" fill="none"/>
+    <use href="#leaf" transform="translate(159 157) scale(.85)"/>
+  </g>
+  <!-- A kite and a calendar -->
+  <g transform="translate(200 200)"><use href="#mint"/><use href="#shade"/>
+    <g transform="rotate(-8 80 127)">
+      <rect x="23" y="73" width="114" height="94" rx="9" stroke="#255754" stroke-width="4" fill="#fffae4"/>
+      <path d="M25 101V83q0-8 8-8h95q7 0 7 8v18Z" fill="#368574"/>
+      <path d="M47 66v16m23-16v16m23-16v16m23-16v16" stroke="#275258" stroke-width="7"/>
+      <path d="M44 120h68m-68 22h68" stroke="#eaa755" stroke-width="11" stroke-dasharray="4 18"/>
+    </g>
+    <path d="M127 109q-33 34 15 30t-7 40" stroke="#397570" stroke-width="3" fill="none"/>
+    <path d="M126 115l-28-66 52-34 31 48Z" fill="#ffcc55" stroke="#935332" stroke-width="4"/>
+    <path d="M150 18 141 57l-39-8Zm-23 92 14-53 36 7Z" fill="#dc6848"/>
+    <path d="M156 128l-21 21 20 2-20-24Z" fill="#ca5239"/>
+  </g>
+  <!-- Mail -->
+  <g transform="translate(400 200)"><use href="#sun"/><use href="#shade"/>
+    <g transform="rotate(7 90 101)" stroke="#275457" stroke-width="4">
+      <path d="M25 89 99 24 171 89v76H25Z" fill="#2f736d"/>
+      <rect x="45" y="44" width="107" height="105" rx="4" fill="#fff6dc"/>
+      <path d="M62 68h31M62 83h67m-67 15h48" stroke="#66958e" stroke-width="6"/>
+      <path d="M25 89l74 44 72-44v76H25Z" fill="#67b19e"/>
+      <path d="M25 165l73-48 73 48Z" fill="#97c7af"/>
+    </g>
+    <g transform="rotate(22 147 66)">
+      <path d="M137 34q12-17 24 0v75l-12 27-12-27Z" fill="#ffca5c" stroke="#974d35" stroke-width="4"/>
+      <path d="M138 52h22v-17q-10-14-22 0Z" fill="#d76147"/>
+      <path d="M137 107h23m-23-55h23" stroke="#954f35" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

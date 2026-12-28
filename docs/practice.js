@@ -188,8 +188,13 @@
       chineseInteger(Number(whole)) + (dec ? '点' + Array.from(dec, (n) => digits[n]).join('') : '');
     return actual.replaceAll('两', '二').replaceAll('〇', '零') === spoken;
   }
+  // In English, word boundaries and apostrophes change the answer (e.g. we're / were).
+  const englishAnswer = (text) => text.normalize('NFKC').trim().toLowerCase()
+    .replace(/[‘’]/g, "'").replace(/[.!?。]$/, '').trimEnd().replace(/\s+/g, ' ');
   function checkField(q, x, i) {
     if (fields.includes(q.kind)) {
+      if (q.l?.language === 'en')
+        return q.answer[i].some(a => englishAnswer(a) === englishAnswer(x));
       const numeric = /^\d+(?:\.\d+)?$/.test(q.answer[i][0]);
       if (numeric && numberMatches(q, x, i)) return true;
       if (numeric && /[,，、·]/.test(x)) return false;
@@ -366,7 +371,7 @@
         } else if (q.kind === 'match') {
           control = `<select required name="entry"><option value="">请选择</option>${q.choices.map((o, j) => `<option value="${j}">${o}</option>`).join('')}</select>`;
         } else
-          control = '<input type="text" name="entry" required maxlength="80" placeholder="填写答案">';
+          control = `<input type="text" name="entry" required maxlength="80" ${q.l?.language === 'en' ? 'autocapitalize="none" autocorrect="off" spellcheck="false"' : ''} placeholder="填写答案">`;
         return `<label><span>${label}</span>${control}</label>`;
       })
       .join('')}</div>`;
@@ -374,6 +379,7 @@
     return (
       (q.kind === 'revise' ? '<p class="task-hint">只替换标出的错误部分，保留原句其他内容。</p>' : '') +
       (q.kind === 'match' ? '<p class="task-hint">为每一项选出对应内容，每个选项用一次。</p>' : '') +
+      (q.l?.language === 'en' && fields.includes(q.kind) ? '<p class="task-hint">不区分大小写，请保留单词间的空格和缩写里的撇号。</p>' : '') +
       inputs(body)
     );
   }

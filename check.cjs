@@ -84,7 +84,19 @@ for (const c of window.courses) {
       assert.doesNotMatch(l.id, /^(?:q-|ch\d+$|errors$|random$|daily$|due$|resume$|weak$|all$|auto$)/);
       assert.ok(!names.has(l.id), '课节编号重复 ' + l.id);
       names.add(l.id);
-      assert.ok(l.page > 0 && l.lead && l.name && l.tip && l.think.length === 2, l.id);
+      assert.ok(l.lead && l.name && l.tip && l.think.length === 2, l.id);
+      if (c.id === 'english') {
+        assert.ok(l.subtitle && l.language === 'en' && l.scene?.title && l.scene.partner, l.id);
+        assert.ok(l.sources?.length && l.sources.every(([title, url, use]) =>
+          title && /^https:\/\//.test(url) && use), l.id + ' 缺少资料说明');
+        assert.equal(l.scene.turns.length, 2, l.id);
+        for (const t of l.scene.turns) {
+          assert.ok(t.goal && t.line && t.meaning && t.reply && t.translation && t.note, l.id);
+          assert.equal(t.others.length, 2);
+          assert.ok(t.others.every(([answer, hint]) => answer && hint));
+          assert.equal(new Set([t.reply, ...t.others.map(([answer]) => answer)]).size, 3);
+        }
+      } else assert.ok(l.page > 0, l.id);
       assert.ok(l.quiz.length && l.points.length);
       if (c.id === 'bio7a' || l.plate) checkPlate(l);
       if (c.id === 'bio7a' || l.guide) {

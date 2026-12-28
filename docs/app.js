@@ -178,7 +178,7 @@
       <div class="switch">${['grid', 'list'].map((v, i) => `<button title="${i ? '列表' : '网格'}视图" aria-label="${i ? '列表' : '网格'}视图" aria-pressed="${v === state.view}" data-act="view" data-id="${v}">${icon(v, 18)}</button>`).join('')}</div>
     </div>
     <div class="chapters ${state.view}">${chapters.map(chapterCard).join('')}</div>
-  </section>${fieldworkIndex()}`;
+  </section>${fieldworkIndex()}${lessons.some(l => l.scene) ? window.EnglishDialogue.index(lessons, lessonLink, icon) : ''}`;
   }
   function chapterCard(ch) {
     const total = ch.lessons.length,
@@ -265,11 +265,12 @@
         .join('')}
     </aside>
     <article class="lesson">
-      <div class="lesson-heading"><div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${course.edition}教材 第 ${l.page} 页</div>
+      <div class="lesson-heading"><div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${l.subtitle || `${course.edition}教材 第 ${l.page} 页`}</div>
       <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
       ${l.plate ? '<div id="widget"></div>' : ''}
       ${l.widget ? '<div id="experiment"></div>' : ''}
+      ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
       ${ui.guide.intro(l)}
       ${ui.guide.worked(l)}
       ${
@@ -304,6 +305,7 @@
   </div>`;
     if (l.plate) window.drawPlate($('widget'), l, part, { model, state, save, href, icon, ui });
     if (l.widget) window.renderWidget($('experiment'), l.widget);
+    if (l.scene) window.EnglishDialogue.render($('dialogue'), l.scene, { icon, shuffle, art: art(l.i) });
   }
   function star(id) {
     const active = state.fav.includes(id);
@@ -790,6 +792,7 @@
       s
         .normalize('NFKC')
         .toLowerCase()
+        .replace(/[‘’]/g, "'")
         .replace(/[\s《》·]/g, '');
     const kw = key(value);
     const contains = (text) => key(text).includes(kw);
@@ -857,7 +860,15 @@
       }
     const activities = kw ? lessons.filter(l => l.activity && contains('探究与实践' + l.activity.name))
       .map(l => ({ l, title: '探究与实践 · ' + l.activity.name, desc: l.activity.prompt, icon: 'map', anchor: 'fieldwork' })) : [];
-    const found = [...rows, ...activities, ...plates, ...worked, ...points];
+    const scenes = kw ? lessons.flatMap(l => {
+      if (!l.scene) return [];
+      const { title, turns } = l.scene;
+      const hit = turns.find(t => [t.line, t.reply, t.meaning, t.translation, t.note].some(contains));
+      return hit || contains('情景对话 跟读 ' + title + l.subtitle)
+        ? [{ l, title: '情景对话 · ' + title, desc: (hit || turns[0]).reply, icon: 'book', anchor: 'dialogue' }]
+        : [];
+    }) : [];
+    const found = [...rows, ...scenes, ...activities, ...plates, ...worked, ...points];
     $('results').innerHTML = found.length
       ? found
           .map(
@@ -888,6 +899,7 @@
     return i === -1;
   }
   function navigate() {
+    if ($('dialogue')) window.EnglishDialogue.stop();
     const withinMap =
       route === 'atlas' &&
       main.querySelector('.trail-map') &&
@@ -955,9 +967,9 @@
     if (route === 'lesson' && atlas && main.querySelector('.atlas')) {
       $('widget').scrollIntoView({ block: 'start' });
     }
-    if (route === 'lesson' && anchor === 'notes') {
-      $('notes').scrollIntoView({ block: 'start' });
-      $('notes').focus({ preventScroll: true });
+    if (route === 'lesson' && ['notes', 'dialogue'].includes(anchor) && $(anchor)) {
+      $(anchor).scrollIntoView({ block: 'start' });
+      $(anchor).focus({ preventScroll: true });
     }
     if (route === 'lesson' && ['worked', 'solution'].includes(anchor) && $('worked')) {
       $('worked').open = true;

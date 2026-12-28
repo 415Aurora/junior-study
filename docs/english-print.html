@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>海边小镇的12堂英语课</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <script defer src="courses/biology-tasks.js"></script>
+  <script defer src="courses/english-start.js"></script>
+  <script defer src="courses/english-city.js"></script>
+  <script defer src="courses/english-stories.js"></script>
+  <script defer src="courses/english-scenes.js"></script>
+  <script defer src="courses/english.js"></script>
+  <style>
+    @page{size:A4;margin:0}
+    *{box-sizing:border-box}
+    body{margin:0;font:15px/1.58 "Segoe UI","Microsoft YaHei",sans-serif;color:#223e3a;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    article{width:210mm;height:296mm;padding:13mm 16mm 10mm;display:flex;flex-direction:column;break-after:page}
+    article:last-child{break-after:auto}
+    header,footer,.head{display:flex;align-items:center;justify-content:space-between}
+    header,footer{font-size:13px;letter-spacing:.6px;color:#3b6b5c}
+    header{padding-bottom:10px;border-bottom:1px solid #487462}
+    header b{font-size:15px}
+    h1,h2,h3,p{margin:0}
+    .head{min-height:118px}
+    .illus{width:110px;height:110px;background:url(assets/english-chapters.svg) no-repeat;background-size:300% 200%}
+    h1{font:700 33px/1.5 "SimSun",serif;letter-spacing:1px;color:#17493b}
+    h2{font-size:18px;color:#166751;line-height:1.5}
+    .head p{font-family:Georgia;font-size:21px;color:#ab592e;font-style:italic}
+    h2 span{font-size:14px;font-weight:400;color:#486458;margin-left:12px}
+    h3{font:600 18px/1.42 "Segoe UI",sans-serif;color:#233a43;margin:7px 0 3px}
+    h3 small{font:600 14px/1.5 "Microsoft YaHei";color:#a1512c;padding-right:10px}
+    .exchange{margin:13px 0 14px;break-inside:avoid}
+    .exchange p{color:#415349}
+    .task{margin:10px 0 20px}
+    .rule{height:31px;border-bottom:1px solid #a4b7ad}
+    .task p{margin:7px 0 3px}
+    .answer{margin:auto 0 14px;padding:15px 19px 16px;background:#f1f6ee;border-top:1.4px dashed #739f89}
+    .answer p{margin-top:8px;font-size:14px;line-height:1.56}
+    .answer b{font-weight:650;color:#225245;font-size:16px}
+    .answer span{display:inline-block;font-weight:600;color:#a1512c;margin-right:10px}
+    .answer h2{font-size:16px}.answer h2 span{color:#527561;font-size:13px}
+    footer{border-top:1px solid #c1d3c6;padding-top:10px}
+    footer b{color:#235a4a}
+    @media print { nav { display:none } }
+    @media screen {
+      body { background:#eff3ef }
+      article, nav { margin:auto;max-width:100% }
+      article { background:white;margin-bottom:22px;height:auto;min-height:296mm;scroll-margin-top:74px }
+      nav { width:210mm;position:sticky;top:0;padding:12px 14px;background:#eff3ef;display:flex;justify-content:space-between;align-items:center }
+      nav a { color:#185e48 }
+      button { background:#185e48;color:white;cursor:pointer;font:inherit;border:none;border-radius:8px;padding:9px 16px }
+    }
+    @media screen and (max-width:800px) {
+      article { padding:4vw;min-height:0 }
+      h1 {font-size:clamp(21px,4vw,28px)}
+      .head p {font-size:18px}
+      .illus {width:74px;height:74px;flex-shrink:0}
+      header,footer {flex-wrap:wrap;gap:4px}
+      h2 span {display:block;margin:0}
+      footer span {font-size:11px}
+    }
+  </style>
+</head>
+<body>
+  <nav><a href="english.html">返回英语首页</a><button type="button">打印或另存为 PDF</button></nav>
+  <main></main>
+  <noscript>请启用 JavaScript 以查看练习页。</noscript>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const course = window.courses.find(c => c.id === 'english');
+      const lessons = course.chapters.flatMap((c, i) => c.lessons.map(l => ({...l, topic: c.name, i})));
+      const number = i => String(i + 1).padStart(2, '0');
+      const rules = n => '<div class="rule"></div>'.repeat(n);
+      document.querySelector('main').innerHTML = lessons.map((l, i) => `
+        <article id="${l.id}">
+          <header><b>青芽自习室　 /　 通用英语</b><span>海边小镇的 ${lessons.length} 堂英语课　 ·　 ${l.topic}</span></header>
+          <div class="head">
+            <div><h1>${number(i)}　${l.scene.title}</h1><p lang="en">${l.subtitle}</p></div>
+            <div class="illus" style="background-position:${l.i % 3 * 50}% ${Math.floor(l.i / 3) * 100}%"></div>
+          </div>
+          <section>
+            <h2>轮到你了<span>遮住下方参考，读一读，再用英语接话。</span></h2>
+            ${l.scene.turns.map((t,j) => `<div class="exchange"><h3><small>${j+1}　${l.scene.partner}</small>${t.line}</h3>
+              <p>${t.goal}</p>${rules(2)}</div>`).join('')}
+          </section>
+          <section class="task"><h2>换个情景<span>${l.name}</span></h2><p>${l.think[0]}</p>${rules(3)}</section>
+          <section class="answer">
+            <h2>参考表达<span>沿虚线向后折，想好再看。</span></h2>
+            ${l.scene.turns.map((t,j) => `<p><span>${j+1}</span><b lang="en">${t.reply}</b><br>${t.translation}　${t.note}</p>`).join('')}
+            <p><span>换个情景</span>${l.think[1]}</p>
+          </section>
+          <footer><span>练习日期　________________　　　搭档　________________</span><b>${number(i)}　/　${lessons.length}</b></footer>
+        </article>`).join('');
+      document.querySelector('button').onclick = () => window.print();
+    });
+  </script>
+</body>
+</html>

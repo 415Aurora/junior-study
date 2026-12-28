@@ -2,3 +2,4 @@
 *.webp binary
 *.png binary
 *.jpg binary
+docs/assets/english-voice/flite.js -diff
