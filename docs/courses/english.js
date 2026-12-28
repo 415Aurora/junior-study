@@ -34,10 +34,8 @@
     }));
     return {
       ...body, id, name, subtitle, language: 'en', scene: window.englishScenes[id],
-      phrases: (window.englishPhrases?.[id] || []).map((row, i) => {
-        const [line, meaning, grammar, pattern, word, task, gap, cue, why] = row;
-        return { id: id + '-' + (i + 1), line, meaning, grammar, pattern, word, task, gap, cue, why };
-      }),
+      // The separate dialogue printout does not need to load the sentence bank.
+      phrases: window.EnglishPhraseBook?.forLesson(id) || [],
       points: concepts.map(c => c.slice(0, 2)),
       prompts: concepts.map(c => c[2]),
       examples: concepts.map(c => c.slice(3, 5)),

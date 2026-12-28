@@ -106,12 +106,18 @@ for (const c of window.courses) {
         assert.ok(l.sources?.length && l.sources.every(([title, url, use]) =>
           title && /^https:\/\//.test(url) && use), l.id + ' 缺少资料说明');
         assert.equal(l.scene.turns.length, 2, l.id);
-        assert.equal(l.phrases.length, 4, l.id);
-        for (const [i, p] of l.phrases.entries()) {
-          assert.equal(p.id, l.id + '-' + (i + 1));
-          assert.ok(Object.values(p).every(s => typeof s === 'string' && s.trim() && !/[<>]/.test(s)), p.id);
+        assert.equal(l.phrases.length, 25, l.id);
+        for (const { level } of window.EnglishPhraseBook.levels) {
+          const group = l.phrases.filter(p => p.level === level);
+          assert.equal(group.length, 5, l.id + ' 第 ' + level + ' 级');
+          assert.equal(group.filter(p => p.classic).length, 1, l.id + ' 经典句');
+        }
+        for (const p of l.phrases) {
+          assert.equal(p.topic, l.id);
+          assert.ok([p.id, p.line, p.meaning, p.grammar, p.pattern, p.word, p.task, p.gap, p.cue, p.why]
+            .every(s => typeof s === 'string' && s.trim() && !/[<>]/.test(s)), p.id);
           for (const s of [p.line, p.gap]) assert.match(s, /^[^\[\]]*\[[^\[\]]+\][^\[\]]*$/, p.id);
-          const stem = p.word.split(' · ')[0];
+          const stem = p.word.split(' · ')[0].toLowerCase();
           const matches = p.line.toLowerCase().match(/[a-z]+/g).filter(w => w.startsWith(stem));
           assert.equal(matches.length, 1, p.id + ' 需要唯一的目标单词');
         }

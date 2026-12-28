@@ -978,7 +978,7 @@
     main.className = 'wrap page-' + route;
     const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
     if (route === 'lesson') renderLesson(l, atlas);
-    else if (route === 'phrases') window.Phrases.render({ main, lessons, state, model, save, icon, id });
+    else if (route === 'phrases') window.Phrases.render({ main, lessons, state, model, save, icon, id, filter: anchor });
     else if (route === 'atlas') {
       trail.render(id);
       main.insertAdjacentHTML('afterbegin', labs.counterpart(false));

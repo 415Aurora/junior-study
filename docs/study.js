@@ -301,6 +301,9 @@ const Study = (() => {
       if (phraseIds.size) {
         state.phrases = {};
         for (const id of phraseIds) restoreReview(state.phrases, id, data.phrases?.[id]);
+        const path = data.phrasePath;
+        if (phraseIds.has(path?.id) && ['all', 'common', 'classic'].includes(path.filter))
+          state.phrasePath = { id: path.id, filter: path.filter };
       }
       for (const { id, plate } of lessons) {
         const saved = data.atlas?.[id];
