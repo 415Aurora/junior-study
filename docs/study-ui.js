@@ -1,5 +1,5 @@
 'use strict';
-window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star }) => {
+window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star, labs, course }) => {
   const { day, week, goals, causes, intervals } = window.Study;
   const { questions, byQuestion, byConcept, byLesson } = model;
   const practice = window.Practice;
@@ -80,19 +80,26 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
   function noteForm(id) {
     const r = state.log[id] || {};
     const q = byQuestion.get(id);
+    const prompts = {
+      bio7a: '看到放大倍数，先看目镜再看物镜。',
+      zh7a: '品词时先写语境义，再说明表达效果。',
+      geo7a: '算实际距离时，先把图上距离和比例尺的单位统一。',
+      english: '用现在进行时，先选 am、is 或 are，再用动词的 -ing 形式。',
+    };
     return `<form id="mistake-form" data-id="${id}" class="study-form">
       <p>${q.topic?.name || q.l.name} · ${practice.kinds[q.kind]}</p>
       <fieldset><legend>这次卡在哪里？</legend><div class="chip-set">${[...causes, ''].map((c) => `<label><input type="radio" name="cause" value="${c}" ${(r.cause || '') === c ? 'checked' : ''}><span>${c || '暂不分类'}</span></label>`).join('')}</div></fieldset>
-      <label>给下次的自己留句话<textarea name="note" rows="4" maxlength="240" placeholder="比如，看到放大倍数先看目镜，再看物镜。">${escape(r.note || '')}</textarea></label>
+      <label>给下次的自己留句话<textarea name="note" rows="4" maxlength="240" placeholder="${prompts[course.id] || '下次遇到这道题，先想想哪一步？'}">${escape(r.note || '')}</textarea></label>
       <button class="btn primary">保存记录${icon('check', 17)}</button></form>`;
   }
   function pointDetail(q) {
     const p = q.topic;
     if (!p) return `<a href="${topicURL(q)}" class="link">返回课文 · ${q.l.name}</a>`;
     return `<details class="topic-detail"><summary>${icon('book', 16)}回看考点 · ${p.name} ${icon('down', 15)}</summary>
-      ${guide.marks(p)}<p>${p.desc}</p>${guide.example(p)}
+      ${guide.marks(p)}<p>${p.desc}</p>${p.l.cards ? `<p class="zh-frame">${p.l.cards[p.i].frame}</p>` : ''}${guide.example(p)}
       ${state.notes[p.id] ? `<p class="saved-note">我的笔记　${escape(state.notes[p.id])}</p>` : ''}
-      <div>${plateLink(p)}<a class="link" href="${pointURL(p)}">定位课文${icon('right', 15)}</a>${star(p.id)}</div>
+      ${labs.reviewLink(q)}
+      <div>${plateLink(p)}<a class="link" href="${pointURL(p)}">${p.l.cards ? '定位题型' : '定位课文'}${icon('right', 15)}</a>${star(p.id)}</div>
       </details>`;
   }
   function plateLink(p) {
@@ -138,6 +145,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         <div class="review"><details><summary>查看解析${icon('down', 16)}</summary>${practice.media(q)}
           <div class="explain">${r.previous ? `<p class="previous">上次错答　${escape(r.previous)}</p>` : ''}${practice.rationale(q, r.previous)}</div>
           ${q.topic ? `<p>关联考点 · ${q.topic.name}　${q.topic.desc}</p>${plateLink(q.topic)}` : ''}
+          ${labs.reviewLink(q)}
           ${r.note ? `<p class="saved-note">订正笔记　${escape(r.note)}</p>` : ''}
           </details>
           ${r.n ? `<button class="link cause-link" data-act="reason" data-id="${q.id}">${icon('pen', 15)}${r.cause || (r.note ? '编辑记录' : '记错因')}</button>` : ''}
@@ -333,6 +341,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
           .join('')}</div></section>`
           : ''
       }
+      ${labs.report()}
       ${atlasReport()}
       ${recent()}
       <section class="panel report-section chapter-report">

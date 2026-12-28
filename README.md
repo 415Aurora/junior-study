@@ -2,9 +2,22 @@
 
 [进入学习网站](https://415aurora.github.io/junior-study/)
 
-从七年级生物学开始的初中同步学习网站。网页使用 HTML、CSS 和 JavaScript，支持手机和电脑，无需登录或安装依赖。
+从七年级生物学开始的初中学习网站。四科共 71 节课、516 个知识点和 1,988 道练习，支持手机和电脑，无需登录。
 
-## 学习内容
+## 选一科，动手试试
+
+| 学科与内容 | 课节 | 知识点 | 练习 | 互动示例 |
+| --- | ---: | ---: | ---: | --- |
+| [生物 · 苏教版七上](https://415aurora.github.io/junior-study/#/bio7a/home) | 15 | 210 | 1,100 | [在植物细胞中找液泡](https://415aurora.github.io/junior-study/#/bio7a/lesson/plant-cell/atlas-vacuole) |
+| [语文 · 统编七上期末冲刺](https://415aurora.github.io/junior-study/#/zh7a/home) | 28 | 121 | 343 | [圈出《秋词》中的两个动词](https://415aurora.github.io/junior-study/#/zh7a/lab/c-poemart) |
+| [英语 · 通用生活场景](https://415aurora.github.io/junior-study/#/english/home) | 12 | 72 | 192 | [听英语指路，沿海湾找书店](https://415aurora.github.io/junior-study/#/english/lab/directions) |
+| [地理 · 湘教版七上](https://415aurora.github.io/junior-study/#/geo7a/home) | 16 | 113 | 353 | [在经纬网上移动帆船](https://415aurora.github.io/junior-study/#/geo7a/lab/globe) |
+
+首页可以直接点学科图标。进入课程后，点页眉的学科名可以换科、查看各科今日目标、继续上次练习。第一次打开网站进入生物，此后默认回到上次学习的学科。打开具体课程的链接会直接进入该页。按 `/` 搜索时可以切换搜索范围，选“全部”会同时查四科。
+
+语文读写工坊、英语小镇和地理实验共 56 项互动，每节各有一项。选地图上的站点可以按章练习，也可以只看待完成的任务。错题本里的“查看解析”会提供同课互动入口。做完点“重练原题”，订正后再安排回访。互动完成情况单独记录，随该科备份导出，不计入答题正确率。
+
+## 苏教版生物学 · 七年级上册
 
 首册按苏教版《生物学》七年级上册的目录和教材页码编排，参考人教版教辅中重叠的学习主题。讲解、思考题与练习重新编写，插画为生成的主题图，结构示意图不按实际比例绘制。
 
@@ -24,7 +37,7 @@
 
 ## 2025 秋湘教版地理 · 七年级上册
 
-下载项目后可直接打开[地理学习入口](docs/geography.html)，也可在网站中点当前年级，切换到地理。地理的答题、背卡、错题和识图记录按课程编号 `geo7a` 单独保存。
+下载项目后可直接打开[地理学习入口](docs/geography.html)。地理的答题、背卡、错题和识图记录按课程编号 `geo7a` 单独保存。
 
 - 按教材印刷页码编排 6 章 16 节，共 113 个知识点和 353 道练习。每节配有例题精讲、考点速查表和一幅互动图，合计 65 处可点选标注。
 - 从首页的“探究与实践”可直达 6 个章末活动。试着用比例尺估算步行路程，或给北京中轴线设计导览卡。每项活动都有步骤、参考作答和资料出处。
@@ -44,6 +57,16 @@
 课程数据位于 `docs/courses/english*.js`，对话交互在 `docs/dialogue.js`。练习册与网页共用同一组对话。使用和下方浏览器测试相同的环境运行 `node tests/english.cjs`，可检查答题、跟读控件、搜索、背卡和跨课程记录。
 
 离线语音包使用 [Flite](https://github.com/festvox/flite) 的 SLT 和 RMS 两个声音，约 6.8 MiB，仅在需要时加载。[许可与署名](docs/assets/english-voice/COPYING.txt)随包保留。要重建语音包，解压 [@echogarden/flite-wasi 0.1.1](https://registry.npmjs.org/@echogarden/flite-wasi/-/flite-wasi-0.1.1.tgz)，执行 `node tools/pack-english.cjs 解压目录/package`。打包脚本校验文件，去掉调试信息、清空未使用的声音数据，再压缩为本地网页可加载的脚本。
+
+## 2025 秋人教版语文 · 七年级上册期末冲刺
+
+下载项目后打开[语文期末冲刺](docs/chinese.html)，或点首页的“语文”。课程编号为 `zh7a`，学习记录按课程单独保存。教材范围对照[人民教育出版社电子教材](https://jc.pep.com.cn/)的六三学制统编修订本。语文按试卷题型编排，课文页码用于回查示例。
+
+- “原文模板”列出 54 处方法、考点表和例题位置。各专题开头可以直达原文。“答题模板”共 121 张卡，可按资料方法、题例拆解、考点归纳筛选。原资料已有的方法按原意转述，框架与示范供练习时参考。
+- “专题练习”覆盖积累与运用、古诗词、文言文、整本书阅读、现代文阅读、考场作文，共 28 个专题、343 道另编练习。可按来源选择同考点练习。简答题先写后看参考答案，勾选得分点自评。
+- “原卷资料”可查 17 份卷与选段、[理想树《初中必刷题》](https://www.lxzwedu.com/library-detail/118/0)和[《初中上分卷》](https://www.lxzwedu.com/library-detail/242/0)配套答案入口。书库中选择七年级、语文、人教版、2025 秋。分值自查只适用于对应原题。
+- “全部出处”可搜卷名、题型、页码或来源代码。部分外站只开放预览。原始下载文件和离线正文保存在站点外，独立发布的站点只链接至来源。
+- 如有配套的 `语文七上期末资料` 文件夹，将它和 `junior-study` 放在同一目录，从资料夹中的 `开始复习.html` 进入。筛选“先做后看”可用 32 份折叠答案的练习，打印时只会带上已展开的解答。
 
 ## 日常自学与薄弱点复习
 
@@ -93,7 +116,15 @@
 9. 如已安装 Node.js，可在仓库根目录运行 `node check.cjs`，检查课程编号、题型、判分、图表、知识点覆盖和静态资源。网页运行无需 Node.js。
 10. `docs/courses/atlas-*.js` 定义图形、标注、问题和分步讲解。`biology-atlas.js` 用课节编号装配图鉴，标注的 `points` 按当前课节知识点从 0 起算。`atlas.js` 处理交互，`trail.js` 绘制地图和图鉴目录。保持课节和标注编号稳定，避免影响已保存的识图记录。
 
+11. `docs/subjects.js` 统一管理学科入口、学科选择和各科存档。`docs/labs.js` 负责互动地图、任务导航与错题关联。各科在自己的 `*-lab.js` 中按课程和课节编号注册任务，提供 `title`、`intro` 和 `mount(root, { lesson, completed, complete })`。通过任务时调用 `complete()`，如需结束朗读或释放事件，返回清理函数。
+
 ### 回归测试
+
+- `node --test tests/subjects.test.cjs` 检查旧记录、损坏记录、存储关闭时的学科隔离和学科选择优先级。
+- `node tests/subjects.cjs` 检查 26 档宽度、键盘与触摸切换、跨科搜索、续练、错题与互动跳转、备份恢复。`node tests/labs.cjs` 逐一完成三科 56 项互动并核对报告和存档。两者都支持把网站地址作为首个参数。
+
+- `node --test tests/chinese.test.cjs` 检查语文题型、来源、判分和按资料筛题后的进度恢复。
+- `node tests/chinese.cjs` 使用 Playwright 和 Edge 检查语文入口、原文定位、评分表、答题、错题、收藏、笔记、打印状态和窄屏显示。
 
 - `node --test tests/study.test.cjs` 使用 Node.js 内置测试框架，检查旧记录迁移、每日推荐、错题与背卡的日期计算。
 - `node tests/browser.cjs` 在临时浏览器中实际作答、背卡和恢复备份，需另行提供 `playwright-core` 和 Edge，可通过 `PLAYWRIGHT_CHANNEL` 更换浏览器通道。传入网站地址作为首个参数可验证已发布的版本。

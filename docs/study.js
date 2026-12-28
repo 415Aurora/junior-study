@@ -61,6 +61,7 @@ const Study = (() => {
   function create(lessons, normalize) {
     const byLesson = new Map(lessons.map((l) => [l.id, l]));
     const phraseIds = new Set(lessons.flatMap(l => (l.phrases || []).map(p => p.id)));
+    const labIds = new Set(lessons.filter((l) => l.lab).map((l) => l.id));
     const concepts = lessons.flatMap((l) =>
       l.points.map(([name, desc], i) => ({
         id: l.id + '-' + i,
@@ -276,6 +277,8 @@ const Study = (() => {
       const data = obj(raw) ? raw : {};
       const state = {
         done: ids(data.done, byLesson),
+        labs: ids(data.labs, labIds),
+        lastLab: labIds.has(data.lastLab) ? data.lastLab : null,
         fav: ids(data.fav, byConcept),
         errors: ids(data.errors, byQuestion),
         answered: count(data.answered),
@@ -575,6 +578,7 @@ const Study = (() => {
     }
     function guideMatches(p, filter = 'all') {
       if (filter === 'all') return true;
+      if (p?.l?.cardFilters) return p.l.cardFilters[p.i].includes(filter);
       if (!p?.guide) return false;
       if (['1', '2', '3'].includes(filter)) return p.guide.level === Number(filter);
       return p.guide.refs.some(({ book, mark }) =>

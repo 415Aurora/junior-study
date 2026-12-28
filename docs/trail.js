@@ -55,6 +55,8 @@
     <path d="M-6-47h24l17 22H11Z" fill="#b65f3e"/><path d="M-30-25l24-23 20 23" fill="none" stroke="#915341" stroke-width="5"/>
     <path d="M-5-46v-24" stroke="#7b5542" stroke-width="2"/><path d="M-5-69l21 5-21 6Z" fill="#d16a39"/>
   </g>`;
+  const wideTrack = () => track('M-20 173Q36 130 110 140C217 153 216 83 302 83S411 144 498 142S604 89 696 92S795 147 890 143S1000 79 1088 79Q1163 82 1222 39');
+  const smallTrack = () => track('M-16 52Q12 72 64 74C131 77 152 48 210 50S307 80 356 81C416 83 420 185 356 195S271 171 210 172S132 207 64 204Q24 202 -22 260');
   function panorama() {
     return `<svg class="sky-wide" aria-hidden="true" viewBox="0 0 1200 260" preserveAspectRatio="none">
       ${sky(1200, 984, 55, 33)}
@@ -66,7 +68,7 @@
       <path fill="#8abeba" d="M-20 251Q154 171 283 201T648 213Q753 185 811 217T1118 244V274H0Z"/>
       <path fill="none" stroke="#d9eece" stroke-width="3" stroke-linecap="round" d="M91 220h38m-19 9h49m6-15h37m164 9h41m38 12h31m211-9h27m2-9h39"/>
       <path d="M0 199Q154 219 210 219Q290 217 370 254Q546 269 681 238Q794 222 908 230Q1078 241 1200 191V260H0Z" fill="#acd080"/>
-      ${track('M-20 173Q36 130 110 140C217 153 216 83 302 83S411 144 498 142S604 89 696 92S795 147 890 143S1000 79 1088 79Q1163 82 1222 39')}
+      ${wideTrack()}
       ${pine(2, 232, 1.16)}${pine(36, 229, 0.74, '#579062')}${grove(584, 222, 0.72)}${grove(1154, 176, 0.95)}
       ${hut(1022, 207, 1.08)}${pine(1061, 206, 0.63)}
       ${meadow(76, 251, 0.89)}${meadow(260, 246, 0.68)}${meadow(340, 191, 0.64)}${meadow(649, 247, 0.82)}${meadow(797, 240, 0.55)}${meadow(956, 208, 0.53)}${meadow(1135, 235, 0.83)}
@@ -80,7 +82,7 @@
       <path fill="#a6cc83" d="M0 189Q92 147 215 161T420 149V292H0Z"/>
       <path fill="#89bfaf" d="M-10 136Q123 175 210 142T427 147V164Q308 130 228 158T0 150Z"/>
       <path fill="#c6df9c" d="M0 155Q122 206 242 168T420 173V292H0Z"/>
-      ${track('M-16 52Q12 72 64 74C131 77 152 48 210 50S307 80 356 81C416 83 420 185 356 195S271 171 210 172S132 207 64 204Q24 202 -22 260')}
+      ${smallTrack()}
       <path fill="#a4c87c" d="M0 273Q77 255 152 265T329 264Q377 251 421 244V292H0Z"/>
       ${grove(134, 187, 0.48)}${grove(286, 181, 0.53)}${pine(408, 272, 0.78)}${hut(147, 264, 0.67)}
       ${meadow(23, 285, 0.5)}${meadow(251, 266, 0.64)}${meadow(330, 284, 0.48)}
@@ -176,6 +178,8 @@
       ${!data.length ? `<div class="trail-empty">${icon('leaf', 28)}<p>还没有需要重练的地方。</p><a class="link" href="${href('atlas', current)}">回到${ch.station || ch.name}${icon('arrow', 17)}</a></div>` : ''}
       <p class="trail-help">${icon('bulb', 17)}每处第一次找对就记为掌握，全部掌握即通过本图。答错可在“易错处”重练，识图进度单独保存。</p>`;
     }
-    return { enabled, render };
+    const tracks = () => `<svg class="sky-wide" aria-hidden="true" viewBox="0 0 1200 260" preserveAspectRatio="none">${wideTrack()}</svg>
+      <svg class="sky-small" aria-hidden="true" viewBox="0 0 420 292" preserveAspectRatio="none">${smallTrack()}</svg>`;
+    return { enabled, render, coords, tracks };
   };
 })();

@@ -1,0 +1,605 @@
+/* Bay town. One open sketchbook spread, with the English prompt above the scene on a phone. */
+.enlab-stage {
+  --bay: #145774;
+  --sea: #237791;
+  --tide: #e5f3f4;
+  --sand: #fff9e9;
+  --buoy: #b34f2e;
+  --pencil: #bfd6d9;
+  container: enlab / inline-size;
+  color: #203f4e;
+  font-size: 16px;
+  line-height: 1.55;
+  scroll-margin-block-start: 10px;
+  overflow-wrap: anywhere;
+}
+.enlab-stage [lang='en'] {
+  font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
+}
+.enlab-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.enlab-top {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--bay);
+  font-size: 14px;
+}
+.enlab-count {
+  font-weight: 650;
+}
+.enlab-btn {
+  min-width: 0;
+  min-height: 44px;
+  border: none;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  background: none;
+  padding: 0;
+  text-align: center;
+  line-height: 1.35;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    box-shadow 0.14s;
+}
+.enlab-btn:disabled {
+  cursor: default;
+}
+.enlab-btn:focus-visible {
+  outline: 3px solid #b9502d;
+  outline-offset: 2px;
+}
+.enlab-top .enlab-btn {
+  color: #466673;
+  min-height: 38px;
+}
+.enlab-reset {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.enlab-listen[hidden] {
+  display: none;
+}
+.enlab-listen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  margin-left: auto;
+}
+.enlab-listen + .enlab-reset {
+  margin-left: 0;
+}
+.enlab-top .enlab-listen[aria-pressed='true'] {
+  color: var(--buoy);
+}
+.enlab-stage .enlab-cue {
+  outline: 0;
+}
+.enlab-stage .enlab-cue p {
+  font-size: clamp(19px, 3.25cqi, 24px);
+  margin: 3px 0;
+  font-weight: 650;
+  line-height: 1.36;
+  color: #153d56;
+  text-wrap: pretty;
+}
+.enlab-cue span,
+.enlab-feedback {
+  display: block;
+  font-size: 15px;
+  color: #4d636c;
+}
+.enlab-actions:not([hidden]) {
+  display: grid;
+  gap: 7px;
+}
+.enlab-feedback {
+  align-self: start;
+  color: #266554;
+  text-wrap: pretty;
+  min-height: 3.1em;
+}
+.enlab-feedback:empty {
+  min-height: 0;
+}
+.enlab-feedback.enlab-miss {
+  color: #9e4326;
+}
+.enlab-done .enlab-count {
+  color: #266554;
+}
+.enlab-done .enlab-cue p {
+  color: #216351;
+}
+.enlab-visual {
+  min-width: 0;
+  width: min(100%, 410px);
+  margin-inline: auto;
+  align-self: center;
+}
+.enlab-picture {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+}
+.enlab-picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.enlab-picture text {
+  font-family: 'Segoe UI', sans-serif;
+}
+.enlab-badge,
+.enlab-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 87%;
+}
+.enlab-badge span,
+.enlab-tag {
+  min-width: 60px;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 5px;
+  color: var(--bay);
+  background: #fffff9;
+  font:
+    650 17px 'Segoe UI',
+    sans-serif;
+  padding-inline: 8px;
+}
+.enlab-badge {
+  display: grid;
+  place-items: end center;
+  width: 29cqi;
+  height: 55cqi;
+  transform: translate(-50%, calc(-100% + 22px));
+}
+.enlab-badge span {
+  border: 2px solid var(--bay);
+  box-shadow: 0 2px 0 #123f5755;
+  min-height: 44px;
+}
+.enlab-tag {
+  background: #17536d;
+  color: #fff;
+}
+.enlab-faded {
+  color: #50626c;
+  background: #fef5da;
+}
+.enlab-go,
+.enlab-key {
+  padding: 7px 12px;
+  color: var(--bay);
+  font-weight: 650;
+}
+.enlab-go {
+  color: white;
+  background: var(--bay);
+}
+.enlab-key {
+  background: var(--tide);
+}
+.enlab-key:disabled {
+  color: #60767f;
+  background: #f0f2ed;
+}
+.enlab-choice {
+  text-align: left;
+  padding: 9px 14px;
+  background: #eef5f4;
+  color: #164660;
+  font-weight: 560;
+  font-size: 17px;
+}
+.enlab-letters,
+.enlab-pair {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.enlab-letters {
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 19px;
+}
+.enlab-dial {
+  display: grid;
+  gap: 5px;
+}
+.enlab-dial > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--pencil);
+  padding: 3px 0;
+}
+.enlab-dial > div:last-child {
+  border-bottom-color: transparent;
+}
+.enlab-dial button {
+  font-size: 22px;
+  min-width: 52px;
+  padding: 0;
+}
+
+/* A striped café awning and an illustrated ordering slip. */
+.enlab-menu {
+  background: var(--sand);
+  border-radius: 6px;
+  padding: 0 10px 12px;
+}
+.enlab-awning {
+  height: 24px;
+  background: repeating-linear-gradient(90deg, #cc6047 0 24px, #ffedc3 24px 48px);
+  border-radius: 6px 6px 2px 2px;
+  border-bottom: 5px solid #8f4b2526;
+  margin-inline: -10px;
+}
+.enlab-food {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding-block: 12px;
+}
+.enlab-food .enlab-btn {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 75px;
+  font-size: 15px;
+  padding: 4px 7px 7px;
+}
+.enlab-food .enlab-picture {
+  grid-column: 1/-1;
+  width: 56px;
+  justify-self: center;
+}
+.enlab-food b {
+  color: var(--bay);
+  font-size: 15px;
+}
+.enlab-food .enlab-active {
+  background: #fae5b4;
+}
+.enlab-serve {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px dashed #d5bf8a;
+  padding-top: 10px;
+  color: var(--bay);
+}
+.enlab-serve button {
+  font-weight: 650;
+}
+.enlab-serve [aria-pressed='true'] {
+  color: white;
+  background: var(--bay);
+}
+
+/* Roads and train times. The transparent margins around each crossing enlarge its tap target. */
+.enlab-crossing {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.enlab-crossing::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  border: 3px solid #fffdf1;
+  border-radius: 50%;
+  background: var(--sea);
+  box-shadow: 0 0 0 3px #17608050;
+}
+.enlab-station .enlab-picture svg {
+  border-radius: 6px 6px 0 0;
+}
+.enlab-rail {
+  padding: 8px 10px 12px;
+  color: #f5f6ea;
+  background: #23495e;
+}
+.enlab-rail > b {
+  display: block;
+  text-align: center;
+  font-size: 16px;
+  padding-block: 4px 9px;
+}
+.enlab-train {
+  color: inherit;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: 1fr 1.2fr 1.2fr 0.85fr;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.enlab-train:not(:first-of-type),
+button.enlab-train {
+  border-top: 1px solid #497388;
+}
+.enlab-rail > b + .enlab-train {
+  min-height: 26px;
+  font-size: 14px;
+  color: #b6d9dd;
+}
+button.enlab-train span:first-child {
+  color: #ffda83;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.enlab-train.enlab-selected {
+  color: #ffdf8f;
+  font-weight: 650;
+}
+.enlab-ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-evenly;
+  background: #faebc4;
+  border-radius: 0 0 6px 6px;
+  padding: 11px 5px;
+  font-size: 15px;
+  gap: 6px;
+}
+.enlab-ticket s {
+  color: #755e43;
+}
+
+/* The album, calendar, poster and draft are part of the task, with words kept as scalable text. */
+.enlab-film {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.enlab-film .enlab-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.3;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--pencil);
+  border-radius: 0;
+}
+.enlab-film .enlab-btn:disabled {
+  border-color: var(--sea);
+}
+.enlab-film b {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: var(--bay);
+}
+.enlab-calendar .enlab-picture svg,
+.enlab-poster .enlab-picture svg {
+  border-radius: 6px 6px 0 0;
+}
+.enlab-days {
+  background: var(--tide);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  text-align: center;
+  padding: 5px;
+  border-radius: 0 0 6px 6px;
+}
+.enlab-days > * {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+}
+.enlab-days .enlab-btn {
+  min-height: 44px;
+  font-size: 24px;
+  color: var(--bay);
+  background: #fffdfa;
+  border-radius: 3px;
+}
+.enlab-days [aria-pressed='true'] {
+  color: white;
+  background: var(--bay);
+}
+.enlab-poster {
+  color: #f7f6ea;
+  background: #195979;
+  border-radius: 6px;
+  padding-bottom: 12px;
+}
+.enlab-poster b {
+  padding: 6px 8px 11px;
+  display: block;
+  font:
+    650 clamp(19px, 3.2cqi, 26px) Georgia,
+    serif;
+  text-align: center;
+  color: #ffe793;
+}
+.enlab-poster button {
+  display: block;
+  text-align: left;
+  margin: 0 auto;
+  border-radius: 0;
+  width: 90%;
+  border-top: 1px solid #fff3;
+  padding: 8px 3px;
+}
+.enlab-poster .enlab-found {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #ffe793;
+}
+.enlab-letter {
+  border-block: 4px solid;
+  border-image: repeating-linear-gradient(
+      125deg,
+      #44879e 0 12px,
+      #fff7d9 12px 24px,
+      #c3563c 24px 36px,
+      #fff7d9 36px 48px
+    )
+    6;
+  background: #fffaea;
+  padding: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  display: flow-root;
+}
+.enlab-stamp {
+  float: right;
+  width: 21%;
+  margin: 0 0 8px 12px;
+  transform: rotate(6deg);
+}
+.enlab-letter p {
+  margin-block: 8px 0;
+  clear: both;
+}
+.enlab-letter b {
+  color: var(--bay);
+  margin-right: 5px;
+}
+.enlab-letter i {
+  display: inline-block;
+  background: #f8e5b6;
+  border-radius: 4px;
+  text-align: center;
+  width: 44px;
+  font-size: 15px;
+  font-style: normal;
+}
+
+@container enlab (min-width: 645px) {
+  .enlab-layout {
+    grid-template-columns: 1.1fr 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: clamp(25px, 4cqi, 40px);
+    row-gap: 10px;
+    align-content: center;
+  }
+  .enlab-visual {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  .enlab-guide {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .enlab-actions {
+    grid-area: 3 / 2 / 4 / 3;
+  }
+  .enlab-feedback {
+    grid-area: 4 / 2 / 5 / 3;
+  }
+  .enlab-food .enlab-btn {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 12px 4px;
+    font-size: 16px;
+  }
+  .enlab-food .enlab-picture {
+    grid-area: 1 / 1 / 3 / 2;
+    width: min(100%, 62px);
+  }
+}
+@media (hover: hover) {
+  .enlab-top .enlab-btn:hover {
+    color: var(--sea);
+  }
+  .enlab-choice:hover,
+  .enlab-badge:hover span,
+  .enlab-key:enabled:hover,
+  .enlab-food button:enabled:hover,
+  .enlab-serve button[aria-pressed='false']:enabled:hover,
+  .enlab-days button[aria-pressed='false']:enabled:hover {
+    color: var(--bay);
+    background: #d0eaeb;
+  }
+  .enlab-go:hover {
+    background: #123e59;
+  }
+  .enlab-crossing:hover::before {
+    background: #b45830;
+    box-shadow: 0 0 0 7px #b4583037;
+  }
+  .enlab-film button:enabled:hover {
+    border-color: var(--sea);
+    color: var(--bay);
+  }
+  .enlab-train:enabled:hover,
+  .enlab-poster button:enabled:hover {
+    background: #336d89;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enlab-cart {
+    animation: enlab-roll 3s ease-in-out 2 alternate;
+  }
+  .enlab-birds {
+    animation: enlab-glide 4s ease-in-out 1 alternate;
+  }
+  .enlab-whale {
+    animation: enlab-drift 4s ease-in-out 1 alternate;
+  }
+}
+@keyframes enlab-roll {
+  0% {
+    transform: translateX(-14px);
+  }
+  100% {
+    transform: translateX(14px);
+  }
+}
+@keyframes enlab-glide {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translate(24px, -10px);
+  }
+}
+@keyframes enlab-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translate(-18px, 5px);
+  }
+}
+.enlab-audio:not(:empty) {
+  display: block;
+  font-size: 14px;
+  color: #9e4326;
+  margin-top: 5px;
+}

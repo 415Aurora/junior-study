@@ -1,0 +1,210 @@
+'use strict';
+// node tests/chinese.cjs [站点的 index.html 地址]，浏览器在临时用户目录中运行。
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const base = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/index.html')).href;
+const link = route => base + '#/zh7a/' + route;
+(async () => {
+  const b = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
+  try {
+    const p = await b.newPage({ viewport: { width: 1366, height: 850 }, locale: 'zh-CN' });
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.stack));
+    p.on('response', r => { if (r.status() >= 400) errors.push([r.url(),r.status()]); });
+    p.setDefaultTimeout(7500);
+    const click = sel => p.locator(sel).first().click();
+    const goto = async (route, selector) => {
+      await p.goto(link(route));
+      await p.locator(selector).first().waitFor({ state:'visible' });
+      await p.evaluate(() => document.fonts.ready);
+    };
+    const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('qingya.study.v1.zh7a')));
+    const fit = async label => {
+      const size = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(size < 2, `${label} 横向溢出 ${size}px`);
+    };
+    await p.goto(base);
+    const other = await p.evaluate(() => document.documentElement.dataset.course);
+    await click('.course-links [href="#/zh7a/home"]');
+    await p.locator('.zh-hero').waitFor();
+    assert.equal(await p.locator('.zh-unit').count(), 6);
+    assert.equal(await p.locator('nav a').count(),5);
+    assert.equal(await p.locator('.daily-panel').count(),0);
+    const counts = await p.evaluate(() => {
+      const c=window.courses.find(c=>c.id==='zh7a');
+      return [c.library.length, c.originals.length, c.chapters.flatMap(c=>c.lessons.flatMap(l=>l.cards)).filter(k=>k.basis==='方法').length];
+    });
+    await click('.zh-hero a.secondary');
+    await p.locator('#guide-filter').waitFor();
+    assert.equal(await p.inputValue('#guide-filter'),'method');
+    assert.equal(await p.locator('details[data-concept]').count(), counts[2]);
+    await p.selectOption('#chapter','r-words');
+    await p.selectOption('#guide-filter','all');
+    await click('details[data-concept] > summary');
+    await click('.zh-detail .zh-refs summary');
+    await click('.flash [data-act="star"]');
+    await click('.flash [data-act="note"]');
+    await p.fill('#point-form textarea','比喻要交代本体、喻体和具体效果。');
+    await click('#point-form button');
+    await p.locator('.point-note').first().waitFor();
+    assert.equal((await state()).fav[0],'r-words-0');
+    await click('[data-act="onlyFav"]');
+    assert.equal(await p.locator('.flash').count(),1);
+    await click('.zh-card-tools .btn');
+    await click('button[data-act="reveal"]');
+    await p.locator('.zh-frame').waitFor();
+    await click('[data-act="rate"][data-id="good"]');
+    await p.locator('.deck-complete').waitFor();
+    await goto('lesson/r-words','#point-0');
+    assert.ok(await p.locator('.zh-read-original a[href*="#:~:text="]').count() > 0);
+    await click('[data-act="hideMeanings"]');
+    assert.equal(await p.locator('.meaning[hidden]').count(), 5);
+    await click('[data-act="hideMeanings"]');
+    await click('#point-0 .zh-target');
+    await p.locator('.options.single').waitFor();
+    assert.ok(await p.locator('.reading-source').count() || (await p.locator('.quiz h2').textContent()).length>10);
+    const wrong = await p.evaluate(() => {
+      const c=window.courses.find(c=>c.id==='zh7a');
+      return c.chapters.flatMap(c=>c.lessons).find(l=>l.id==='r-words').quiz[0].options[1];
+    });
+    await p.locator('.options button').filter({hasText:wrong}).click();
+    await p.locator('.explain.incorrect').waitFor();
+    await p.locator('.zh-from').waitFor();
+    await click('button[data-act="reason"]');
+    await p.fill('#mistake-form textarea', '结合语境。');
+    await click('#mistake-form button');
+    await click('nav a[href$="/mistakes"]');
+    await p.locator('.review').first().waitFor();
+    assert.equal((await state()).errors.length,1);
+    await goto('quiz/errors','.options');
+    const correct = await p.evaluate(() => window.courses.find(c=>c.id==='zh7a').chapters.flatMap(c=>c.lessons).find(l=>l.id==='r-words').quiz[0].options[0]);
+    await p.locator('.options button').filter({hasText:correct}).click();
+    await p.locator('.explain.correct').waitFor();
+    assert.equal((await state()).errors.length,0);
+
+    await goto('practice','#quiz-guide');
+    await p.selectOption('#range','r-words');
+    await p.selectOption('#quiz-guide','method');
+    await p.selectOption('#kind','short');
+    await p.selectOption('#amount','5');
+    await click('#begin');
+    const entry = '#response textarea';
+    await p.fill(entry,'用词好，\n有 画面。');
+    assert.match(await p.locator('.zh-word-count').innerText(),/^8 字/);
+    await click('#response button[type="submit"]');
+    await p.locator('.review-answer').waitFor();
+    for (const el of await p.locator('#response input[name="choice"]').all()) await el.check();
+    await click('#response button[type="submit"]');
+    await p.locator('.explain.correct').waitFor();
+    const pending = (await state()).pending;
+    assert.equal(pending.index,1);
+    assert.equal(pending.ids.length,5);
+    await click('nav a[href$="/home"]');
+    await p.reload();
+    await click('.zh-hero .primary');
+    await p.locator('#response textarea').waitFor();
+    assert.match(await p.locator('.quiz-head').innerText(),/2\s*\/\s*5/);
+    assert.deepEqual((await state()).pending.ids,pending.ids);
+    await goto('quiz/topic~r-info-6','.responses input');
+    const entries = await p.locator('.responses input').all();
+    assert.equal(entries.length,3);
+    for(const [k, answer] of ['2022年','二〇二四','成环'].entries()) await entries[k].fill(answer);
+    await click('#response button[type="submit"]');
+    await p.locator('.explain.correct').waitFor();
+    await click('#advance');
+    await p.locator('.zh-cartoon img').waitFor();
+    assert.ok(await p.locator('.zh-cartoon img').evaluate(el=>el.complete && el.naturalWidth > 0));
+    await goto('papers/score','.zh-rubric');
+    const check = p.locator('[data-rule="B10"]');
+    const rows = await check.locator('input').all();
+    await rows[0].check();
+    await rows[1].check();
+    assert.equal(await check.locator('output').innerText(),'已覆盖 2 / 4 分');
+    await rows[2].check();
+    assert.equal(await check.locator('output').innerText(),'已覆盖 4 / 4 分');
+    await goto('papers/index','#zh-query');
+    assert.equal(await p.locator('.zh-source').count(),counts[0]);
+    await p.fill('#zh-query','R14');
+    assert.equal(await p.locator('#zh-r14').count(),1);
+    await p.fill('#zh-query','D56');
+    assert.ok(await p.locator('#zh-results article').count()>0);
+    await p.fill('#zh-query','');
+    await p.selectOption('#zh-group','exam');
+    assert.equal(await p.locator('.zh-source').count(),17);
+    await goto('papers/companion','.zh-pair');
+    const companionCounts = await p.evaluate(() => {
+      const c = window.courses.find(c => c.id === 'zh7a');
+      return [c.companions.pairs.length,c.selfCheck.length,c.library.filter(s => s.brand === 'msck').length];
+    });
+    assert.equal(await p.locator('.zh-pair').count(), companionCounts[0]);
+    await p.fill('#zh-supplement-query','文言断句');
+    assert.equal(await p.locator('.zh-pair').count(),1);
+    await click('.zh-modes a[href$="/five3"]');
+    await p.locator('.zh-directory').first().waitFor();
+    assert.equal(await p.locator('.zh-directory tbody tr').count(),19);
+    await p.fill('#zh-supplement-query','D15');
+    assert.equal(await p.locator('[data-material="f06"]').count(),1);
+    await click('.zh-modes a[href$="/msck"]');
+    await p.locator('[data-material="m73"]').waitFor();
+    assert.equal(await p.locator('.zh-extra-item').count(),companionCounts[2]);
+    await p.selectOption('#zh-supplement-type',{label:'湖北'});
+    assert.ok(await p.locator('[data-material="h45"]').count());
+    assert.equal(await p.locator('[data-material="m73"]').count(),0);
+    await goto('papers/methods','.zh-origin');
+    assert.equal(await p.locator('.zh-origin').count(),counts[1]);
+    assert.equal(await p.locator('a[href*="离线阅读"]').count(),0);
+    await goto('papers/books','.zh-pages');
+    assert.equal(await p.locator('a[href$=".zip"]').count(),4);
+    await goto('papers/index/r01','.zh-source');
+    assert.ok(await p.locator('.zh-locations a').count()>=2);
+    await click('.zh-locations a');
+    await p.locator('.guide-refs[open]').first().waitFor();
+    await click('button.search');
+    await p.fill('#query','D26');
+    assert.ok(await p.locator('#results a').count()>0);
+    await click('#results a[href*="/refs-"]');
+    await p.locator('section.highlight .guide-refs[open]').waitFor();
+    await goto('cards/r-words/all','.flash');
+    await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    assert.equal(await p.locator('details[data-concept]:not([open])').count(),0);
+    await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+    assert.equal(await p.locator('details[data-concept][open]').count(),0);
+    await goto('home','.zh-hero');
+    await click('.course-links a[href="#/'+other+'/home"]');
+    await p.waitForFunction(value => document.documentElement.dataset.course === value,other);
+    assert.equal(await p.locator('.zh-unit').count(),0);
+    assert.ok(await p.locator('nav a[href$="/papers"]').count()===0);
+    await click('.course-links a[href="#/zh7a/home"]');
+    await p.locator('.zh-hero').waitFor();
+    assert.equal((await state()).fav[0],'r-words-0');
+    assert.equal((await state()).notes['r-words-0'],'比喻要交代本体、喻体和具体效果。');
+    for (const width of [320,375,768,1080]) {
+      await p.setViewportSize({width,height:780});
+      for (const [route,target] of [
+        ['home','.zh-unit'],['lesson/l-journey','#point-0'],['cards/all/method','.flash'],['practice','#range'],
+        ['papers/exams','.zh-exam'],['papers/methods','.zh-origin'],['papers/score','.zh-rubric'],
+        ['papers/books','.zh-brush'],['papers/companion','.zh-pair'],['papers/companion/five3','.zh-directory'],['papers/companion/msck','.zh-extra-item'],['papers/index','#zh-query'],['quiz/topic~r-info-0','table'],
+      ]) {
+        await goto(route,target);
+        await fit(`${width}px ${route}`);
+      }
+    }
+    if (base.startsWith('file:')) {
+      const local = new URL(base);
+      local.searchParams.set('archive', '1');
+      await p.goto(local.href + '#/zh7a/papers/index');
+      await p.selectOption('#zh-group', 'review');
+      assert.equal(await p.locator('.zh-source').count(), companionCounts[1]);
+      assert.equal(await p.locator('.zh-source a').filter({hasText:'先做后看'}).count(), companionCounts[1]);
+      await p.goto(local.href + '#/zh7a/papers/companion');
+      await p.locator('.zh-pair a[href$="m73.html#p1"]').first().waitFor();
+      await p.locator('.zh-pair a[href$="f06.html#p7"]').first().waitFor();
+      await p.goto(local.href + '#/zh7a/lesson/c-compare');
+      await p.locator('.zh-read-original a[href$="c13.html#p30"]').waitFor();
+    }
+    assert.deepEqual(errors,[]);
+    console.log('语文浏览器验收通过，含收藏、笔记、错题订正、筛选背卡、续练、图文材料、评分细则、原文定位、打印状态和窄屏。');
+  } finally { await b.close(); }
+})().catch(e=>{console.error(e); process.exitCode=1;});

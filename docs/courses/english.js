@@ -51,6 +51,7 @@
   (window.courses ||= []).push({
     id: 'english', subject: '英语', grade: '通用', edition: '生活英语',
     title: ['用', '英语', '聊生活'],
+    subtitle: ['通用英语', '生活场景', '12 节课'],
     intro: '在海边小镇交朋友、问路，讲讲你的故事。',
     searchHint: '搜背句、固定搭配、问路、I’d like 等',
     cover: 'assets/english-bay.svg',

@@ -3,7 +3,7 @@ const {chromium} = require('playwright-core');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const base = pathToFileURL(path.join(__dirname,'../docs/index.html')).href;
+const base = process.argv[2] || pathToFileURL(path.join(__dirname,'../docs/index.html')).href;
 (async () => {
   const b = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless:true});
   try {

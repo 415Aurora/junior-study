@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" fill="none">
+  <defs>
+    <linearGradient id="cliff" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#72a699"/><stop offset="1" stop-color="#cee5d6"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#d2e9df"/><stop offset="1" stop-color="#accfbe"/>
+    </linearGradient>
+    <linearGradient id="haze">
+      <stop stop-color="#edf5e6"/><stop offset=".85" stop-color="#edf5e6" stop-opacity="0"/>
+    </linearGradient>
+    <g id="willow" stroke="#446c5a" stroke-width="2" stroke-linecap="round">
+      <path d="M0 0Q5-24-4-45M1-19Q6-35 16-39M1-14Q-4-30-15-32"/>
+      <path fill="#719c65" stroke="none" d="M-8-29c-15 8-27-1-18-10 2-2 3-4 5-4 0-13 19-17 24-8 10-8 21-3 20 6 16 3 11 18-1 17-5 5-13 5-19 1-7 5-14 2-11-2"/>
+      <path stroke="#659268" d="M-24-36q-4 10-2 20m-4-17q-2 7-1 13m12-14q-3 12-2 19m8-19q-2 6-2 10m32-12q-2 10-1 16m6-13q-1 10 1 17m4-16q-1 4 1 9"/>
+    </g>
+    <g id="house">
+      <path d="M0 1h44v18H0z" fill="#fff9e2"/><path d="M35 1h10v18H35z" fill="#d3d8b5"/>
+      <path d="m-8 2 7-3 7-9h28l9 8 10 3-4 3H-6Z" fill="#365d53"/>
+      <path d="M7-10q11 2 27 0M-4 2h54" stroke="#89aaa0" stroke-width="1.5"/>
+      <path fill="#8c6449" d="M16 8h9v11h-9zM4 7h7v6H4zm24 0h5v6h-5z"/>
+    </g>
+    <g id="bird" stroke="#486e65" stroke-linecap="round" stroke-width="2.1"><path d="M-10-4Q-3-4 0 1 5-6 12-6"/></g>
+  </defs>
+  <path fill="#edf5e6" d="M0 0h760v330H0z"/>
+  <circle cx="435" cy="89" r="53" fill="#f4af74"/>
+  <path stroke="#fffdf1" opacity=".8" stroke-linecap="round" stroke-width="5" d="M337 84h85M373 93h-58M473 60h71M498 51h81M153 130h137"/>
+  <path fill="#c1dbce" d="M26 193Q151 134 177 128c31-7 48-51 76-48 22 2 40 48 72 57 31 7 49-19 68-15s25 11 58 10c49-4 78-76 115-60 22 9 31 39 51 36 25-4 52-54 82-60 28-5 44 19 61 31v152H0Z"/>
+  <path fill="#d9e8d9" d="M0 164q125-36 257-18 73 11 138-5 86-24 208-6l48 20 109 29v45H0Z"/>
+  <path fill="url(#cliff)" d="M0 211q116-24 182-78c44-36 49-35 76-65 23-25 41 3 62 34 18 26 42 25 68 43 29 20 27 27 102 41 52 8 91-66 126-71 19-3 36-43 68-36 29 7 47 57 76 61v85H0Z"/>
+  <path stroke="#d9e8d7" stroke-linecap="round" stroke-width="4" opacity=".55" d="M213 135q53-58 57-69l-9 32m-17 3-28 48m76-78q10 37 21 46M665 92l-32 38"/>
+  <path fill="#98bb9d" d="M0 221q81-63 186-45c46 8 117-54 157-32 49 29 108 44 175 16 61-26 98-30 138-20 42 10 68 4 104-17v100H0Z"/>
+  <path fill="url(#water)" d="M0 204q210-22 345-11t223-4 192-3v144H0Z"/>
+  <path stroke="#fbf7de" stroke-width="3" stroke-linecap="round" d="M111 213h197m12 0h9m-62 9h80m77-18h82m-93 10h60m-106 13h44m-20 22H195m221 45h84m-154 12h137m35-31h59m40-39h143m-409 3h30m244 62h104"/>
+  <path d="M462 197q19-35 67-42 61-9 87-41 10-12 19-5 22 32 53 25 52-12 72-37v102Z" fill="#579184"/>
+  <path d="M664 195q43-64 96-74v97Z" fill="#407967"/>
+  <path d="M481 197q81-20 151-14t128 4v22H477Z" fill="#a6b676"/>
+  <use href="#willow" transform="translate(674 189) scale(.86)"/><use href="#willow" transform="translate(706 189) scale(1.24)"/>
+  <use href="#house" transform="translate(534 168)"/><use href="#house" transform="translate(596 163) scale(1.36)"/>
+  <use href="#house" transform="translate(642 175)"/><use href="#willow" transform="translate(578 186) scale(.81)"/>
+  <path d="M203 231q33-13 69-6c94-2 112-48 180-48 61 0 84 29 167 30H760v14H531c-37 0-41-32-79-32-35 0-41 30-70 37-32 8-104 10-179 5" fill="#f7edce" stroke="#739986" stroke-width="2"/>
+  <path d="M293 219c70-10 98-50 159-50 57 0 106 32 174 29m-301 17v7m27-17v6m27-18v8m25-21v8m25-18v8m25-11v8m30-5v8m28-1v8m27-1v8m28-2v8m23-3v7" stroke="#8b644c" stroke-width="2.6" stroke-linecap="round"/>
+  <use href="#bird" transform="translate(343 74)"/><use href="#bird" transform="translate(318 63) scale(.72)"/><use href="#bird" transform="translate(347 50) scale(.55)"/>
+  <path d="M415 272q46 5 113-2l-14 10-76 2q-13-3-23-10" fill="#6a4933"/>
+  <path d="M454 273q0-22 13-22h24q13 0 15 21" fill="#946744"/><path d="M454 273q0-22 13-22t13 22" fill="#473e31"/>
+  <path stroke="#e4b674" stroke-width="2.5" d="M477 252q10 4 10 19m-3-19q10 5 10 19"/>
+  <path stroke="#5f4937" stroke-width="3" stroke-linecap="round" d="m455 235-32 51"/>
+  <path d="m433 271 4-14 8-8 2 9 4 13" fill="#c26139"/><path fill="#734630" d="m430 251 12-7 12 8Z"/>
+  <path d="M702 286q20-24 58-30v74H590q52-8 112-44" fill="#709b75"/>
+  <path d="M669 330q47-38 91-33v33Z" fill="#447762"/>
+  <use href="#willow" transform="translate(755 289) scale(1.83)"/>
+  <path fill="url(#haze)" d="M0 0h395v330H0z"/>
+</svg>

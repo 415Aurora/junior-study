@@ -13,7 +13,23 @@ const practice = window.Practice;
 const counts = {};
 for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   exists(file);
-  if (file.startsWith('courses/') && file.endsWith('.js')) require(path.join(root, file));
+  if ((file.startsWith('courses/') && file.endsWith('.js')) || file.endsWith('-lab.js')) require(path.join(root, file));
+}
+// Each lab has a stable course + lesson address. Missing scripts must fail before publication.
+for (const id of ['zh7a', 'english', 'geo7a']) {
+  const course = window.courses.find(c => c.id === id);
+  const labs = window.SubjectLabs?.[id];
+  assert.ok(course && labs, id + ' 缺少课程或互动脚本');
+  const ids = course.chapters.flatMap(c => c.lessons.map(l => l.id));
+  assert.deepEqual(Object.keys(labs).sort(), ids.sort(), id + ' 互动与课节不一致');
+  const names = new Set();
+  for (const [key, lab] of Object.entries(labs)) {
+    assert.ok(!/^(?:all|todo|weak|ch\d+)$/.test(key), '保留的路线名称 ' + key);
+    assert.equal(typeof lab.mount, 'function', key + ' 无法启动互动');
+    assert.ok(lab.title && lab.intro && !names.has(lab.title), key + ' 互动标题或提示缺失、重复');
+    names.add(lab.title);
+  }
+  console.log(course.subject, names.size, '项互动任务');
 }
 const registered = new Set();
 const svgIds = new Set();

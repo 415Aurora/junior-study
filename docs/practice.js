@@ -214,6 +214,14 @@
     return text.replaceAll('□', () => `<span class="gap">${'①②③④'[i++]}____</span>`);
   }
   function media(q) {
+    if (q.mediaImage && q.material) {
+      const { material, mediaImage, ...rest } = q;
+      return `<figure class="zh-cartoon"><img src="${escape(mediaImage)}" alt="${escape(material)}"><details><summary>查看画面文字说明</summary><p>${escape(material)}</p></details></figure>` + media(rest);
+    }
+    if (q.material) {
+      const { material, ...rest } = q;
+      return `<div class="reading-source"><b>阅读材料</b><p>${escape(material).replaceAll('\n', '<br>')}</p></div>` + media(rest);
+    }
     if (q.kind === 'graph') return window.studyChart(q);
     if (q.kind === 'diagram' && q.usePlate)
       return `<svg class="study-figure" role="img" aria-label="${q.l.plate.alt}" viewBox="85 0 330 330">${q.l.plate.svg}</svg>`;
@@ -345,7 +353,8 @@
         );
       }
       return inputs(
-        '<p class="task-hint">先写下你的解释，再按得分点自评。</p><textarea name="draft" rows="4" required maxlength="1200" aria-label="简答题回答" placeholder="写出关键依据和结论…"></textarea>',
+        '<p class="task-hint">先写下你的解释，再按得分点自评。</p><textarea name="draft" rows="4" required maxlength="1200" aria-label="简答题回答" placeholder="写出关键依据和结论…"></textarea>' +
+        (q.l?.cardFilters ? '<output class="zh-word-count">0 字 · 含标点，不计空白</output>' : ''),
         '查看参考答案',
       );
     }

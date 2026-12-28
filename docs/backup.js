@@ -3,8 +3,17 @@
 window.studyBackup = ({ course, model, state, key, modal, showModal, showToast, onRestored }) => {
   const format = 'qingya-local-record';
   const rollbackKey = key + '.before-import';
-  const summary = (s) =>
-    `已学 ${s.done.length} 节 · 答题 ${s.answered} 次 · 待订正 ${s.errors.length} 题<br>收藏 ${s.fav.length} 张 · 已背 ${Object.keys(s.recall).length} 张 · 笔记 ${Object.keys(s.notes).length} 条<br>识图已掌握 ${model.atlasStatus(s).known} 处 · 待重练 ${model.atlasStatus(s).missed} 处`;
+  const summary = (s) => {
+    const atlas = model.atlasStatus(s);
+    return (
+      `已学 ${s.done.length} 节 · 答题 ${s.answered} 次 · 待订正 ${s.errors.length} 题<br>收藏 ${s.fav.length} 张 · 已背 ${Object.keys(s.recall).length} 张 · 笔记 ${Object.keys(s.notes).length} 条` +
+      (atlas.total ? `<br>识图已掌握 ${atlas.known} 处 · 待重练 ${atlas.missed} 处` : '') +
+      (s.phrases
+        ? `<br>已背英语句子 ${Object.values(s.phrases).filter((r) => r.grade === 'good').length} 句`
+        : '') +
+      (s.labs.length ? `<br>已完成 ${s.labs.length} 项互动任务` : '')
+    );
+  };
   function snapshot() {
     try {
       const data = JSON.parse(localStorage.getItem(rollbackKey));

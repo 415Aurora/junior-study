@@ -75,7 +75,7 @@ window.studyRecall = ({ state, model, main, ui, icon, label, bar, href, star, sa
       ${!shown ? `<p>想一想，用自己的话说一遍。</p><button data-act="reveal" class="btn primary">${icon('flip', 18)}查看答案</button>` : ''}</div>`;
     const answer = `<div class="recall-answer">
       <div class="recall-answer-head"><h2>${p.name}</h2>${noteButton(p.id, true)}</div>
-      ${ui.guide.marks(p)}<p>${p.desc}</p>${ui.guide.example(p)}${noteText(p.id)}
+      ${ui.guide.marks(p)}<p>${p.desc}</p>${p.l.cards ? `<p class="zh-frame">${p.l.cards[p.i].frame}</p>` : ''}${ui.guide.example(p)}${noteText(p.id)}
       <a href="${ui.pointURL(p)}" class="link">课本讲解${icon('right', 15)}</a></div>`;
     const ratings = `<section class="rate-card"><h2>刚才想起来了吗？</h2><div>
       ${[

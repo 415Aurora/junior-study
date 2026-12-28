@@ -5,11 +5,14 @@
   const main = $('main'),
     modal = $('modal');
   const study = window.Study;
-  let model, ui, recall, trail;
+  let model, ui, recall, trail, sprint, labs, releaseLab;
   let cardMode = 'all',
     guideFilter = 'all';
   let reviewFilters = { scope: 'all', cause: '' };
   const paths = {
+    brush: '<path d="M10 14c-2.5-1-4 0-4.5 2C5 18 4 20 2 20c6 2 10-1 10-4ZM10 14C12 9 17 4 21 3c-1 5-5 10-9 13M13 10l3 3"/>',
+    chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h10m-10 4h7"/>',
+    compass: '<circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6Z"/>',
     map: '<path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/>',
     eye: '<path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     hide: '<path d="m3 3 18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q6 9 14 6M9 10q-1 6 5 5"/>',
@@ -45,7 +48,8 @@
   const icon = (id, size = 20) =>
     `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[id]}</svg>`;
   const cn = (n) => (n < 10 ? '零一二三四五六七八九'[n] : n);
-  const label = (i) => '第' + cn(i + 1) + '章';
+  const shelf = window.subjectShelf({ icon, showModal, storageWarning });
+  const label = (i) => course.sprint ? '专题' + cn(i + 1) : '第' + cn(i + 1) + '章';
   const nav = [
     ['home', '学习首页', 'home'],
     ['atlas', '互动图鉴', 'map'],
@@ -82,36 +86,19 @@
     $('storage-info').textContent = '浏览器存储不可用，本次记录仅在当前页面有效';
   }
   function save() {
-    try {
-      localStorage.setItem(key, JSON.stringify(state));
-      return true;
-    } catch {
-      storageWarning();
-    }
+    return shelf.save(key, state);
   }
   function setCourse(c) {
     course = c;
     document.documentElement.dataset.course = c.id;
     document.documentElement.style.setProperty('--cover', 'url(' + c.cover + ')');
-    key = 'qingya.study.v1.' + c.id;
-    chapters = c.chapters.map((ch, i) => ({
-      ...ch,
-      i,
-      lessons: ch.lessons.map((l, j) => ({ ...l, i, j })),
-    }));
-    lessons = chapters.flatMap((ch) => ch.lessons);
-    model = study.create(lessons, practice.normalize);
+    ({ key, chapters, lessons, model, state } = shelf.activate(c));
     ({ questions, concepts } = model);
-    let raw = null;
-    try {
-      raw = JSON.parse(localStorage.getItem(key));
-    } catch {
-      storageWarning();
-    }
-    state = model.restore(raw);
-    ui = window.studyUI({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star });
     trail = window.studyTrail({ model, state, chapters, icon, href, label, main });
+    labs = window.studyLabs({ info: shelf.info(c), course, chapters, lessons, state, model, trail, main, href, icon, label, save });
+    ui = window.studyUI({ model, state, chapters, icon, href, label, pct, bar, empty, pageTitle, star, labs, course });
     recall = window.studyRecall({ state, model, main, ui, icon, label, bar, href, star, save });
+    sprint = c.sprint ? window.ChineseSprint({ course, chapters, lessons, main, model, ui, icon, href, state }) : null;
     cardMode = 'all';
     reviewFilters = { scope: 'all', cause: '' };
     cardScope = 'all';
@@ -121,7 +108,7 @@
     game = null;
   }
   function renderHeader() {
-    const active =
+    let active =
       route === 'lesson' && trail.enabled && location.hash.split('/')[4]?.startsWith('atlas-')
         ? 'atlas'
         : route === 'recall'
@@ -133,10 +120,16 @@
                 ? 'mistakes'
                 : 'practice'
               : route;
+    const links = (sprint?.nav || nav).filter(([page]) =>
+      page === 'atlas' ? trail.enabled && !labs.enabled : page !== 'papers' || !labs.enabled);
+    if (labs.enabled) {
+      links.splice(1, 0, ['lab', labs.title, labs.symbol]);
+      if (active === 'atlas') active = 'lab';
+      if (active === 'papers') active = 'home';
+    }
     $('header').innerHTML = `<div class="head wrap">
-  <a class="brand" href="${href()}"><img src="assets/logo.svg" alt="">青芽自习室</a>
-  <nav aria-label="主导航">${nav
-    .filter(([page]) => page !== 'atlas' || trail.enabled)
+  <div class="brand-group"><a class="brand" href="${href()}"><img src="assets/logo.svg" alt="">青芽自习室</a>${shelf.trigger(course)}</div>
+  <nav aria-label="主导航">${links
     .map(
       ([page, title, ico]) =>
         `<a href="${href(page)}" ${active === page ? 'aria-current="page"' : ''}>${icon(ico)}${title}${page === 'mistakes' && state.errors.length ? `<b>${state.errors.length}</b>` : ''}</a>`,
@@ -158,21 +151,27 @@
       ${course.readings?.length ? `<details class="lesson-refs"><summary>教材与课程依据 ${icon('down',15)}</summary><ul class="lesson-links">${course.readings.map(readingLink).join('')}</ul></details>` : ''}
     </section>`;
   }
-  function renderHome() {
-    const last = lessons.find((l) => l.id === state.last && !completed(l)) || nextLesson(lessons);
-    const finished = doneCount(lessons) === lessons.length;
-    main.innerHTML = `<section class="hero">
+  function hero(actions) {
+    const edition = course.subtitle || [course.grade, course.subject, course.edition];
+    const caption = icon('book', 17) + edition.join('<i></i>') + (course.term ? ' ' + course.term : '');
+    return shelf.strip(course) + `<section class="hero${sprint ? ' zh-hero' : ''}">
     <div class="scenery" style="background-image:url(${course.cover})"></div>
     <div class="intro">
-      ${window.courses.length > 1 ? '<button class="edition" data-act="profile" title="切换课程">' : '<div class="edition">'}${icon('book', 17)}${course.grade}<i></i>${course.subject}<i></i>${course.edition}${course.term ? ' ' + course.term : ''}${window.courses.length > 1 ? icon('down', 15) + '</button>' : '</div>'}
+      ${shelf.courses.length > 1 ? `<button class="edition" data-act="subjects" aria-haspopup="dialog" title="切换学科">${caption}${icon('down',15)}</button>` : `<div class="edition">${caption}</div>`}
       <h1>${course.title[0]}<em>${course.title[1]}<svg viewBox="0 0 126 17" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12Q58 -3 122 8Q126 9 122 14Q52 8 4 17Q-2 17 3 12" fill="#f9cc56"/></svg></em>${course.title[2]}</h1>
-      <p>${course.intro}</p>
-      <div class="actions"><a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a><a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a></div>
+      <p>${course.intro.split(/(?<=[，、。])/).map(sentence => `<span>${sentence}</span>`).join('')}</p>
+      <div class="actions">${actions}</div>
     </div>
-  </section>
-  ${ui.dailyPanel()}
-  ${course.id === 'english' ? window.Phrases.entry(lessons, state, icon) : ''}
-  <section class="catalog">
+    </section>${ui.dailyPanel()}`;
+  }
+  function renderHome() {
+    if (sprint) return sprint.home(hero, labs);
+    const last = lessons.find((l) => l.id === state.last && !completed(l)) || nextLesson(lessons);
+    const finished = doneCount(lessons) === lessons.length;
+    const start = `<a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a>`;
+    const explore = labs.enabled ? `<a class="btn secondary" href="${href('lab')}">${icon(labs.symbol,18)}${labs.title}</a>` : `<a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a>`;
+    const sentences = course.id === 'english' && window.Phrases ? window.Phrases.entry(lessons, state, icon) : '';
+    main.innerHTML = hero(start + explore) + sentences + `<section class="catalog">
     <div class="section-head">
       <h2>${icon('book', 26)}章节学习</h2>
       <div class="overall">已学 <strong>${doneCount(lessons)}</strong> / ${lessons.length} 节 ${bar(doneCount(lessons), lessons.length)}</div>
@@ -198,8 +197,8 @@
     study.banks
       .filter((b) => l[b.field]?.length)
       .map((b) => ({
-        title: b.title,
-        name: study.sessionTypes[b.id],
+        title: sprint ? '练习' : b.title,
+        name: sprint ? '专项练习' : study.sessionTypes[b.id],
         id: b.id === 'lesson' ? l.id : b.id + '~' + l.id,
         total: l[b.field].length,
         ico: b.icon,
@@ -226,13 +225,13 @@
             : i === 12
               ? ['grid', '综合拓展']
               : null;
-    return `${section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
+    return `${!sprint && section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
       <section id="point-${i}" class="point">
         <h3><span>${String(i + 1).padStart(2, '0')}</span>
           <button class="point-name${p.guide?.level === 3 ? ' underlined' : ''}" aria-expanded="true" aria-controls="meaning-${i}" data-act="meaning" data-id="${i}"><strong>${name}</strong>${icon('down', 15)}</button>
           <div class="point-tools">${recall.noteButton(id)}${star(id)}</div>
         </h3>
-        <div id="meaning-${i}" class="meaning">${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</div>
+        <div id="meaning-${i}" class="meaning">${sprint ? sprint.detail(p, true) : `${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}`}${recall.noteText(id)}</div>
       </section>`;
   }
   const readingLink = ([title, url, location]) =>
@@ -250,8 +249,8 @@
       next = lessons[lessons.indexOf(l) + 1];
     state.last = l.id;
     save();
-    main.innerHTML = `<div class="crumbs"><a href="${href()}">章节学习</a>${icon('right', 16)}<span>${ch.name}</span>
-      <a class="notes-jump" href="${lessonLink(l.id)}/notes">课文笔记${icon('down', 15)}</a>
+    main.innerHTML = `<div class="crumbs"><a href="${href()}">${sprint ? '冲刺首页' : '章节学习'}</a>${icon('right', 16)}<span>${ch.name}</span>
+      <a class="notes-jump" href="${lessonLink(l.id)}/notes">${sprint ? '题型卡' : '课文笔记'}${icon('down', 15)}</a>
       <button data-act="contents" aria-controls="contents" aria-expanded="false">${icon('list', 17)}目录</button></div>
   <div class="reader">
     <aside id="contents" aria-label="课程目录">
@@ -270,10 +269,11 @@
       <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
       ${l.phrases?.length && window.Phrases ? window.Phrases.lesson(l, state, icon) : ''}
+      ${labs.entry(l)}
       ${l.plate ? '<div id="widget"></div>' : ''}
       ${l.widget ? '<div id="experiment"></div>' : ''}
       ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
-      ${ui.guide.intro(l)}
+      ${sprint ? sprint.intro(l) : ui.guide.intro(l)}
       ${ui.guide.worked(l)}
       ${
         l.reference
@@ -294,15 +294,15 @@
       }</div>`
           : ''
       }
-      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} 个知识点</strong><button class="link" data-act="hideMeanings" aria-pressed="false">${icon('hide', 17)}遮住释义</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a></div>
+      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="false">${icon('hide', 17)}${sprint ? '遮住方法' : '遮住释义'}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a></div>
       <div class="lesson-drills">${bundleLinks(l, 'top')}</div></div>
       ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
-      <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
+      ${sprint ? '' : `<details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>`}
       ${fieldwork(l.activity)}
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
       ${bundleLinks(l, 'bottom')}</div>
-      <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
+      <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : sprint ? '返回冲刺首页' : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
     if (l.plate) window.drawPlate($('widget'), l, part, { model, state, save, href, icon, ui });
@@ -326,16 +326,16 @@
       <details data-concept="${c.id}" ${allOpen ? 'open' : ''}>
       <summary><span class="flash-number">${String(c.i + 1).padStart(2, '0')}</span>
         <strong>${c.name}${state.notes[c.id] ? icon('pen', 15) : ''}</strong>
-        ${ui.guide.card(c, flag)}${icon('down', 18)}
+        ${sprint ? sprint.badge(c, flag) : ui.guide.card(c, flag)}${icon('down', 18)}
       </summary>
     <div class="flash-body">
-        <p>${c.desc}</p>${ui.guide.example(c)}
+        ${sprint ? sprint.detail(c) : `<p>${c.desc}</p>${ui.guide.example(c)}`}
         ${c.guide?.refs.length ? ui.guide.marks(c, false, false) : ''}${recall.noteText(c.id)}
         <div class="flash-actions">${recall.noteButton(c.id, true)}
           ${part ? `<a class="link" href="${lessonLink(c.l.id)}/atlas-${part}">看图</a>` : ''}
           <a class="link" href="${href('recall', 'one~' + c.id)}">${icon('flip', 16)}自测</a>
           ${c.l.topicNumbers ? `<a class="link" href="${href('quiz', 'topic~' + c.id)}">练题${icon('right', 15)}</a>` : ''}
-          <a class="link" href="${ui.pointURL(c)}">课文${icon('right', 15)}</a>
+          <a class="link" href="${ui.pointURL(c)}">${sprint ? '专题' : '课文'}${icon('right', 15)}</a>
         </div>
       </div></details>${star(c.id)}
     </div>`;
@@ -395,10 +395,11 @@
     ];
     main.innerHTML =
       '<div class="card-intro">' +
-      pageTitle('cards', '知识卡片', '试着用自己的话解释，再点开知识点核对。') +
-      recall.entry(mode + '~' + scope + (guideFilter === 'all' ? '' : '~' + guideFilter), list.length) +
+      (sprint ? sprint.cardIntro(mode, scope, guideFilter, list.length)
+        : pageTitle('cards', '知识卡片', '试着用自己的话解释，再点开知识点核对。') +
+          recall.entry(mode + '~' + scope + (guideFilter === 'all' ? '' : '~' + guideFilter), list.length)) +
       `</div><div class="card-browser"><div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}" ${cardScope === 'ch' + c.i ? 'selected' : ''}>${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}" ${cardScope === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}</optgroup>`).join('')}</select>
-        ${ui.guide.picker(chapterCards, guideFilter)}
+        ${(sprint || ui.guide).picker(chapterCards, guideFilter)}
         <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${available.filter(filters.fav).length}</button>
         <button class="link end" data-act="openAll" ${list.length ? '' : 'disabled'}>${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
         <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div></div>` +
@@ -425,18 +426,18 @@
     main.innerHTML =
       pageTitle(
         'pen',
-        '练习中心',
-        `共 ${questions.length} 道题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
+        sprint ? '专题练习' : '练习中心',
+        `共 ${questions.length} 道${sprint ? '配套自编' : ''}题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
       ) +
-      ui.dailyPanel() +
+      (sprint ? sprint.practice() : ui.dailyPanel()) +
       (state.pending
         ? `<a class="continue panel" href="${href('quiz', 'resume')}">${icon('retry', 18)} 继续上次练习 <span>已完成 ${state.pending.index} / ${state.pending.ids.length} 题</span>${icon('arrow', 18)}</a>`
         : '') +
       `<section class="builder">
       <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
-      <div class="builder-fields ${concepts.some((c) => c.guide) ? 'with-guide' : ''}">
+      <div class="builder-fields ${sprint || concepts.some((c) => c.guide) ? 'with-guide' : ''}">
       <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
-      ${concepts.some((c) => c.guide) ? `<label>${ui.guide.filterLabel}<select id="quiz-guide"></select></label>` : ''}
+      ${sprint || concepts.some((c) => c.guide) ? `<label>${(sprint || ui.guide).filterLabel}<select id="quiz-guide"></select></label>` : ''}
       <label>题型<select id="kind"></select></label>
       <label>每组题量<select id="amount"></select></label>
       <a id="begin" class="btn primary">开始练习${icon('arrow', 18)}</a>
@@ -444,7 +445,7 @@
       <p id="pool-info" aria-live="polite"></p>
       ${ui.guide.quick()}
     </section>
-    <div class="section-head"><h2>${icon('book', 23)}同步练习</h2></div>
+    <div class="section-head"><h2>${icon('book', 23)}${sprint ? '按题型练习' : '同步练习'}</h2></div>
     ${lessons.some((l) => l.focus?.length) ? '<p class="focus-hint">“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。</p>' : ''}
     <div class="practice-index">${chapters
       .map(
@@ -470,7 +471,7 @@
     function update() {
       const selected = guide?.value || 'all';
       const scoped = model.mixPool(range.value);
-      if (guide) guide.innerHTML = ui.guide.options(scoped, selected);
+      if (guide) guide.innerHTML = (sprint || ui.guide).options(scoped, selected);
       const eligible = scoped.filter((q) => model.guideMatches(q.topic, selected));
       const old = kind.value;
       const types = Object.entries(practice.kinds).filter(([k]) => eligible.some((q) => q.kind === k));
@@ -610,7 +611,7 @@
       const [, range, kind, count, filter = 'all'] = id.split('~');
       pool = model.mixPool(range, kind, filter);
       title =
-        filter !== 'all' ? ui.guide.names[filter] : kind === 'all' ? '混合练习' : practice.kinds[kind];
+        filter !== 'all' ? (sprint || ui.guide).names[filter] : kind === 'all' ? '混合练习' : practice.kinds[kind];
       size = count === 'all' ? pool.length : Number(count);
       if (!Number.isSafeInteger(size) || size <= 0) pool = [];
       lesson = lessons.find(
@@ -664,7 +665,7 @@
       main.innerHTML = `<div class="quiz-wrap"><section class="result">
         <div class="score">${score} <small>/ ${total}</small></div>
         <h1>${score === total ? '全部答对！' : '本次练习完成'}</h1>
-        <p>${feedback}${progress}</p>
+        <p>${feedback}${sprint ? '' : progress}</p>
         ${review ? ui.recap(game.record, true) : ''}
         <div class="actions">
           ${review ? `<a class="link" href="${href('mistakes')}">错题本</a>` : next ? `<a class="btn primary" href="${lessonLink(next.id)}">学习下一节${icon('arrow', 18)}</a>` : `<a class="btn primary" href="${href('practice')}">练习中心</a>`}
@@ -694,7 +695,7 @@
       ${
         answered
           ? `<div role="status" class="explain ${q.good ? 'correct' : 'incorrect'}"><strong>${feedback}</strong>${practice.rationale(q)}</div>
-          ${ui.feedback(q)}
+          ${sprint ? sprint.provenance(q) : ''}${ui.feedback(q)}
           <div class="advance"><button class="btn primary" id="advance" data-act="advance">${index + 1 === total ? '查看结果' : '下一题'}${icon('arrow', 18)}</button></div>`
           : ''
       }
@@ -778,34 +779,32 @@
       '我的学习记录',
       `<div class="profile">
     <div><img alt="" src="assets/avatar.svg"><b>${course.subject} · ${course.grade} · ${course.edition}</b></div>
-    ${window.courses.length > 1 ? `<div class="subjects">${window.courses.map((c) => `<a class="link" href="#/${c.id}/home">${c.subject} · ${c.grade}</a>`).join('')}</div>` : ''}
+    ${shelf.trigger(course)}
     <p>已学 ${doneCount(lessons)} / ${lessons.length} 节</p>${bar(doneCount(lessons), lessons.length)}
     <section><a href="${href('practice')}"><b>${state.answered}</b>累计答题</a>
     <a href="${href('practice')}"><b>${state.answered ? pct(state.correct, state.answered) + '%' : '—'}</b>正确率</a>
     <a href="${href('mistakes')}"><b>${state.errors.length}</b>待复习</a>
     <button data-act="favorites"><b>${state.fav.length}</b>收藏卡片</button></section>
     ${atlas.total ? `<a class="profile-atlas" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 17)}已掌握 ${atlas.known} / ${atlas.total} 处　${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '查看图鉴'}${icon('right', 16)}</a>` : ''}
+    ${labs.profile()}
     <div class="profile-links"><a href="${href('report')}" class="link">${icon('chart', 18)}学习报告</a><button class="link" data-act="plan">${icon('tune', 17)}每日目标</button><button class="link" data-act="backup">${icon('file', 17)}备份与恢复</button></div>
     <small>${$('storage-info').textContent}。标记学完或做完本节随堂练习，即可记录学习进度。</small></div>`,
     );
   }
-  function updateResults(value) {
-    const key = (s) =>
-      s
-        .normalize('NFKC')
-        .toLowerCase()
-        .replace(/[‘’]/g, "'")
-        .replace(/[\s《》·]/g, '');
-    const kw = key(value);
-    const contains = (text) => key(text).includes(kw);
+  function subjectResults(subject, kw, contains) {
+    const { lessons, chapters, model } = shelf.get(subject);
+    const { concepts } = model;
+    const info = shelf.info(subject);
+    const prefix = '#/' + subject.id + '/';
+    const label = i => subject.sprint ? '专题' + cn(i+1) : '第' + cn(i+1) + '章';
     const rows = lessons
-      .filter((l) => contains(l.name) || contains(chapters[l.i].name))
+      .filter((l) => contains(l.name) || contains(chapters[l.i].name) || (l.subtitle && contains(l.subtitle)))
       .map((l) => ({ l, title: l.name, desc: label(l.i) + ' · ' + chapters[l.i].name }));
     const points = [];
     const worked = [];
     if (kw) {
       for (const p of concepts) {
-        const hit = ui.guide.search(p, contains);
+        const hit = ui.guide.search(p, contains) || (subject.sprint && window.ChineseSprint.search(subject, p, contains));
         if (hit)
           points.push({
             l: p.l,
@@ -870,23 +869,56 @@
         ? [{ l, title: '情景对话 · ' + title, desc: (hit || turns[0]).reply, icon: 'book', anchor: 'dialogue' }]
         : [];
     }) : [];
-    const phrases = kw && course.id === 'english' ? window.Phrases.search(lessons, contains) : [];
-    const found = [...rows, ...scenes, ...phrases, ...activities, ...plates, ...worked, ...points];
+    const tasks = kw ? lessons.filter(l=>l.lab && (contains(info.lab + l.lab.title + l.lab.intro) || contains('互动任务'+l.name)))
+      .map(l=>({l, title:info.lab+' · '+l.lab.title, desc:l.lab.intro, icon:info.symbol, url:prefix+'lab/'+l.id})) : [];
+    if (kw && [info.name, subject.subject, subject.edition].some(contains)) {
+      rows.unshift({title:subject.subject+' · 学习首页',desc:info.scope,icon:'home',url:prefix+'home'});
+    }
+    const phrases = kw && subject.id === 'english' && window.Phrases ? window.Phrases.search(lessons, contains) : [];
+    return [...rows, ...scenes, ...phrases, ...activities, ...tasks, ...plates, ...worked, ...points].map(r=>({
+      ...r, subject, url:r.url || prefix + 'lesson/' + r.l.id + (r.anchor ? '/' + r.anchor : ''),
+    }));
+  }
+  function updateResults(value) {
+    const key = (s) =>
+      s.normalize('NFKC').toLowerCase().replace(/[‘’]/g, "'").replace(/[\s《》·]/g, '');
+    const kw = key(value);
+    const contains = text => key(text).includes(kw);
+    const filter = modal.querySelector('[data-find][aria-pressed="true"]')?.dataset.find || course.id;
+    const across = filter === 'all';
+    const list = across ? [course, ...shelf.courses.filter(c=>c!==course)] : [shelf.lookup(filter)];
+    const found = list.flatMap(c => subjectResults(c, kw, contains));
+    if (across && kw) found.sort((a,b) => Number(contains(b.title)) - Number(contains(a.title)));
+    $('results').scrollTop = 0;
     $('results').innerHTML = found.length
       ? found
           .map(
             (r) =>
-              `<a href="${r.url || lessonLink(r.l.id) + (r.anchor ? '/' + r.anchor : '')}">${icon(r.icon || 'book', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
+              `<a href="${r.url}" class="subject-${r.subject.id}">${across ? shelf.emblem(r.subject) : icon(r.icon || 'book', 18)}<div><b>${r.title}</b><small>${across ? shelf.info(r.subject).name + ' · ' : ''}${r.desc}</small></div>${icon('right', 16)}</a>`,
           )
           .join('')
-      : '<p>没有找到相关知识点，试试更短的关键词。</p>';
+      : `<p>没有找到相关内容。${across || shelf.courses.length===1 ? '试试更短的关键词。' : '<button class="search-everywhere link" type="button">搜索全部学科</button>'}</p>`;
+    $('results').querySelector('.search-everywhere')?.addEventListener('click',()=>modal.querySelector('[data-find="all"]').click());
   }
   function openSearch() {
     showModal(
       '搜索知识点',
-      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、图鉴、例题和知识点" placeholder="${course.searchHint || '搜考点、图鉴、例题、53 高频等'}"></label><div id="results"></div>`,
+      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、图鉴、例题和知识点" placeholder="${course.searchHint || '搜考点、图鉴、例题、53 高频等'}"></label>
+        ${shelf.courses.length>1 ? `<div class="subject-filters" role="group" aria-label="按学科搜索">
+          <button data-find="all" aria-pressed="false">全部</button>
+          ${shelf.courses.map(c=>`<button data-find="${c.id}" class="subject-${c.id}" aria-pressed="${c===course}">${shelf.info(c).name}</button>`).join('')}</div>` : ''}
+        <div id="results"></div>`,
     );
     const input = $('query');
+    for (const b of modal.querySelectorAll('[data-find]')) {
+      b.onclick = () => {
+        modal.querySelector('[data-find][aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+        b.setAttribute('aria-pressed','true');
+        input.placeholder = b.dataset.find === 'all' ? '搜课文、互动任务、图鉴和知识点' : shelf.lookup(b.dataset.find).searchHint || '搜考点、图鉴、例题、53 高频等';
+        updateResults(input.value);
+        input.focus();
+      };
+    }
     input.oninput = () => updateResults(input.value);
     input.onkeydown = (e) => {
       if (e.key === 'Enter' && !e.isComposing) $('results').querySelector('a')?.click();
@@ -902,17 +934,25 @@
     return i === -1;
   }
   function navigate() {
+    if (typeof releaseLab === 'function') releaseLab();
+    releaseLab = null;
     if ($('dialogue') || route === 'phrases') window.EnglishDialogue.stop();
     const withinMap =
-      route === 'atlas' &&
+      ['atlas', 'lab'].includes(route) &&
       main.querySelector('.trail-map') &&
-      location.hash.startsWith(href('atlas') + '/');
+      location.hash.startsWith(href(route) + '/');
     const previousY = window.scrollY;
     const mapFocus = withinMap && document.activeElement?.closest('.trail-filter a,.trail-map a');
     modal.close();
-    const [, cid, page = 'home', id, anchor] = location.hash.split('/');
-    const selected = window.courses.find((c) => c.id === cid) || window.courses[0];
+    let [, cid, page = 'home', id, anchor] = location.hash.split('/');
+    const selected = shelf.lookup(cid);
     if (course !== selected) setCourse(selected);
+    // Give the first history entry a stable subject before the learner switches tabs.
+    if (!cid || selected.id !== cid) {
+      history.replaceState(null, '', href());
+      page = 'home';
+      id = anchor = undefined;
+    }
     if (
       !['mistakes', 'quiz'].includes(page) ||
       (page === 'quiz' && !['errors', 'due'].includes(id) && !id?.startsWith('q-'))
@@ -921,44 +961,51 @@
     route = page;
     param = id;
     const l = lessons.find((l) => l.id === id);
-    if (
-      !(course.id === 'english' && page === 'phrases') &&
-      !['home', 'atlas', 'cards', 'practice', 'mistakes', 'lesson', 'quiz', 'report', 'recall'].includes(
-        page,
-      ) ||
-      (page === 'atlas' && !trail.enabled) ||
-      (page === 'lesson' && !l)
-    )
+    const pages = new Map((sprint?.nav || nav).map(([key,title])=>[key,title]));
+    if (!trail.enabled) pages.delete('atlas');
+    if (course.id === 'english' && window.Phrases) pages.set('phrases', '背句学英语');
+    if (labs.enabled) pages.set('lab', l?.lab?.title || labs.title);
+    if (l) pages.set('lesson', l.name);
+    pages.set('recall', '回忆自测');
+    pages.set('report', '学习报告');
+    pages.set('quiz', '练习');
+    if (!pages.has(route)) {
       route = 'home';
-    document.title =
-      (route === 'phrases' ? '背句学英语' : route === 'recall'
-        ? '回忆自测'
-        : route === 'report'
-          ? '学习报告'
-          : route === 'lesson'
-            ? l.name
-            : route === 'quiz'
-              ? '练习'
-              : nav.find((p) => p[0] === route)[1]) +
-      ' · ' +
-      course.subject +
-      ' · 青芽自习室';
+      history.replaceState(null, '', href());
+    }
+    document.title = pages.get(route) + ' · ' + course.subject + ' · 青芽自习室';
     renderHeader();
     main.className = 'wrap page-' + route;
     const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
     if (route === 'lesson') renderLesson(l, atlas);
     else if (route === 'phrases') window.Phrases.render({ main, lessons, state, model, save, icon, id });
-    else if (route === 'atlas') trail.render(id);
+    else if (route === 'atlas') {
+      trail.render(id);
+      main.insertAdjacentHTML('afterbegin', labs.counterpart(false));
+    }
+    else if (route === 'lab') {
+      if (l?.lab) releaseLab = labs.mount(l, anchor);
+      else labs.render(id);
+    }
     else if (route === 'recall') recall.start(id || 'daily');
     else if (route === 'report') main.innerHTML = ui.report();
-    else if (route === 'cards') renderCards();
+    else if (route === 'papers') sprint.papers(id, anchor);
+    else if (route === 'cards') {
+      if (sprint && id) {
+        cardScope = model.concepts.some(p => model.matches(p, id)) ? id : 'all';
+        guideFilter = Object.hasOwn(sprint.names, anchor) ? anchor : 'all';
+        cardMode = 'all';
+        onlyFav = allOpen = false;
+      }
+      renderCards();
+    }
     else if (route === 'practice') renderPractice();
     else if (route === 'mistakes') renderMistakes();
     else if (route === 'quiz') startQuiz(id);
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
-    if (withinMap && route === 'atlas') {
+    if (withinMap && main.querySelector('.trail-map')) {
       window.scrollTo(0, Math.min(previousY, main.querySelector('.trail-map').offsetTop));
       if (mapFocus)
         main
@@ -1074,7 +1121,7 @@
         }
         const covered = !!main.querySelector('.meaning[hidden]');
         all.setAttribute('aria-pressed', String(covered));
-        all.innerHTML = covered ? icon('eye', 17) + '显示全部释义' : icon('hide', 17) + '遮住释义';
+        all.innerHTML = (covered ? icon('eye', 17) + '显示全部' : icon('hide', 17) + '遮住') + (sprint ? '方法' : '释义');
         break;
       }
       case 'cover': {
@@ -1112,6 +1159,9 @@
         break;
       case 'profile':
         profile();
+        break;
+      case 'subjects':
+        shelf.open(course, state);
         break;
       case 'close':
         modal.close();

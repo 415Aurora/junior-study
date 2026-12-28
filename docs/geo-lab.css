@@ -1,0 +1,290 @@
+/* 地理操作任务，图上可直接标记，页下的坐标和读数始终可见。 */
+.geolab-body {
+  --geo-deep: #175e63;
+  --geo-text: #294b43;
+  --geo-copper: #a24824;
+  max-width: 690px;
+  margin: 18px auto 0;
+  color: var(--geo-text);
+  font-size: 15px;
+  line-height: 1.65;
+  container-type: inline-size;
+}
+.geolab-figure {
+  margin: 0;
+}
+.geolab-scene {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  margin-inline: auto;
+  user-select: none;
+  font-family: inherit;
+}
+.geolab-scene[data-gesture] {
+  cursor: pointer;
+}
+.geolab-scene[data-gesture='x'] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.geolab-scene[data-gesture='xy'] {
+  cursor: crosshair;
+  touch-action: none;
+}
+.geolab-scene .geolab-art {
+  pointer-events: none;
+}
+.geolab-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 620px;
+  margin: 6px auto 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.geolab-caption {
+  color: #465f57;
+}
+.geolab-figure small {
+  flex: none;
+  color: #597069;
+  font-size: 12px;
+}
+.geolab-tools {
+  max-width: 620px;
+  margin-inline: auto;
+}
+.geolab-control {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  border-top: 1px solid #d7e3d9;
+  padding: 6px 0;
+}
+.geolab-name {
+  font-weight: 600;
+}
+.geolab-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 10px;
+}
+.geolab-options button,
+.geolab-body .geolab-step,
+.geolab-buttons button {
+  font: inherit;
+  min-height: 44px;
+  color: var(--geo-deep);
+  font-weight: 600;
+}
+.geolab-options button {
+  padding-inline: 6px;
+  position: relative;
+  text-wrap: balance;
+}
+.geolab-options button[aria-pressed='true'] {
+  color: #114d52;
+  background: linear-gradient(transparent 57%, #c4e6d2 57%, #c4e6d2 80%, transparent 80%) no-repeat
+    center / 5.8em 100%;
+}
+.geolab-options button[aria-pressed='true']::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  vertical-align: 0.2em;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.geolab-range {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px 6.5em;
+  align-items: center;
+  gap: 6px;
+}
+.geolab-range input {
+  width: 100%;
+  height: 42px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #206f72;
+  min-width: 0;
+}
+.geolab-body .geolab-step {
+  font-size: 22px;
+  line-height: 1;
+  border-radius: 50%;
+}
+.geolab-body .geolab-step:disabled {
+  color: #98a69f;
+}
+.geolab-readout {
+  color: var(--geo-copper);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.geolab-buttons {
+  border-top: 1px solid #d7e3d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 4cqw, 32px);
+  padding-top: 14px;
+  flex-wrap: wrap;
+}
+.geolab-buttons .geolab-check {
+  background: var(--geo-deep);
+  color: #fffdf2;
+  padding-inline: 22px;
+  border-radius: 8px;
+  min-width: 7em;
+}
+.geolab-buttons .geolab-check:disabled {
+  color: var(--geo-deep);
+  background: #d3eadc;
+}
+.geolab-buttons .geolab-reset {
+  color: #4e6a62;
+  font-weight: 500;
+}
+.geolab-clue,
+.geolab-feedback:not(:empty) {
+  scroll-margin-block: 15px;
+  margin: 12px auto 0;
+  padding-left: 12px;
+  border-left: 3px solid #dfb465;
+  max-width: 620px;
+  line-height: 1.75;
+}
+@media (max-width: 700px) {
+  .geolab-clue,
+  .geolab-feedback:not(:empty) {
+    scroll-margin-block-end: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+.geolab-feedback[data-correct='false'] {
+  border-color: #c96c46;
+  color: #874125;
+}
+.geolab-feedback[data-correct='true'] {
+  border-color: #4f9876;
+  color: #195d49;
+}
+.geolab-body button:focus-visible,
+.geolab-body input:focus-visible {
+  outline: 3px solid #208183;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .geolab-options button:hover,
+  .geolab-step:not(:disabled):hover {
+    background-color: #e3f3e9;
+  }
+  .geolab-buttons button:not(.geolab-check):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .geolab-buttons .geolab-check:not(:disabled):hover {
+    background: #124c50;
+  }
+}
+@container (max-width: 460px) {
+  .geolab-control {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 5px 3px;
+    column-gap: 0;
+  }
+  .geolab-name {
+    font-size: 14px;
+    color: #50635c;
+  }
+  .geolab-options {
+    column-gap: 3px;
+  }
+  .geolab-options button {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .geolab-range {
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    gap: 4px;
+    position: relative;
+  }
+  .geolab-readout {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+  }
+  .geolab-buttons .geolab-check {
+    padding-inline: 10px;
+    min-width: 6em;
+  }
+  .geolab-buttons button {
+    font-size: 14px;
+  }
+  .geolab-figure figcaption {
+    font-size: 13px;
+  }
+}
+@container (min-width: 278px) and (max-width: 460px) {
+  .geolab-control.geolab-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+}
+@container (max-width: 310px) {
+  .geolab-options button {
+    padding-inline: 3px;
+  }
+  .geolab-buttons {
+    gap: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .geolab-options button[aria-pressed='true'],
+  .geolab-buttons .geolab-check {
+    outline: 2px solid ButtonText;
+  }
+}
+.geolab-pulse {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .geolab-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: geolab-pulse 0.65s ease-out both;
+  }
+  .geolab-feedback[data-correct],
+  .geolab-clue:not([hidden]) {
+    animation: geolab-note 0.22s ease-out both;
+  }
+}
+@keyframes geolab-pulse {
+  from {
+    opacity: 0.8;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+@keyframes geolab-note {
+  from {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
