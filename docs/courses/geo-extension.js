@@ -6,6 +6,7 @@
   course.resources = [
     ['geo-review.html', '分章读图卷', '六组情境 · 30 道题 · 可打印', 'map'],
     ['geo-climate.html', '世界气候对照图', '任选两站 · 对比全年气温和降水', 'chart'],
+    ['geo-exam.html', '期末综合自测', '覆盖 16 节 · 百分制 · 按失分点复习', 'pen'],
   ];
   course.focusHint = '“加练”覆盖每节全部考点。“读图”围绕一份材料连做 5 题。两者都计入学习报告，完成后不会自动将整节标为学完。';
   for (const l of course.chapters.flatMap(c => c.lessons)) {
