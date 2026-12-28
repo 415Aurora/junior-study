@@ -5,6 +5,8 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
   const totals = {};
   for (const q of model.questions) if (q.topic) totals[q.topic.id] = (totals[q.topic.id] || 0) + 1;
   const topics = model.concepts.filter((p) => p.guide);
+  const hasBooks = topics.some(p => p.guide.refs.length);
+  const filterLabel = hasBooks ? '复习等级或教辅标记' : '复习等级';
   const detail = ({ book, page, mark, theme }) =>
     `《${book}》${book === '53' ? page : '第 ' + page + ' 页'} · ${mark} · ${theme}`;
   const summary = (p) => {
@@ -68,9 +70,10 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     return `<section class="guide-start" aria-label="本节学习建议"><strong>${icon('bolt', 18)}先掌握这 ${points.length} 个考点</strong>
     <div class="guide-index">${points.map((p) => `<a href="${pointURL(p)}"><span>${String(p.i + 1).padStart(2, '0')}</span>${p.name}</a>`).join('')}</div>
     <div class="guide-drill">${l.walkthrough ? `<a href="${href('lesson', l.id)}/worked">例题精讲${icon('down', 14)}</a>` : ''}${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
-    <details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
+    ${hasBooks ? `<details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
     <p>本站按苏教版学习顺序给出建议。先学“优先掌握”，再用“巩固理解”练应用，有余力时看“拓展了解”。</p>
-    <p>${hasRefs ? '《53》的“高频、重点、难点、重难”和《必刷题》的“技巧点拨、归纳总结、易错警示”等沿用人教版教辅的主题标记。点开页码可查主题。高频不代表本校考查概率。' : '本节没有匹配到《53》或《必刷题》的明确主题标记，按苏教版教材内容安排复习。'}</p></details></section>`;
+    <p>${hasRefs ? '《53》的“高频、重点、难点、重难”和《必刷题》的“技巧点拨、归纳总结、易错警示”等沿用人教版教辅的主题标记。点开页码可查主题。高频不代表本校考查概率。' : '本节没有匹配到《53》或《必刷题》的明确主题标记，按苏教版教材内容安排复习。'}</p></details>`
+      : '<small>先学优先考点，再用变式题巩固理解。复习等级是本站的学习建议。</small>'}</section>`;
   }
   function worked(l) {
     const w = l.walkthrough;
@@ -130,7 +133,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     ),
   );
   function options(list, filter) {
-    return `<option value="all">全部等级与标记</option>${groups
+    return `<option value="all">${hasBooks ? '全部等级与标记' : '全部等级'}</option>${(hasBooks ? groups : groups.slice(0, 1))
       .map(
         ([name, items]) =>
           `<optgroup label="${name}">${items
@@ -144,7 +147,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
   }
   function picker(list, filter) {
     if (!topics.length) return '';
-    return `<select id="guide-filter" aria-label="按复习等级或教辅标记筛选">${options(list, filter)}</select>`;
+    return `<select id="guide-filter" aria-label="按${filterLabel}筛选">${options(list, filter)}</select>`;
   }
   const quizLink = (scope, filter, limit = 5) => {
     const n = model.mixPool(scope, 'all', filter).length;
@@ -175,5 +178,5 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     if (ref) return { anchor: 'refs', desc: detail(ref) };
     if (p.example?.some(contains)) return { anchor: 'example', desc: p.example.join(' ') };
   }
-  return { card, marks, example, intro, worked, picker, search, names, options, quick, quizLink };
+  return { card, marks, example, intro, worked, picker, search, names, options, quick, quizLink, filterLabel };
 };

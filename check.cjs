@@ -260,7 +260,8 @@ for (const c of window.courses) {
             id,
           );
         if (kind === 'diagram') {
-          if (q.figure) assert.ok(window.challengeFigure.ids.includes(q.figure), id);
+          if (q.usePlate) assert.ok(l.plate?.svg && l.plate.alt && practice.media(q).includes(l.plate.svg), id);
+          else if (q.figure) assert.ok(window.challengeFigure.ids.includes(q.figure), id);
           else assert.ok(window.studyFigure.ids.includes(l.id), id);
         }
       }

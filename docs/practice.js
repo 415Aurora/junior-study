@@ -78,6 +78,7 @@
     ['length', 1e6, '毫米', 'mm'],
     ['length', 1e7, '厘米', 'cm'],
     ['length', 1e9, '米', 'm'],
+    ['length', 1e12, '千米', '公里', 'km'],
     ['area', 1, '平方米', 'm2', '平方公尺'],
     ['area', 10000, '公顷', 'hm2', 'ha'],
     ['area', 1e6, '平方千米', '平方公里', 'km2'],
@@ -91,6 +92,9 @@
     ['time', 60, '小时', 'h'],
     ['ratio', 1, '%', '百分比'],
     ['points', 1, '个百分点'],
+    ['density', 1, '人/平方千米', '人/平方公里', '人/km2'],
+    ['permille', 1, '‰'],
+    ['angle', 1, '°'],
   ];
   const unitMap = new Map(
     units.flatMap(([type, factor, ...names]) => names.map((name) => [name, { type, factor }])),
@@ -163,6 +167,7 @@
       .replace(/\s+/g, '')
       .replace(/[。.]$/, '');
     if (actual.startsWith('百分之') && field === '%') actual = actual.slice(3) + '%';
+    if (field === '°') actual = actual.replace(/度$/, '°');
     const suffix = suffixes.find((s) => actual.endsWith(s)) || '';
     if (suffix) actual = actual.slice(0, -suffix.length);
     const from = unitMap.get(suffix),
@@ -205,6 +210,8 @@
   }
   function media(q) {
     if (q.kind === 'graph') return window.studyChart(q);
+    if (q.kind === 'diagram' && q.usePlate)
+      return `<svg class="study-figure" role="img" aria-label="${q.l.plate.alt}" viewBox="85 0 330 330">${q.l.plate.svg}</svg>`;
     if (q.kind === 'diagram')
       return q.figure ? window.challengeFigure(q.figure) : window.studyFigure(q.l.id);
     if (q.kind === 'reading')
@@ -298,7 +305,7 @@
         .map((s, i) => {
           const picked = done && q.values.includes(s);
           const status = done ? (key.includes(s) ? 'correct' : picked ? 'incorrect' : '') : '';
-          return `<label class="${status}"><input type="checkbox" name="choice" value="${i}" ${picked ? 'checked' : ''} ${done ? 'disabled' : ''}><span>${'ABCDE'[i]}. ${s}</span>${status ? `<small>${status === 'incorrect' ? '误选' : picked ? '选对' : '漏选'}</small>` : ''}</label>`;
+          return `<label class="${status}"><input type="checkbox" name="choice" value="${i}" ${picked ? 'checked' : ''} ${done ? 'disabled' : ''}><span>${String.fromCharCode(65 + i)}. ${s}</span>${status ? `<small>${status === 'incorrect' ? '误选' : picked ? '选对' : '漏选'}</small>` : ''}</label>`;
         })
         .join('')}</div>`;
       return done ? body : inputs(body);

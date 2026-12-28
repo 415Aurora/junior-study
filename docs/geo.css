@@ -1,0 +1,41 @@
+[data-course="geo7a"] .hero {background:#ebf5e4}
+[data-course="geo7a"] .lesson-heading::after,
+[data-course="geo7a"] .page-title::after {
+  background-image:url(assets/geo-chapters.svg);
+  width:100px; height:100px; background-size:300% 200%; background-position:0 0;
+}
+[data-course="geo7a"] .lesson-heading::after {opacity:.8; right:3%}
+[data-course="geo7a"] .sources>small, .lesson-links small {display:block}
+[data-course="geo7a"] .sources>strong {display:flex;align-items:center}
+[data-course="geo7a"] .guide-start small {color:var(--muted);line-height:1.7}
+[data-course="geo7a"] .lesson .point h3>span {flex-shrink:0}
+[data-course="geo7a"] .edition {flex-wrap:wrap}
+.profile .subjects {border-block:1px solid var(--line);padding-block:13px;row-gap:14px}
+.profile .subjects a {font-size:14px}
+.fieldwork, .lesson-refs {margin-block:12px}
+.fieldwork {padding:16px 0;border-block:1px solid var(--line);line-height:1.85}
+.fieldwork summary,.lesson-refs summary {display:flex;align-items:center;color:var(--green);gap:8px;font-size:15px;cursor:pointer}
+.fieldwork>summary {font-size:17px;font-weight:600}
+.fieldwork>summary>.icon:first-child {margin:0;transform:none}
+.fieldwork ol,.lesson-links {padding-left:22px;margin-block:12px}
+.fieldwork li {margin-bottom:7px}
+.fieldwork>small,.lesson-links small {font-size:14px;color:var(--muted)}
+.fieldwork p {margin:12px 0}
+.fieldwork details {padding:10px 16px;background:#eff6e9;border-radius:8px}
+.lesson-links a {color:var(--green);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.lesson-links li {line-height:1.7;margin-top:8px}
+.lesson-links {list-style:disc}
+.lesson-link.field-link {color:#24704e;font-size:13px}
+.field-index {margin-top:36px}
+.field-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:clamp(24px,3vw,48px)}
+.field-list a {border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:17px 5px;line-height:1.6}
+.field-list small {grid-column:1 / -1;color:var(--muted);font-size:13px}
+.field-list a:hover,.field-list .icon {color:var(--green)}
+.field-list span {font-size:16px;font-weight:600;text-wrap:balance}
+.field-index .lesson-refs {border-top:1px solid var(--line);padding-top:20px}
+[data-course="geo7a"] .lesson .meta {flex-wrap:wrap}
+@media(max-width:640px){
+  [data-course="geo7a"] .page-title::after {width:66px;height:66px}
+  [data-course="geo7a"] .hero .edition {font-size:12px;gap:5px}
+  [data-course="geo7a"] .intro h1 {font-size:clamp(27px,7.5vw,35px)}
+}

@@ -91,6 +91,7 @@
   }
   function setCourse(c) {
     course = c;
+    document.documentElement.dataset.course = c.id;
     document.documentElement.style.setProperty('--cover', 'url(' + c.cover + ')');
     key = 'qingya.study.v1.' + c.id;
     chapters = c.chapters.map((ch, i) => ({
@@ -146,13 +147,24 @@
     <button class="user" data-act="profile" aria-label="我的学习记录"><img src="assets/avatar.svg" alt=""></button>
   </div></div>`;
   }
+  function fieldworkIndex() {
+    const list = lessons.filter(l => l.activity);
+    if (!list.length) return '';
+    return `<section class="field-index">
+      <div class="section-head"><h2>${icon('map',24)}探究与实践</h2></div>
+      <div class="field-list">${list.map(l => `<a href="${lessonLink(l.id)}/fieldwork">
+        <small>${label(l.i)} · 第 ${l.activity.page} 页</small>
+        <span>${l.activity.name}</span>${icon('right',17)}</a>`).join('')}</div>
+      ${course.readings?.length ? `<details class="lesson-refs"><summary>教材与课程依据 ${icon('down',15)}</summary><ul class="lesson-links">${course.readings.map(readingLink).join('')}</ul></details>` : ''}
+    </section>`;
+  }
   function renderHome() {
     const last = lessons.find((l) => l.id === state.last && !completed(l)) || nextLesson(lessons);
     const finished = doneCount(lessons) === lessons.length;
     main.innerHTML = `<section class="hero">
     <div class="scenery" style="background-image:url(${course.cover})"></div>
     <div class="intro">
-      ${window.courses.length > 1 ? '<button class="edition" data-act="profile">' : '<div class="edition">'}${icon('book', 17)}${course.grade}<i></i>${course.subject}<i></i>${course.edition}${window.courses.length > 1 ? icon('down', 15) + '</button>' : '</div>'}
+      ${window.courses.length > 1 ? '<button class="edition" data-act="profile" title="切换课程">' : '<div class="edition">'}${icon('book', 17)}${course.grade}<i></i>${course.subject}<i></i>${course.edition}${course.term ? ' ' + course.term : ''}${window.courses.length > 1 ? icon('down', 15) + '</button>' : '</div>'}
       <h1>${course.title[0]}<em>${course.title[1]}<svg viewBox="0 0 126 17" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12Q58 -3 122 8Q126 9 122 14Q52 8 4 17Q-2 17 3 12" fill="#f9cc56"/></svg></em>${course.title[2]}</h1>
       <p>${course.intro}</p>
       <div class="actions"><a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a><a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a></div>
@@ -166,7 +178,7 @@
       <div class="switch">${['grid', 'list'].map((v, i) => `<button title="${i ? '列表' : '网格'}视图" aria-label="${i ? '列表' : '网格'}视图" aria-pressed="${v === state.view}" data-act="view" data-id="${v}">${icon(v, 18)}</button>`).join('')}</div>
     </div>
     <div class="chapters ${state.view}">${chapters.map(chapterCard).join('')}</div>
-  </section>`;
+  </section>${fieldworkIndex()}`;
   }
   function chapterCard(ch) {
     const total = ch.lessons.length,
@@ -222,6 +234,16 @@
         <div id="meaning-${i}" class="meaning">${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}${recall.noteText(id)}</div>
       </section>`;
   }
+  const readingLink = ([title, url, location]) =>
+    `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a><small>${location}</small></li>`;
+  function fieldwork(task) {
+    if (!task) return '';
+    return `<details class="fieldwork" id="fieldwork"><summary>${icon('map',19)}<span>探究与实践 · ${task.name}</span>${icon('down',16)}</summary>
+      <small>教材第 ${task.page} 页 · 同主题任务</small><p>${task.prompt}</p>
+      <ol>${task.steps.map(step => `<li>${step}</li>`).join('')}</ol>
+      <details><summary>对照参考思路 ${icon('down',15)}</summary><p>${task.example}</p></details>
+      <ul class="lesson-links">${readingLink(task.source)}</ul></details>`;
+  }
   function renderLesson(l, part) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
@@ -238,7 +260,7 @@
           (
             c,
           ) => `<details ${c.i === l.i ? 'open' : ''}><summary>${label(c.i)}　${c.name}${icon('down', 16)}</summary>
-        ${c.lessons.map((a) => `<a class="lesson-link" href="${lessonLink(a.id)}" ${a === l ? 'aria-current="page"' : ''}><span>${a.j + 1}. ${a.name}</span>${completed(a) ? icon('check', 17) : ''}</a>`).join('')}</details>`,
+        ${c.lessons.map((a) => `<a class="lesson-link" href="${lessonLink(a.id)}" ${a === l ? 'aria-current="page"' : ''}><span>${a.j + 1}. ${a.name}</span>${completed(a) ? icon('check', 17) : ''}</a>${a.activity ? `<a class="lesson-link field-link" href="${lessonLink(a.id)}/fieldwork"><span>实践 · ${a.activity.name}</span></a>` : ''}`).join('')}</details>`,
         )
         .join('')}
     </aside>
@@ -255,6 +277,7 @@
           ? `<div class="sources"><strong>${icon('book', 17)}对照复习</strong>
       ${l.reference.workbook ? `<p>《初中必刷题 · 狂K重点》 第 ${l.reference.workbook} 页<br>《53 初中同步 · 吃透重难点》 ${l.reference.review} 页</p>` : ''}
       <small>${l.reference.topics}</small>
+      ${l.sources?.length ? `<details class="lesson-refs"><summary>本节资料与出处 ${icon('down',15)}</summary><ul class="lesson-links">${l.sources.map(readingLink).join('')}</ul></details>` : ''}
       ${
         l.summary
           ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查 · ${l.summary.title}${icon('down', 16)}</summary>
@@ -273,6 +296,7 @@
       ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       <details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>
+      ${fieldwork(l.activity)}
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
       ${bundleLinks(l, 'bottom')}</div>
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : '返回章节学习'}${icon('arrow', 18)}</a>
@@ -408,7 +432,7 @@
       <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
       <div class="builder-fields ${concepts.some((c) => c.guide) ? 'with-guide' : ''}">
       <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
-      ${concepts.some((c) => c.guide) ? '<label>复习等级或教辅标记<select id="quiz-guide"></select></label>' : ''}
+      ${concepts.some((c) => c.guide) ? `<label>${ui.guide.filterLabel}<select id="quiz-guide"></select></label>` : ''}
       <label>题型<select id="kind"></select></label>
       <label>每组题量<select id="amount"></select></label>
       <a id="begin" class="btn primary">开始练习${icon('arrow', 18)}</a>
@@ -831,7 +855,9 @@
               });
         }
       }
-    const found = [...rows, ...plates, ...worked, ...points];
+    const activities = kw ? lessons.filter(l => l.activity && contains('探究与实践' + l.activity.name))
+      .map(l => ({ l, title: '探究与实践 · ' + l.activity.name, desc: l.activity.prompt, icon: 'map', anchor: 'fieldwork' })) : [];
+    const found = [...rows, ...activities, ...plates, ...worked, ...points];
     $('results').innerHTML = found.length
       ? found
           .map(
@@ -844,7 +870,7 @@
   function openSearch() {
     showModal(
       '搜索知识点',
-      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、图鉴、例题和知识点" placeholder="搜考点、图鉴、例题、53 高频等"></label><div id="results"></div>`,
+      `<label class="input">${icon('search')}<input type="search" id="query" autocomplete="off" aria-label="搜索课程、图鉴、例题和知识点" placeholder="${course.searchHint || '搜考点、图鉴、例题、53 高频等'}"></label><div id="results"></div>`,
     );
     const input = $('query');
     input.oninput = () => updateResults(input.value);
@@ -939,6 +965,11 @@
       target.open = true;
       target.scrollIntoView({ block: 'start' });
       target.querySelector('summary').focus({ preventScroll: true });
+    }
+    if (route === 'lesson' && anchor === 'fieldwork' && $('fieldwork')) {
+      $('fieldwork').open = true;
+      $('fieldwork').scrollIntoView({ block: 'start' });
+      $('fieldwork').querySelector('summary').focus({ preventScroll: true });
     }
     const point = anchor?.match(/^(point|example|refs)-(\d+)$/);
     if (route === 'lesson' && point) {
