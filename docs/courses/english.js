@@ -34,6 +34,10 @@
     }));
     return {
       ...body, id, name, subtitle, language: 'en', scene: window.englishScenes[id],
+      phrases: (window.englishPhrases?.[id] || []).map((row, i) => {
+        const [line, meaning, grammar, pattern, word, task, gap, cue, why] = row;
+        return { id: id + '-' + (i + 1), line, meaning, grammar, pattern, word, task, gap, cue, why };
+      }),
       points: concepts.map(c => c.slice(0, 2)),
       prompts: concepts.map(c => c[2]),
       examples: concepts.map(c => c.slice(3, 5)),
@@ -48,7 +52,7 @@
     id: 'english', subject: '英语', grade: '通用', edition: '生活英语',
     title: ['用', '英语', '聊生活'],
     intro: '在海边小镇交朋友、问路，讲讲你的故事。',
-    searchHint: '搜点餐、问路、I’d like、情景对话等',
+    searchHint: '搜背句、固定搭配、问路、I’d like 等',
     cover: 'assets/english-bay.svg',
     illustrations: 'assets/english-chapters.svg',
     chapters: catalog.map(([name, entries]) => ({ name, lessons: entries.map(lesson) })),

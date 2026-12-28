@@ -11,12 +11,68 @@ window.EnglishDialogue = (() => {
     message.textContent = '';
     if (cancel) controller.abort();
   }
+  const sound = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>';
+  const hasPack = () => !!(window.EnglishVoice && window.AudioContext && window.WebAssembly && window.DecompressionStream);
+  const available = () => hasPack() || !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  async function speak(button, text, message, slow, reply = 0) {
+    const offline = hasPack();
+    const same = active?.button === button;
+    stop();
+    if (same) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    active = { button, controller, message };
+    button.classList.add('speaking');
+    button.setAttribute('aria-pressed', 'true');
+    message.textContent = '';
+    let voices = [];
+    try {
+      voices = window.speechSynthesis?.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)) || [];
+    } catch { /* The bundled voices also work without a speech service. */ }
+    const local = voices.filter(v => v.localService);
+    const pool = local.length ? local : voices;
+    const chosen = pool[reply] || pool[0];
+    const device = () => new Promise((resolve, reject) => {
+      const voice = new SpeechSynthesisUtterance(text);
+      if (chosen) voice.voice = chosen;
+      voice.lang = chosen?.lang || 'en-US';
+      voice.rate = slow ? 0.72 : 0.95;
+      const cancel = () => {
+        speechSynthesis.cancel();
+        resolve();
+      };
+      signal.addEventListener('abort', cancel, { once: true });
+      voice.onend = resolve;
+      voice.onerror = reject;
+      speechSynthesis.speak(voice);
+    });
+    const bundled = () => {
+      message.textContent = '正在使用离线英语语音包';
+      return window.EnglishVoice.play(text, reply, slow, signal);
+    };
+    const nativeFirst = local.length > 0 || !offline;
+    try {
+      try {
+        await (nativeFirst ? device() : bundled());
+      } catch (error) {
+        if (signal.aborted) return;
+        if (nativeFirst && offline) await bundled();
+        else if (!nativeFirst && chosen) {
+          message.textContent = '正在使用设备语音';
+          await device();
+        } else throw error;
+      }
+      if (!signal.aborted) stop(false);
+    } catch {
+      if (signal.aborted) return;
+      stop(false);
+      message.textContent = '暂时无法朗读。请重试，或检查离线语音包是否完整。';
+    }
+  }
   function render(root, scene, { icon, shuffle, art }) {
     const { title, partner, turns } = scene;
     let round = 0, order, solved, plain = true, slow = false, review = false;
-    const offline = !!(window.EnglishVoice && window.AudioContext && window.WebAssembly && window.DecompressionStream);
-    const supported = offline || !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-    const sound = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>';
+    const supported = available();
     const play = (i, who) => supported
       ? `<button type="button" class="en-play" data-play="${i}" aria-pressed="false" aria-label="朗读第${Math.floor(i/2)+1}轮${who}的句子" title="朗读或停止">${sound}</button>`
       : '';
@@ -31,62 +87,10 @@ window.EnglishDialogue = (() => {
     const body = root.querySelector('.en-body');
     const message = root.querySelector('.en-audio');
     const progress = root.querySelector('.en-head b');
-    async function speak(button) {
+    function speakLine(button) {
       const i = Number(button.dataset.play);
       const t = turns[Math.floor(i / 2)];
-      const same = active?.button === button;
-      stop();
-      if (same) return;
-      const text = i % 2 ? t.reply : t.line;
-      const controller = new AbortController();
-      const { signal } = controller;
-      active = { button, controller, message };
-      button.classList.add('speaking');
-      button.setAttribute('aria-pressed', 'true');
-      message.textContent = '';
-      let voices = [];
-      try {
-        voices = window.speechSynthesis?.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)) || [];
-      } catch { /* The bundled voices also work without a speech service. */ }
-      const local = voices.filter(v => v.localService);
-      const pool = local.length ? local : voices;
-      const chosen = pool[i % 2] || pool[0];
-      const device = () => new Promise((resolve, reject) => {
-        const voice = new SpeechSynthesisUtterance(text);
-        if (chosen) voice.voice = chosen;
-        voice.lang = chosen?.lang || 'en-US';
-        voice.rate = slow ? 0.72 : 0.95;
-        const cancel = () => {
-          speechSynthesis.cancel();
-          resolve();
-        };
-        signal.addEventListener('abort', cancel, { once: true });
-        voice.onend = resolve;
-        voice.onerror = reject;
-        speechSynthesis.speak(voice);
-      });
-      const bundled = () => {
-        message.textContent = '正在使用离线英语语音包';
-        return window.EnglishVoice.play(text, i % 2, slow, signal);
-      };
-      const nativeFirst = local.length > 0 || !offline;
-      try {
-        try {
-          await (nativeFirst ? device() : bundled());
-        } catch (error) {
-          if (signal.aborted) return;
-          if (nativeFirst && offline) await bundled();
-          else if (!nativeFirst && chosen) {
-            message.textContent = '正在使用设备语音';
-            await device();
-          } else throw error;
-        }
-        if (!signal.aborted) stop(false);
-      } catch {
-        if (signal.aborted) return;
-        stop(false);
-        message.textContent = '暂时无法朗读。请重试，或检查离线语音包是否完整。';
-      }
+      return speak(button, i % 2 ? t.reply : t.line, message, slow, i % 2);
     }
     function line(i, who, en, zh, hidden = false) {
       return `<div class="en-line ${i % 2 ? 'en-you' : ''}">${play(i, who)}
@@ -143,7 +147,7 @@ window.EnglishDialogue = (() => {
     root.onclick = e => {
       const button = e.target.closest('button');
       if (!button) return;
-      if (button.hasAttribute('data-play')) return speak(button);
+      if (button.hasAttribute('data-play')) return speakLine(button);
       if (button.hasAttribute('data-pick')) return pick(button);
       if (button.matches('.en-reveal')) {
         const target = button.previousElementSibling;
@@ -160,7 +164,7 @@ window.EnglishDialogue = (() => {
         if (active) {
           const current = active.button;
           stop();
-          speak(current);
+          speakLine(current);
         }
         return;
       }
@@ -209,5 +213,5 @@ window.EnglishDialogue = (() => {
       </div>
     </section>`;
   }
-  return { render, stop, index };
+  return { render, stop, index, sound, speak, available };
 })();

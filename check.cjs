@@ -90,6 +90,15 @@ for (const c of window.courses) {
         assert.ok(l.sources?.length && l.sources.every(([title, url, use]) =>
           title && /^https:\/\//.test(url) && use), l.id + ' 缺少资料说明');
         assert.equal(l.scene.turns.length, 2, l.id);
+        assert.equal(l.phrases.length, 4, l.id);
+        for (const [i, p] of l.phrases.entries()) {
+          assert.equal(p.id, l.id + '-' + (i + 1));
+          assert.ok(Object.values(p).every(s => typeof s === 'string' && s.trim() && !/[<>]/.test(s)), p.id);
+          for (const s of [p.line, p.gap]) assert.match(s, /^[^\[\]]*\[[^\[\]]+\][^\[\]]*$/, p.id);
+          const stem = p.word.split(' · ')[0];
+          const matches = p.line.toLowerCase().match(/[a-z]+/g).filter(w => w.startsWith(stem));
+          assert.equal(matches.length, 1, p.id + ' 需要唯一的目标单词');
+        }
         for (const t of l.scene.turns) {
           assert.ok(t.goal && t.line && t.meaning && t.reply && t.translation && t.note, l.id);
           assert.equal(t.others.length, 2);

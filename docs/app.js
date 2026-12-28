@@ -126,7 +126,7 @@
         ? 'atlas'
         : route === 'recall'
           ? 'cards'
-          : route === 'lesson' || route === 'report'
+          : route === 'lesson' || route === 'report' || route === 'phrases'
             ? 'home'
             : route === 'quiz'
               ? param === 'errors' || param === 'due' || param?.startsWith('q-')
@@ -171,6 +171,7 @@
     </div>
   </section>
   ${ui.dailyPanel()}
+  ${course.id === 'english' ? window.Phrases.entry(lessons, state, icon) : ''}
   <section class="catalog">
     <div class="section-head">
       <h2>${icon('book', 26)}章节学习</h2>
@@ -268,6 +269,7 @@
       <div class="lesson-heading"><div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${l.subtitle || `${course.edition}教材 第 ${l.page} 页`}</div>
       <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
+      ${l.phrases?.length && window.Phrases ? window.Phrases.lesson(l, state, icon) : ''}
       ${l.plate ? '<div id="widget"></div>' : ''}
       ${l.widget ? '<div id="experiment"></div>' : ''}
       ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
@@ -868,12 +870,13 @@
         ? [{ l, title: '情景对话 · ' + title, desc: (hit || turns[0]).reply, icon: 'book', anchor: 'dialogue' }]
         : [];
     }) : [];
-    const found = [...rows, ...scenes, ...activities, ...plates, ...worked, ...points];
+    const phrases = kw && course.id === 'english' ? window.Phrases.search(lessons, contains) : [];
+    const found = [...rows, ...scenes, ...phrases, ...activities, ...plates, ...worked, ...points];
     $('results').innerHTML = found.length
       ? found
           .map(
             (r) =>
-              `<a href="${lessonLink(r.l.id)}${r.anchor ? '/' + r.anchor : ''}">${icon(r.icon || 'book', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
+              `<a href="${r.url || lessonLink(r.l.id) + (r.anchor ? '/' + r.anchor : '')}">${icon(r.icon || 'book', 18)}<div><b>${r.title}</b><small>${r.desc}</small></div>${icon('right', 16)}</a>`,
           )
           .join('')
       : '<p>没有找到相关知识点，试试更短的关键词。</p>';
@@ -899,7 +902,7 @@
     return i === -1;
   }
   function navigate() {
-    if ($('dialogue')) window.EnglishDialogue.stop();
+    if ($('dialogue') || route === 'phrases') window.EnglishDialogue.stop();
     const withinMap =
       route === 'atlas' &&
       main.querySelector('.trail-map') &&
@@ -919,6 +922,7 @@
     param = id;
     const l = lessons.find((l) => l.id === id);
     if (
+      !(course.id === 'english' && page === 'phrases') &&
       !['home', 'atlas', 'cards', 'practice', 'mistakes', 'lesson', 'quiz', 'report', 'recall'].includes(
         page,
       ) ||
@@ -927,7 +931,7 @@
     )
       route = 'home';
     document.title =
-      (route === 'recall'
+      (route === 'phrases' ? '背句学英语' : route === 'recall'
         ? '回忆自测'
         : route === 'report'
           ? '学习报告'
@@ -943,6 +947,7 @@
     main.className = 'wrap page-' + route;
     const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
     if (route === 'lesson') renderLesson(l, atlas);
+    else if (route === 'phrases') window.Phrases.render({ main, lessons, state, model, save, icon, id });
     else if (route === 'atlas') trail.render(id);
     else if (route === 'recall') recall.start(id || 'daily');
     else if (route === 'report') main.innerHTML = ui.report();

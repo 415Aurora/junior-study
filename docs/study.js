@@ -60,6 +60,7 @@ const Study = (() => {
   }
   function create(lessons, normalize) {
     const byLesson = new Map(lessons.map((l) => [l.id, l]));
+    const phraseIds = new Set(lessons.flatMap(l => (l.phrases || []).map(p => p.id)));
     const concepts = lessons.flatMap((l) =>
       l.points.map(([name, desc], i) => ({
         id: l.id + '-' + i,
@@ -294,6 +295,10 @@ const Study = (() => {
         notes: {},
         atlas: {},
       };
+      if (phraseIds.size) {
+        state.phrases = {};
+        for (const id of phraseIds) restoreReview(state.phrases, id, data.phrases?.[id]);
+      }
       for (const { id, plate } of lessons) {
         const saved = data.atlas?.[id];
         if (!plate || !obj(saved)) continue;
@@ -329,15 +334,17 @@ const Study = (() => {
             cards: count(v.cards),
           };
       }
-      for (const { id } of concepts) {
-        const r = data.recall?.[id];
+      function restoreReview(records, id, r) {
         if (obj(r) && validDay(r.last) && ['again', 'hard', 'good'].includes(r.grade))
-          state.recall[id] = {
+          records[id] = {
             last: r.last,
             grade: r.grade,
             stage: Math.min(count(r.stage), intervals.length),
             due: date(r.due),
           };
+      }
+      for (const { id } of concepts) {
+        restoreReview(state.recall, id, data.recall?.[id]);
         const note = string(data.notes?.[id], 500);
         if (note) state.notes[id] = note;
       }
@@ -536,6 +543,13 @@ const Study = (() => {
       const previous = state.recall[id];
       const stats = (state.days[today] ||= newDay());
       if (previous?.last !== today) stats.cards++;
+      state.recall[id] = nextReview(previous, grade, today);
+    }
+    function ratePhrase(state, id, grade, today = day()) {
+      if (!phraseIds.has(id) || !['again', 'good'].includes(grade)) return;
+      state.phrases[id] = nextReview(state.phrases[id], grade, today);
+    }
+    function nextReview(previous, grade, today) {
       let stage = 0,
         due = offset(today, 1);
       if (grade === 'good' && previous) {
@@ -548,7 +562,7 @@ const Study = (() => {
           due = previous.due;
         }
       }
-      state.recall[id] = { grade, last: today, stage, due };
+      return { grade, last: today, stage, due };
     }
     function cardFlags(state, today = day()) {
       const difficult = new Set(weak(state, today).map((g) => g.id));
@@ -635,6 +649,7 @@ const Study = (() => {
       sessionTopics,
       transfer,
       rateCard,
+      ratePhrase,
       cardFlags,
       guideMatches,
       mixPool,
