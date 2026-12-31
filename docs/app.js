@@ -5,7 +5,7 @@
   const main = $('main'),
     modal = $('modal');
   const study = window.Study;
-  let model, ui, recall, trail, sprint, labs, releaseLab;
+  let model, ui, recall, trail, sprint, labs, releaseLab, geography;
   let cardMode = 'all',
     guideFilter = 'all';
   let reviewFilters = { scope: 'all', cause: '' };
@@ -90,6 +90,7 @@
   }
   function setCourse(c) {
     course = c;
+    geography = c.id === 'geo7a';
     document.documentElement.dataset.course = c.id;
     document.documentElement.style.setProperty('--cover', 'url(' + c.cover + ')');
     ({ key, chapters, lessons, model, state } = shelf.activate(c));
@@ -143,17 +144,17 @@
   function resources() {
     if (!course.resources) return '';
     return `<section class="geo-resources" aria-label="地理专题">${course.resources.map(([url, name, hint, symbol]) =>
-      `<a href="${url}">${icon(symbol, 26)}<span><strong>${name}</strong><small>${hint}</small></span>${icon('right',18)}</a>`
+      `<a href="${url}" title="${hint}">${icon(symbol, 19)}<span>${name}</span>${icon('right',15)}</a>`
     ).join('')}</section>`;
   }
   function fieldworkIndex() {
     const list = lessons.filter(l => l.activity);
     if (!list.length) return '';
     return `<section class="field-index">
-      <div class="section-head"><h2>${icon('map',24)}探究与实践</h2></div>
+      <details class="field-fold"><summary>${icon('map',19)}探究与实践 <small>${list.length} 项</small>${icon('down',16)}</summary>
       <div class="field-list">${list.map(l => `<a href="${lessonLink(l.id)}/fieldwork">
         <small>${label(l.i)} · 第 ${l.activity.page} 页</small>
-        <span>${l.activity.name}</span>${icon('right',17)}</a>`).join('')}</div>
+        <span>${l.activity.name}</span>${icon('right',17)}</a>`).join('')}</div></details>
       ${course.readings?.length ? `<details class="lesson-refs"><summary>教材与课程依据 ${icon('down',15)}</summary><ul class="lesson-links">${course.readings.map(readingLink).join('')}</ul></details>` : ''}
     </section>`;
   }
@@ -177,14 +178,14 @@
     const start = `<a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a>`;
     const explore = labs.enabled ? `<a class="btn secondary" href="${href('lab')}">${icon(labs.symbol,18)}${labs.title}</a>` : `<a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a>`;
     const sentences = course.id === 'english' && window.Phrases ? window.Phrases.entry(lessons, state, icon) : '';
-    main.innerHTML = hero(start + explore) + sentences + resources() + `<section class="catalog">
+    main.innerHTML = hero(geography ? start : start + explore) + sentences + `<section class="catalog">
     <div class="section-head">
       <h2>${icon('book', 26)}章节学习</h2>
       <div class="overall">已学 <strong>${doneCount(lessons)}</strong> / ${lessons.length} 节 ${bar(doneCount(lessons), lessons.length)}</div>
       <div class="switch">${['grid', 'list'].map((v, i) => `<button title="${i ? '列表' : '网格'}视图" aria-label="${i ? '列表' : '网格'}视图" aria-pressed="${v === state.view}" data-act="view" data-id="${v}">${icon(v, 18)}</button>`).join('')}</div>
     </div>
     <div class="chapters ${state.view}">${chapters.map(chapterCard).join('')}</div>
-  </section>${fieldworkIndex()}${lessons.some(l => l.scene) ? window.EnglishDialogue.index(lessons, lessonLink, icon) : ''}`;
+  </section>${resources()}${fieldworkIndex()}${lessons.some(l => l.scene) ? window.EnglishDialogue.index(lessons, lessonLink, icon) : ''}`;
   }
   function chapterCard(ch) {
     const total = ch.lessons.length,
@@ -211,15 +212,18 @@
       }));
   const bundleLinks = (l, location) =>
     bundles(l)
+      .filter((_, i) => !geography || location === 'practice' || (location === 'bottom' ? i === 0 : i > 0))
       .map(({ title, name, id, total, ico }, i) => {
         const url = href('quiz', id);
+        if (geography && location === 'practice')
+          return `<a href="${url}" aria-label="${l.name}，${name} ${total} 题">${title}<span>${total} 题</span>${icon('right', 14)}</a>`;
         if (location === 'practice')
           return `<a href="${url}">${title} ${total} 题${icon('right', 14)}</a>`;
         const style = location === 'top' ? 'link' : 'btn ' + (i === 0 ? 'primary' : 'tinted');
         return `<a class="${style}" href="${url}">${icon(ico, 17)}${name} · ${total} 题</a>`;
       })
       .join('');
-  function lessonPoint(p) {
+  function lessonPoint(p, expanded = true) {
     const { l, i, name, id, desc } = p;
     const section =
       i === 0
@@ -231,13 +235,13 @@
             : i === 12
               ? ['grid', '综合拓展']
               : null;
-    return `${!sprint && section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
+    return `${!geography && !sprint && section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
       <section id="point-${i}" class="point">
         <h3><span>${String(i + 1).padStart(2, '0')}</span>
-          <button class="point-name${p.guide?.level === 3 ? ' underlined' : ''}" aria-expanded="true" aria-controls="meaning-${i}" data-act="meaning" data-id="${i}"><strong>${name}</strong>${icon('down', 15)}</button>
+          <button class="point-name${p.guide?.level === 3 ? ' underlined' : ''}" aria-expanded="${expanded}" aria-controls="meaning-${i}" data-act="meaning" data-id="${i}"><strong>${name}</strong>${icon('down', 15)}</button>
           <div class="point-tools">${recall.noteButton(id)}${star(id)}</div>
         </h3>
-        <div id="meaning-${i}" class="meaning">${sprint ? sprint.detail(p, true) : `${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}`}${recall.noteText(id)}</div>
+        <div id="meaning-${i}" class="meaning"${expanded ? '' : ' hidden'}>${sprint ? sprint.detail(p, true) : `${ui.guide.marks(p, true)}<p>${desc}</p>${ui.guide.example(p)}`}${recall.noteText(id)}</div>
       </section>`;
   }
   const readingLink = ([title, url, location]) =>
@@ -250,9 +254,11 @@
       <details><summary>对照参考思路 ${icon('down',15)}</summary><p>${task.example}</p></details>
       <ul class="lesson-links">${readingLink(task.source)}</ul></details>`;
   }
-  function renderLesson(l, part) {
+  function renderLesson(l, part, anchor) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
+    const target = Number(anchor?.match(/^(?:point|example|refs)-(\d+)$/)?.[1] || 0);
+    const references = l.sources?.length ? `<details class="lesson-refs"><summary>本节资料与出处 ${icon('down',15)}</summary>${geography ? `<small>${l.reference.topics}</small>` : ''}<ul class="lesson-links">${l.sources.map(readingLink).join('')}</ul></details>` : '';
     state.last = l.id;
     save();
     main.innerHTML = `<div class="crumbs"><a href="${href()}">${sprint ? '冲刺首页' : '章节学习'}</a>${icon('right', 16)}<span>${ch.name}</span>
@@ -275,22 +281,24 @@
       <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
       ${l.phrases?.length && window.Phrases ? window.Phrases.lesson(l, state, icon) : ''}
-      ${labs.entry(l)}
+      ${geography ? '' : labs.entry(l)}
       ${l.plate ? '<div id="widget"></div>' : ''}
       ${l.widget ? '<div id="experiment"></div>' : ''}
       ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
-      ${sprint ? sprint.intro(l) : ui.guide.intro(l)}
+      ${geography ? labs.entry(l) : sprint ? sprint.intro(l) : ui.guide.intro(l)}
       ${ui.guide.worked(l)}
       ${l.compare ? `<a class="link geo-compare" href="${l.compare}">${icon('chart',18)}世界气候对照图 · 选两站比一比${icon('right',16)}</a>` : ''}
       ${
         l.reference
-          ? `<div class="sources"><strong>${icon('book', 17)}对照复习</strong>
+          ? `<div class="sources">${geography ? '' : `<strong>${icon('book', 17)}对照复习</strong>`}
       ${l.reference.workbook ? `<p>《初中必刷题 · 狂K重点》 第 ${l.reference.workbook} 页<br>《53 初中同步 · 吃透重难点》 ${l.reference.review} 页</p>` : ''}
-      <small>${l.reference.topics}</small>
-      ${l.sources?.length ? `<details class="lesson-refs"><summary>本节资料与出处 ${icon('down',15)}</summary><ul class="lesson-links">${l.sources.map(readingLink).join('')}</ul></details>` : ''}
+      ${!geography ? `<small>${l.reference.topics}</small>` : ''}
+      ${geography ? '' : references}
       ${
         l.summary
-          ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查 · ${l.summary.title}${icon('down', 16)}</summary>
+          ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查${geography ? '' : ' · '+l.summary.title}${icon('down', 16)}</summary>
+        ${geography ? `<div class="geo-priority"><b>优先掌握</b>${l.points.map(([name],i) =>
+          l.guide[i].level === 3 ? `<a href="${lessonLink(l.id)}/point-${i}">${name}</a>` : '').join('')}</div>` : ''}
         <div class="study-table"><table><thead><tr>${l.summary.rows[0].map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead>
         <tbody>${l.summary.rows
           .slice(1)
@@ -298,15 +306,17 @@
           .join('')}</tbody></table></div>
         <button type="button" data-act="cover" aria-pressed="false" class="link">遮住答案自测</button></details>`
           : ''
-      }</div>`
+      }${geography ? references : ''}</div>`
           : ''
       }
-      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="false">${icon('hide', 17)}${sprint ? '遮住方法' : '遮住释义'}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背本节卡片</a></div>
-      <div class="lesson-drills">${bundleLinks(l, 'top')}</div></div>
-      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i))).join('')}
+      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="${geography}">${geography ? '全部展开' : icon('hide', 17) + (sprint ? '遮住方法' : '遮住释义')}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}${geography ? '背卡片' : '背本节卡片'}</a></div>
+      ${geography ? '' : `<div class="lesson-drills">${bundleLinks(l, 'top')}</div>`}</div>
+      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i), !geography || i === target)).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       ${sprint ? '' : `<details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>`}
       ${fieldwork(l.activity)}
+      ${geography ? `<details class="geo-more"><summary>更多练习${icon('down',16)}</summary>
+        <div class="lesson-drills">${ui.guide.quizLink(l.id, '3')}${bundleLinks(l,'top')}</div></details>` : ''}
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
       ${bundleLinks(l, 'bottom')}</div>
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : sprint ? '返回冲刺首页' : '返回章节学习'}${icon('arrow', 18)}</a>
@@ -347,24 +357,25 @@
       </div></details>${star(c.id)}
     </div>`;
   }
+  function geographyChapter(ch, count, body, open = false) {
+    return `<details class="geo-chapter c${ch.i}" data-chapter="${ch.i}" ${open ? 'open' : ''}>
+      <summary>${art(ch.i)}<span class="tag">${label(ch.i)}</span><strong>${ch.name}</strong>
+        <small>${count}</small>${icon('down', 17)}</summary>
+      <div class="geo-chapter-body">${body}</div></details>`;
+  }
   function cardChapters(list, due, difficult) {
     const groups = new Map();
     for (const p of list) {
       if (!groups.has(p.l)) groups.set(p.l, []);
       groups.get(p.l).push(p);
     }
+    const singleChapter = list.every(p => p.l.i === list[0].l.i);
     return chapters
       .map((ch) => {
         const shown = ch.lessons.filter((l) => groups.has(l));
         if (!shown.length) return '';
         const count = shown.reduce((sum, l) => sum + groups.get(l).length, 0);
-        return `<section class="card-chapter c${ch.i}" aria-labelledby="chapter-${ch.i}">
-        <div class="card-index">
-          ${art(ch.i)}
-          <div><small>${label(ch.i)}　·　${count} 个知识点</small><h2 id="chapter-${ch.i}">${ch.name}</h2></div>
-          ${shown.length > 1 ? `<div class="section-jumps">${shown.map((l) => `<button data-act="jumpLesson" data-id="${l.id}" aria-controls="cards-${l.id}"><span>${l.j + 1}</span>${l.name}</button>`).join('')}</div>` : ''}
-        </div>
-        <div class="card-lessons">${shown
+        const body = `<div class="card-lessons">${shown
           .map(
             (l) => `<section id="cards-${l.id}" class="card-lesson" tabindex="-1">
           <div class="card-heading"><h3><span>第${cn(l.j + 1)}节</span>${l.name}</h3>
@@ -375,7 +386,15 @@
             .join('')}
         </section>`,
           )
-          .join('')}</div>
+          .join('')}</div>`;
+        if (geography) return geographyChapter(ch, count+' 张', body, singleChapter || allOpen || list.length <= 12);
+        return `<section class="card-chapter c${ch.i}" aria-labelledby="chapter-${ch.i}">
+        <div class="card-index">
+          ${art(ch.i)}
+          <div><small>${label(ch.i)}　·　${count} 个知识点</small><h2 id="chapter-${ch.i}">${ch.name}</h2></div>
+          ${shown.length > 1 ? `<div class="section-jumps">${shown.map((l) => `<button data-act="jumpLesson" data-id="${l.id}" aria-controls="cards-${l.id}"><span>${l.j + 1}</span>${l.name}</button>`).join('')}</div>` : ''}
+        </div>
+        ${body}
       </section>`;
       })
       .join('');
@@ -430,11 +449,22 @@
   function renderPractice() {
     const done = questions.filter((q) => state.attempts[q.id]).length;
     const typeCount = new Set(questions.map((q) => q.kind)).size;
+    const index = chapters.map((ch) => {
+      const lessonRows = ch.lessons.map(l => `<div class="practice-line"><a href="${lessonLink(l.id)}"><em>${String(l.j + 1).padStart(2, '0')}</em>${l.name}</a>
+        <div>${bundleLinks(l, 'practice')}</div></div>`).join('');
+      const total = questions.filter((q) => q.l.i === ch.i).length;
+      const chapterLink = `<a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${total} 题${icon('arrow', 15)}</a>`;
+      if (geography) return geographyChapter(ch, ch.lessons.length+' 节', lessonRows + chapterLink);
+      return `<section class="practice-chapter c${ch.i}">
+        <div class="practice-title">${art(ch.i)}<div><span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
+        ${chapterLink}</div></div><div>${lessonRows}</div></section>`;
+    }).join('');
     main.innerHTML =
       pageTitle(
         'pen',
         sprint ? '专题练习' : '练习中心',
-        `共 ${questions.length} 道${sprint ? '配套自编' : ''}题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
+        geography ? '客观题自动判分，简答题按得分点自评。' :
+          `共 ${questions.length} 道${sprint ? '配套自编' : ''}题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
       ) +
       (sprint ? sprint.practice() : ui.dailyPanel()) +
       (state.pending
@@ -452,25 +482,11 @@
       <p id="pool-info" aria-live="polite"></p>
       ${ui.guide.quick()}
     </section>
-    ${resources()}
     <div class="section-head"><h2>${icon('book', 23)}${sprint ? '按题型练习' : '同步练习'}</h2></div>
-    ${lessons.some((l) => l.focus?.length) ? `<p class="focus-hint">${course.focusHint || '“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。'}</p>` : ''}
-    <div class="practice-index">${chapters
-      .map(
-        (ch) => `<section class="practice-chapter c${ch.i}">
-      <div class="practice-title">${art(ch.i)}<div><span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
-        <a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${questions.filter((q) => q.l.i === ch.i).length} 题${icon('arrow', 15)}</a></div>
-      </div>
-      <div>${ch.lessons
-        .map(
-          (
-            l,
-          ) => `<div class="practice-line"><a href="${lessonLink(l.id)}"><em>${String(l.j + 1).padStart(2, '0')}</em>${l.name}</a>
-        <div>${bundleLinks(l, 'practice')}</div></div>`,
-        )
-        .join('')}</div></section>`,
-      )
-      .join('')}</div>`;
+    ${!geography && lessons.some((l) => l.focus?.length) ? `<p class="focus-hint">${course.focusHint || '“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。'}</p>` : ''}
+    <div class="practice-index">${index}</div>
+    ${geography ? `<details class="geo-help"><summary>加练与读图说明${icon('down',15)}</summary><p>${course.focusHint}</p></details>` : ''}
+    ${resources()}`;
     const range = $('range'),
       guide = $('quiz-guide'),
       kind = $('kind'),
@@ -510,8 +526,9 @@
       }
       begin.removeAttribute('aria-disabled');
       const total = new Set(pool.map((q) => q.topic?.id).filter(Boolean)).size;
-      $('pool-info').textContent =
-        `${total ? total + ' 个考点，' : ''}可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
+      $('pool-info').textContent = geography
+        ? `${total} 个考点 · ${n} 道题${unseen === n ? '' : ' · '+unseen+' 道未练'}`
+        : `${total ? total + ' 个考点，' : ''}可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
       const parts = ['mix', range.value, kind.value, amount.value];
       if (selected !== 'all') parts.push(selected);
       begin.href = href('quiz', parts.join('~'));
@@ -992,7 +1009,7 @@
     renderHeader();
     main.className = 'wrap page-' + route;
     const atlas = anchor?.match(/^atlas-([a-z]+)$/)?.[1];
-    if (route === 'lesson') renderLesson(l, atlas);
+    if (route === 'lesson') renderLesson(l, atlas, anchor);
     else if (route === 'phrases') window.Phrases.render({ main, lessons, state, model, save, icon, id, filter: anchor });
     else if (route === 'atlas') {
       trail.render(id);
@@ -1061,6 +1078,7 @@
   }
   // A note edit or a removed favourite should not collapse the explanations being compared.
   function refreshCardNotes() {
+    const openedChapters = new Set(Array.from(main.querySelectorAll('.geo-chapter[open]'), el => el.dataset.chapter));
     const expanded = Array.from(main.querySelectorAll('details[data-concept][open]'), (el) => ({
       id: el.dataset.concept,
       example: !!el.querySelector('.explain-case[open]'),
@@ -1068,6 +1086,8 @@
     }));
     const y = window.scrollY;
     renderCards();
+    for (const group of main.querySelectorAll('.geo-chapter'))
+      group.open = openedChapters.has(group.dataset.chapter);
     for (const item of expanded) {
       const row = main.querySelector(`[data-concept="${item.id}"]`);
       if (!row) continue;
@@ -1145,7 +1165,8 @@
         }
         const covered = !!main.querySelector('.meaning[hidden]');
         all.setAttribute('aria-pressed', String(covered));
-        all.innerHTML = (covered ? icon('eye', 17) + '显示全部' : icon('hide', 17) + '遮住') + (sprint ? '方法' : '释义');
+        if (geography) all.textContent = covered ? '全部展开' : '全部收起';
+        else all.innerHTML = (covered ? icon('eye', 17) + '显示全部' : icon('hide', 17) + '遮住') + (sprint ? '方法' : '释义');
         break;
       }
       case 'cover': {
@@ -1268,6 +1289,7 @@
         break;
       case 'openAll': {
         allOpen = !allOpen;
+        for (const group of main.querySelectorAll('.geo-chapter')) group.open = allOpen;
         const rows = main.querySelectorAll('details[data-concept]');
         for (const row of rows) row.open = allOpen;
         btn.textContent = (allOpen ? '全部收起' : '全部展开') + ' (' + rows.length + ')';

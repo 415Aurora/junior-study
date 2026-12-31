@@ -58,14 +58,23 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         : due.length
           ? ['quiz', 'due', '回访练习']
           : ['practice', '', '自由练习'];
+    const links = `${atlas.total && !compact ? `<a class="link atlas-entry" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 18)}${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '识图 ' + atlas.passed + '/' + atlas.figures.length}</a>` : ''}
+        <a class="link deck-entry" href="${cardCount ? href('recall', 'daily') : dueCards ? href('recall', 'due') : href('cards')}">${icon('flip', 18)}${cards >= 5 && dueCards ? '到期 ' + dueCards + ' 张' : '背卡 ' + cards + '/5'}</a>
+        ${!compact ? `<a class="link report-entry" href="${href('report')}">${icon('chart', 18)}学习报告</a>` : ''}`;
+    if (course.id === 'geo7a' && !compact)
+      return `<section class="geo-day" aria-label="每日学习计划">
+        <details><summary>${icon(remaining ? 'bolt' : 'check', 17)}${remaining ? '今日目标' : '今日达标'}
+          <span>${answers} / ${state.goal} 题</span>${icon('down', 15)}</summary>
+          <div><p>${desc}</p><button class="link" data-act="plan">${icon('tune', 17)}设置目标</button>${links}</div>
+        </details>
+        <a class="link" href="${href(action[0], action[1])}">${action[2]}${icon('arrow', 16)}</a>
+      </section>`;
     return `<section class="panel daily-plan" aria-label="每日学习计划">
       <div class="goal-ring" style="--progress:${Math.min(100, pct(answers, state.goal))}%">${icon(remaining ? 'bolt' : 'check', 23)}</div>
       <div class="daily-copy"><h2>${remaining ? '今日目标' : '今日达标'} <span><b>${answers}</b> / ${state.goal} 题</span><button data-act="plan" title="设置每日目标" aria-label="设置每日目标">${icon('tune', 17)}</button></h2>
       <p>${desc}</p></div>
       <div class="daily-tools">
-        ${atlas.total && !compact ? `<a class="link atlas-entry" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 18)}${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '识图 ' + atlas.passed + '/' + atlas.figures.length}</a>` : ''}
-        <a class="link deck-entry" href="${cardCount ? href('recall', 'daily') : dueCards ? href('recall', 'due') : href('cards')}">${icon('flip', 18)}${cards >= 5 && dueCards ? '到期 ' + dueCards + ' 张' : '背卡 ' + cards + '/5'}</a>
-        ${!compact ? `<a class="link report-entry" href="${href('report')}">${icon('chart', 18)}学习报告</a>` : ''}
+        ${links}
         <a class="btn ${remaining ? 'primary' : 'tinted'}" href="${href(action[0], action[1])}">${action[2]}${icon('arrow', 17)}</a>
       </div></section>`;
   }

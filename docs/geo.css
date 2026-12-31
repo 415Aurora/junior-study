@@ -1,13 +1,15 @@
-[data-course="geo7a"] .hero {background:#ebf5e4}
+[data-course="geo7a"] .hero {background:#ebf5e4;min-height:clamp(234px,21vw,276px)}
+[data-course="geo7a"] .hero .intro {padding-block:23px}
+[data-course="geo7a"] .hero .intro h1 {margin:5px 0 6px;font-size:clamp(34px,3.3vw,46px)}
+[data-course="geo7a"] .hero .actions {margin-top:17px}
+[data-course="geo7a"] .hero .btn {height:44px;min-width:134px}
 [data-course="geo7a"] .lesson-heading::after,
 [data-course="geo7a"] .page-title::after {
   background-image:url(assets/geo-chapters.svg);
   width:100px; height:100px; background-size:300% 200%; background-position:0 0;
 }
 [data-course="geo7a"] .lesson-heading::after {opacity:.8; right:3%}
-[data-course="geo7a"] .sources>small, .lesson-links small {display:block}
-[data-course="geo7a"] .sources>strong {display:flex;align-items:center}
-[data-course="geo7a"] .guide-start small {color:var(--muted);line-height:1.7}
+.lesson-links small {display:block}
 [data-course="geo7a"] .lesson .point h3>span {flex-shrink:0}
 [data-course="geo7a"] .edition {flex-wrap:wrap}
 .profile .subjects {border-block:1px solid var(--line);padding-block:13px;row-gap:14px}
@@ -26,22 +28,45 @@
 .lesson-links li {line-height:1.7;margin-top:8px}
 .lesson-links {list-style:disc}
 .lesson-link.field-link {color:#24704e;font-size:13px}
-.field-index {margin-top:36px}
+.field-index {margin-top:6px}
 .field-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:clamp(24px,3vw,48px)}
 .field-list a {border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:17px 5px;line-height:1.6}
 .field-list small {grid-column:1 / -1;color:var(--muted);font-size:13px}
 .field-list a:hover,.field-list .icon {color:var(--green)}
 .field-list span {font-size:16px;font-weight:600;text-wrap:balance}
-.field-index .lesson-refs {border-top:1px solid var(--line);padding-top:20px}
+.field-index .lesson-refs {margin:0;border-top:1px solid var(--line)}
+.field-fold>summary,.geo-more>summary,.geo-help>summary,.field-index .lesson-refs summary {
+  display:flex;align-items:center;gap:10px;color:var(--green);font-size:15px;min-height:52px
+}
+.field-fold>summary .icon:first-child,.geo-day summary .icon:first-child {margin:0;transform:none}
+.field-fold>summary small,.geo-day p,.geo-help p {color:var(--muted);font-size:14px;line-height:1.7}
 [data-course="geo7a"] .lesson .meta {flex-wrap:wrap}
-.geo-resources {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:22px 0 30px}
-.geo-resources a {display:flex;align-items:center;gap:16px;padding:16px 21px;border-radius:15px;color:#245d4b;background:#eaf2e4}
-.geo-resources a+a {background:#e6f1f2;color:#215d6e}
-.geo-resources a:nth-child(3) {background:#f6ecdf;color:#824825}
-.geo-resources a:hover {box-shadow:inset 0 0 0 1px currentColor}
-.geo-resources .icon:last-child {margin-left:auto}
-.geo-resources strong {font-size:17px;line-height:1.55}
-.geo-resources small {display:block;font-size:14px;line-height:1.65;color:#47645e}
+.geo-day {position:relative;border-bottom:1px solid var(--line);margin:3px 0 22px}
+.geo-day summary {display:flex;width:fit-content;align-items:center;gap:10px;min-height:60px;font-size:16px;font-weight:600}
+.geo-day summary span {font-size:14px;font-weight:500;color:var(--muted)}
+.geo-day summary .icon:last-child {margin-left:0}
+.geo-day>.link {position:absolute;right:0;top:9px;min-height:42px}
+.geo-day details>div {display:flex;align-items:center;gap:4px 24px;flex-wrap:wrap;padding-bottom:12px}
+.geo-day p {margin:0 auto 0 0}
+.geo-day details .link {min-height:40px;font-size:14px}
+.geo-resources {display:flex;margin:24px 0 0;align-items:center;justify-content:space-evenly;border-block:1px solid var(--line);padding-block:7px}
+.geo-resources a {display:flex;align-items:center;gap:10px;padding:8px;justify-content:center;color:var(--green);font-weight:600;min-height:44px;font-size:16px}
+.geo-resources a:hover,.geo-day summary:hover,.geo-chapter summary:hover strong {text-decoration:underline;text-underline-offset:5px}
+.geo-chapter {border-top:1px solid var(--line);scroll-margin-top:12px}
+.geo-chapter>summary {display:grid;grid-template-columns:60px auto 1fr auto 26px;align-items:center;gap:18px;padding:11px 0}
+.geo-chapter>summary .art {position:static;width:100%}
+.geo-chapter>summary strong {font:700 20px/1.55 var(--serif)}
+.geo-chapter>summary small {font-size:14px;color:var(--muted)}
+.geo-chapter>summary .icon {margin:auto;color:var(--green)}
+.geo-chapter-body {padding:0 3px 18px 76px}
+.geo-chapter-body>.link {min-height:42px;margin-top:6px}
+.geo-chapter-body .card-lesson {margin-top:0}
+.geo-chapter-body .card-lesson+.card-lesson {margin-top:24px}
+.geo-chapter-body .flash>details:not([open])>summary strong {background:none;font-weight:500}
+.geo-chapter-body .flash::before {display:none}
+.geo-chapter-body .practice-line a>span {margin-left:4px}
+.geo-help {border-top:1px solid var(--line)}
+.geo-help summary {font-size:14px;color:var(--muted)}
 .geo-compare {font-size:15px;margin-bottom:15px;line-height:1.55}
 .case-graphic {display:block;margin:12px 0 16px}
 .case-graphic figcaption {font-size:16px;line-height:1.75;color:#354f43;margin-bottom:12px}
@@ -60,23 +85,58 @@ dialog:has(.geo-zoom) {width:min(94vw,856px);padding:20px}
 }
 [data-course="geo7a"] .worked-body>.study-table {margin:10px 0 18px}
 [data-course="geo7a"] .worked-body>.study-table :is(td,th) {word-break:normal;white-space:normal}
-[data-course="geo7a"] .lesson-actions:has(a:nth-child(6))>.btn:last-child {grid-column:1/-1}
+[data-course="geo7a"] .point h3 {gap:12px}
+[data-course="geo7a"] .point h3 .point-name {flex:1;justify-content:space-between;gap:10px}
+[data-course="geo7a"] .point::before {display:none}
+[data-course="geo7a"] .point:has(.meaning[hidden]) .point-name strong {background:none;font-weight:500}
+[data-course="geo7a"] .point:has(.meaning[hidden]):not(:has(.point-note,[aria-pressed="true"])) .point-tools {display:none}
+[data-course="geo7a"] .point .meaning {padding-left:37px}
+[data-course="geo7a"] .lesson .sources {display:flex;flex-wrap:wrap;align-items:center;gap:0 36px;padding:0;margin:0 0 10px;background:none;border:0}
+[data-course="geo7a"] .sources details {border:none;margin:0;padding:0}
+[data-course="geo7a"] .sources details[open] {flex-basis:100%}
+[data-course="geo7a"] .sources summary {min-height:44px;gap:7px;font-size:15px}
+.geo-priority {display:flex;align-items:center;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin:4px 0 14px}
+.geo-priority a {color:var(--green);line-height:2.5;text-decoration:underline;text-underline-offset:4px}
+[data-course="geo7a"] .lesson .worked {margin:12px 0 0}
+[data-course="geo7a"] .lesson .lesson-tools {margin-bottom:0;padding-block:8px}
+.geo-more .lesson-drills {display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));padding-bottom:16px}
+.geo-more .lesson-drills a {color:var(--green);font-weight:600;display:flex;align-items:center;min-height:42px;gap:6px;font-size:14px}
 @media(min-width:1000px){
   [data-course="geo7a"] .practice-line>div {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
   [data-course="geo7a"] .practice-line>div a {padding-inline:3px;gap:0}
 }
-@media(max-width:840px){
-  .geo-resources {gap:10px}
-  .geo-resources a {gap:10px;padding:14px}
-}
-@media(max-width:785px){
-  .geo-resources {grid-template-columns:1fr;gap:8px}
+@media(max-width:900px){
+  .geo-chapter-body {padding-left:0}
+  .geo-day p {width:100%}
 }
 @media(max-width:640px){
-  .geo-resources {margin:16px 0 24px}
-  .geo-resources a {padding:12px 14px}
-  .geo-resources strong {font-size:16px}
-  .geo-resources small {font-size:13px}
+  [data-course="geo7a"] .hero {min-height:208px}
+  [data-course="geo7a"] .hero .intro {padding:18px}
+  [data-course="geo7a"] .hero .intro h1 {font-size:clamp(25px,7.2vw,33px)}
+  [data-course="geo7a"] .hero .intro p {display:none}
+  [data-course="geo7a"] .hero .btn {min-width:114px;height:41px;font-size:15px}
+  .geo-day {margin-bottom:16px}
+  .geo-day summary {min-height:54px;font-size:15px;gap:7px}
+  .geo-day>.link {top:6px;font-size:14px}
+  .geo-day details>div {display:grid;grid-template-columns:1fr 1fr}
+  .geo-day p {grid-column:1/-1}
+  .geo-resources {justify-content:space-between;margin-top:14px}
+  .geo-resources a {flex-direction:column;gap:7px;padding:9px 4px;font-size:14px}
+  .geo-resources a .icon:last-child {display:none}
+  .geo-chapter>summary {grid-template-columns:47px 1fr auto 26px;gap:1px 10px;padding:12px 0}
+  .geo-chapter>summary .art,.geo-chapter>summary small,.geo-chapter>summary .icon {grid-row:1/3}
+  .geo-chapter>summary .art {grid-column:1}
+  .geo-chapter>summary small {grid-column:3;font-size:13px}
+  .geo-chapter>summary .icon {grid-column:4}
+  .geo-chapter>summary strong {font-size:17px}
+  .geo-chapter>summary .tag {font-size:12px}
+  .geo-chapter-body .practice-line>div {display:flex;gap:2px 8px;flex-wrap:wrap}
+  .geo-chapter-body .practice-line>div a {font-size:14px;min-width:44px;min-height:44px;justify-content:center}
+  .geo-chapter-body .flash>details:not([open]) .rank-line:not(:has(em)) {display:none}
+  [data-course="geo7a"] .point .meaning {padding-left:0}
+  [data-course="geo7a"] .notebook-actions {column-gap:12px}
+  [data-course="geo7a"] .page-practice .builder-fields.with-guide {grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-course="geo7a"] .page-practice .builder-fields.with-guide label {grid-column:auto;min-width:0}
   .case-graphic figcaption {font-size:14px}
   .case-graphic svg {width:calc(100% + 20px);margin-inline:-10px}
   [data-course="geo7a"] .quiz-head {gap:5px}
@@ -84,5 +144,8 @@ dialog:has(.geo-zoom) {width:min(94vw,856px);padding:20px}
   [data-course="geo7a"] .quiz-head :is(a,span) {flex-shrink:0}
   [data-course="geo7a"] .page-title::after {width:66px;height:66px}
   [data-course="geo7a"] .hero .edition {font-size:12px;gap:5px}
-  [data-course="geo7a"] .intro h1 {font-size:clamp(27px,7.5vw,35px)}
+}
+@media(max-width:440px){
+  .geo-chapter-body .practice-line>div {gap:0;justify-content:space-between}
+  .geo-chapter-body .practice-line>div a>span {display:none}
 }
