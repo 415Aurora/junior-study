@@ -38,6 +38,8 @@
   color: var(--tone-ink);
 }
 .day-line details[open] .day-goal .icon:first-child { transform: none; }
+/* The chevron is widest halfway through its rotation. */
+.day-line .day-goal .icon:last-child { margin-right: 4px; }
 .day-more {
   display: flex;
   align-items: center;
