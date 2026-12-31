@@ -1,7 +1,9 @@
 body{padding-bottom:88px}
-nav{grid-template-columns:repeat(4,1fr)}
-#advice,.rule,#saved,.chapters p{font-size:14px;color:var(--muted)}
-#advice{margin:-3px 0 18px}
+#groups{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+#groups button{grid-column:auto;min-width:45px;min-height:44px;padding:4px 13px;font-size:20px}
+#groups button:disabled{color:#778982;background:transparent;cursor:default}
+#groups select{min-width:0;width:100%;height:44px;padding:0 8px;font-size:16px;text-align:center;font-weight:600}
+.rule,#saved,.chapters p{font-size:14px;color:var(--muted)}
 .sheet.answer,.line{display:none}
 .rule{margin-top:-6px;margin-bottom:16px}
 .set+.set{border-top:1px solid var(--line);padding-top:22px;margin-top:28px}
@@ -40,6 +42,10 @@ th{background:#e9f2ee;font-weight:550}
 .chapters section div{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
 progress{display:block;width:100%;height:10px;accent-color:var(--green);margin:6px 0}
 .lost{display:inline-block;margin:5px 14px 2px 0;font-size:14px}
+.lost-list{margin-top:1px;border:0;padding:0}
+.lost-list summary{font-weight:500;font-size:14px;padding:6px 0}
+.references{margin-bottom:12px}
+#reset{margin:0 4px 24px;font-weight:500;background:none;color:var(--muted);font-size:14px;padding-left:0}
 footer{position:fixed;left:0;right:0;bottom:0;background:#fffefa;box-shadow:0 -2px 12px #183d3314;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .bar{display:flex;align-items:center;gap:12px;margin:auto;width:min(940px,92vw);padding:12px 0}
 #saved{display:block;font-size:12px}
@@ -51,6 +57,10 @@ dialog::backdrop{background:#132b2780}
 dialog p{margin:14px 0 26px}
 dialog form{display:flex;gap:12px;justify-content:flex-end}
 @media screen{
+  .set+.set{border:0;margin:0;padding:0}
+  .sheet .main-title{display:none}
+  .sheet .rule{margin:0 0 13px}
+  .set:focus,#report:focus{outline:none}
   .options label{background:#f9faf5;border:1px solid #dde6dc;border-radius:8px;padding:9px 12px;cursor:pointer}
   .options label:has(:checked){background:#e1efe4;border-color:#388364}
   .options label:has(:disabled){cursor:default}
@@ -73,7 +83,8 @@ dialog form{display:flex;gap:12px;justify-content:flex-end}
   #advice{font-size:14px}
 }
 @media screen and (max-width:405px){
-  nav{grid-template-columns:1fr 1fr}
+  #groups{gap:6px}
+  #groups select{font-size:14px}
   table{font-size:12px}
   th,td{padding:5px 2px}
   .bar{font-size:14px}
@@ -84,7 +95,7 @@ dialog form{display:flex;gap:12px;justify-content:flex-end}
 }
 @media print{
   body{padding:0}
-  #report,#advice,footer,dialog,.feedback,.question input,.question textarea{display:none!important}
+  #report,footer,dialog,.feedback,.question input,.question textarea{display:none!important}
   .sheet.answer{display:flex}
   .sheet h2{font-size:17pt;margin:3mm 0 1mm}
   h3{font-size:12pt;margin:0 0 1.2mm}

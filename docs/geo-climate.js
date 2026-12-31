@@ -133,7 +133,7 @@
   }
   function refresh() {
     const active=pairs.find(([,x,y])=>a.id===x&&b.id===y);
-    [...$('pairs').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(pairs[i]===active)));
+    $('pairs').value=active?a.id+'-'+b.id:'';
     for(const [id,s,other] of [['first',a,b],['second',b,a]]){
       $(id).innerHTML=sites.map(t=>`<option value="${t.id}" ${eq(t,s)?'selected':''} ${eq(t,other)?'disabled':''}>${t.name}</option>`).join('');
     }
@@ -155,11 +155,9 @@
     b=get(valid?y:pairs[0][2]);
     refresh();
   }
-  $('pairs').innerHTML=pairs.map(([title,x,y])=>`<button type="button" data-pair="${x}-${y}" title="${get(x).name}和${get(y).name}">${title}</button>`).join('');
-  $('pairs').onclick=e=>{
-    const key=e.target.closest('button')?.dataset.pair;
-    if(key)location.hash=key;
-  };
+  $('pairs').innerHTML='<option value="" disabled>自选站点</option>'+
+    pairs.map(([title,x,y])=>`<option value="${x}-${y}">${title}</option>`).join('');
+  $('pairs').onchange=e=>{location.hash=e.target.value;};
   $('first').onchange=$('second').onchange=()=>{location.hash=$('first').value+'-'+$('second').value;};
   $('align').onclick=()=>{shift=!shift;renderMonths();};
   $('month').oninput=e=>{month=Number(e.target.value)-1;renderMonths();};

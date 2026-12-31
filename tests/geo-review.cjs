@@ -23,11 +23,27 @@ const url=route=>new URL(route,here).href;
     await page.click('a[href="geo-review.html"]');
     assert.equal(await page.locator('.sheet:not(.key)').count(),6);
     const ids=await page.locator('.sheet:not(.key)').evaluateAll(nodes=>nodes.map(n=>n.id));
+    for(const id of ids){
+      await page.click('#chapters a[href="#'+id+'"]');
+      await page.waitForSelector('#'+id+':visible');
+      assert.equal(await page.locator('.sheet:visible').count(),1);
+      assert.equal(await page.getAttribute('#chapters a[aria-current]','href'),'#'+id);
+    }
+    await page.click('#turn a');
+    await page.waitForSelector('#climates:visible');
+    await page.reload();
+    await page.waitForSelector('#climates:visible');
+    await page.click('#turn a:last-child');
+    await page.waitForSelector('#cooperation:visible');
     const widths=[320,360,390,680,712,1024,1366];
     for(const width of widths){
       await page.setViewportSize({width,height:800});
       await page.evaluate(()=>document.querySelectorAll('details').forEach(el=>el.open=true));
-      await fit('读图卷 '+width);
+      for(const id of ids) {
+        await page.click('#chapters a[href="#'+id+'"]');
+        await page.waitForSelector('#'+id+':visible');
+        await fit('读图卷 '+id+' '+width);
+      }
     }
     await page.emulateMedia({media:'print'});
     for(const [range,count] of [['all',9],['work',6],['key',3],...ids.map(id=>[id,1])]){
@@ -96,8 +112,8 @@ const url=route=>new URL(route,here).href;
     await page.click('a.geo-compare');
     await page.waitForSelector('#a .plot');
     assert.ok((await page.textContent('#difference')).includes('12.7℃'));
-    await page.click('[data-pair="16716-68816"]');
-    await page.waitForSelector('[data-pair="16716-68816"][aria-pressed=true]');
+    await page.selectOption('#pairs','16716-68816');
+    await page.waitForSelector('#b .plot[aria-label*="开普敦"]');
     await page.click('#align');
     assert.ok((await page.textContent('#b .readout')).includes('1 月'));
     await page.locator('#month').press('Home');
@@ -115,9 +131,9 @@ const url=route=>new URL(route,here).href;
       await fit('气候对照 '+width);
     }
     let miniCount=0;
-    for (const code of await page.locator('#pairs button').evaluateAll(els=>els.map(e=>e.dataset.pair))) {
-      await page.click('[data-pair="'+code+'"]');
-      await page.waitForSelector('[data-pair="'+code+'"][aria-pressed=true]');
+    for (const code of await page.locator('#pairs option:enabled').evaluateAll(els=>els.map(e=>e.value))) {
+      await page.selectOption('#pairs',code);
+      await page.waitForFunction(key=>document.getElementById('first').value+'-'+document.getElementById('second').value===key,code);
       const total=await page.evaluate(()=>{
         let checked=0;
         do {

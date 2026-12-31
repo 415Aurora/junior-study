@@ -22,9 +22,8 @@ header nav{font-size:15px;gap:24px}
 .overline{font-size:13px;font-weight:600;letter-spacing:.07em;color:var(--pine)}
 h1{font-size:clamp(27px,3.5vw,39px);margin:1px 0 4px}
 h2{font-size:21px;line-height:1.5}
-#pairs{flex-wrap:wrap;gap:8px;margin-bottom:15px}
-#pairs button{font-size:15px;font-weight:600;background:transparent}
-#pairs button[aria-pressed=true]{background:var(--pine)}
+.theme{display:flex;align-items:center;gap:9px;font-size:15px;color:var(--quiet);white-space:nowrap}
+#pairs{padding:5px 10px;font-size:16px;min-width:0;color:var(--pine);height:42px}
 .chart-space,.challenge{background:#fffefa;border:1px solid var(--line);border-radius:20px;padding:20px 25px}
 .tools{margin-bottom:18px}
 .tools button{font-size:14px;min-height:36px;padding:4px 12px}
@@ -53,7 +52,7 @@ table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font
 th,td{padding:4px;text-align:center;border-bottom:1px solid var(--line)}
 th{background:#f0f5f1}
 #monthly p{margin-top:5px;font-size:14px}
-.challenge{display:grid;grid-template-columns:1fr 1.12fr;gap:25px;margin:22px 0;background:#fff8e4;border-color:#eadfb7}
+.challenge{display:grid;grid-template-columns:1fr 1.12fr;gap:25px;padding:28px 6px;background:none;border:0}
 .challenge h2{margin:10px 0}
 #hint{font-size:15px}
 #challenge{display:flex;flex-direction:column;gap:7px}
@@ -62,11 +61,16 @@ th{background:#f0f5f1}
 #challenge .bad{background:#ffead9;color:#8e3b1c;border-color:#c87e62}
 #challenge .again{align-self:flex-start;font-weight:600;color:var(--pine);background:transparent;border:0;padding:3px 0;text-decoration:underline;text-underline-offset:4px}
 #explain{font-size:15px}
-.notes,footer{padding:10px 6px 24px}
+.notes,footer details{padding:4px 6px}
+.notes summary,footer summary,#numbers summary{display:flex;align-items:center;justify-content:space-between;min-height:42px;width:100%}
+summary:after{content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:-3px 4px 0 12px}
+details[open]>summary:after{transform:rotate(225deg);margin-top:5px}
+summary::-webkit-details-marker{display:none}
+.notes[open],footer details[open]{padding-bottom:14px}
 .notes h3{margin:14px 0 4px;font-size:17px}
-footer{border-top:1px solid var(--line);font-size:14px;margin-bottom:30px}
+footer{font-size:14px;margin-bottom:30px}
 footer p{margin:7px 0}
-footer>a{font-size:16px;font-weight:600}
+footer>a{display:inline-block;font-size:16px;font-weight:600;margin:16px 6px}
 @media(max-width:820px){
   .chart-space,.challenge{padding:14px}
   .banner svg{width:135px}
@@ -81,15 +85,15 @@ footer>a{font-size:16px;font-weight:600}
   header nav{font-size:14px;gap:12px}
   header nav a:first-child,.banner svg{display:none}
   .banner{padding:16px 2px;font-size:14px}
-  #pairs{gap:6px;display:grid;grid-template-columns:repeat(4,1fr)}
-  #pairs button{font-size:14px;padding:5px 1px;min-height:38px}
+  .theme{font-size:13px;gap:6px}
+  #pairs{font-size:15px;padding:4px 6px}
   .challenge,.two{grid-template-columns:minmax(0,1fr);gap:9px}
   article+article{padding-top:14px;margin-top:5px;border-top:1px solid var(--line)}
   article+article:before{display:none}
   .chart-space{padding:12px 10px}
   .tools,.legend{gap:6px;font-size:12px}
-  .tools{margin-bottom:12px}
-  .legend{flex-wrap:wrap}
+  .tools{margin-bottom:12px;flex-wrap:wrap;row-gap:12px}
+  .legend{order:1;width:100%;flex-wrap:wrap;gap:16px}
   .legend span::before{width:13px;margin-right:3px}
   .tools button{flex:none;font-size:13px;padding:5px 7px}
   select{font-size:17px}
@@ -100,6 +104,6 @@ footer>a{font-size:16px;font-weight:600}
   #month-bar{padding:3px 9px;gap:7px}
   th,td{padding:4px 1px;font-size:13px}
   h2{font-size:19px}
-  .challenge{margin:14px 0;padding:16px}
+  .challenge{margin:18px 0;padding:4px}
 }
-@media(max-width:380px){#pairs button{font-size:13px}.legend{display:grid;gap:0}.annual{font-size:12px}.annual b{font-size:13px}}
+@media(max-width:380px){.legend{gap:10px}.annual{font-size:12px}.annual b{font-size:13px}}

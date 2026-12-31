@@ -4,12 +4,13 @@
   const $ = id=>document.getElementById(id);
   const storageKey = 'qingya.geo7a.exam.2025.v1';
   const letters = 'ABCD';
-  let state;
-  try { state=restore(JSON.parse(localStorage.getItem(storageKey))); }
-  catch { state=restore(); }
+  let saved;
+  try { saved=JSON.parse(localStorage.getItem(storageKey)); }
+  catch { saved=null; }
+  let state=restore(saved), current=0, groups=[];
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify({...state,part:current}));
       $('saved').textContent='已保存到本机';
     } catch { $('saved').textContent='本次进度仅在当前页有效'; }
   }
@@ -70,8 +71,14 @@
       }
       if(state.submitted) reveal(q,value);
     }
-    $('report').hidden=!state.submitted;
-    $('advice').hidden=state.submitted;
+    groups=Array.from($('book').querySelectorAll('.set'));
+    $('part').replaceChildren();
+    if(state.submitted)$('part').add(new Option('成绩报告','report'));
+    groups.forEach((el,i)=>{
+      el.id='part-'+(i+1);
+      const range=i<sections.length?`单选　${i*5+1}—${i*5+5} 题`:`综合题　${cases[i-sections.length].n} 题`;
+      $('part').add(new Option(`第 ${i+1} 组　·　${range}`,el.id));
+    });
     document.body.classList.toggle('marked',state.submitted);
     update();
     printing();
@@ -87,8 +94,6 @@
         q.criteria.map((s,i)=>`<fieldset id="mark${q.id+i}"><legend>${i+1}. ${s}</legend>
           ${missed?'':radio('m'+q.id+i,'yes','已写出')+radio('m'+q.id+i,'no','没写出')}</fieldset>`).join('')+review;
       for (const el of target.querySelectorAll('input')) el.checked=state.marks[el.name.slice(1)]===el.value;
-      const area=$('q'+q.id).querySelector('textarea');
-      area.style.height=area.scrollHeight+8+'px';
     } else {
       const expected=q.options?q.correct:q.accepted[0];
       target.innerHTML=title+`<p>${missed?'未作答。':''}参考答案 <b>${expected}</b>　${q.why}</p>`+review;
@@ -111,7 +116,7 @@
     $('progress').textContent=score;
     $('jump').textContent=pending.length?'去自评 '+pending.length:'找失分题';
     $('jump').hidden=!missed.length;
-    $('submit').textContent='看报告';
+    $('submit').textContent=current<0?'回看试卷':'看报告';
     destination=pending.length?'mark'+pending[0]:missed.length?'q'+missed[0].id:'';
     for (const q of items) {
       const wait=pending.some(id=>id.slice(0,-1)===q.id);
@@ -121,21 +126,65 @@
     const list=groups.map(g=>`<section><div><strong>${g.title}</strong><span>${g.earned} / ${g.possible} 分</span></div>
       <progress max="${g.possible}" value="${g.earned}"></progress>
       ${g.pending?`<p>还有 ${g.pending} 分待自评</p>`:''}
-      ${g.missed.length?g.missed.map(q=>`<a class="lost" href="#q${q.id}">${q.id.replace(/([a-d])$/,(_,x)=>'（'+('abcd'.indexOf(x)+1)+'）')} ${q.skill}</a>`).join(''):g.pending?'':'<p>本章全对</p>'}
+      ${g.missed.length?`<details class="lost-list"><summary>查看 ${g.missed.length} 处失分</summary>
+        ${g.missed.map(q=>`<a class="lost" href="#q${q.id}">${q.id.replace(/([a-d])$/,(_,x)=>'（'+('abcd'.indexOf(x)+1)+'）')} ${q.skill}</a>`).join('')}</details>`:g.pending?'':'<p>本章全对</p>'}
       </section>`).join('');
     $('report').innerHTML=`<h2>${score}</h2>
       <p>单选与填空 ${auto} / 76 分　·　简答 ${total-auto} / 24 分</p>
       <p>${pending.length?`还有 ${pending.length} 个评分点待核对，全部完成后显示总分。`:missed.length?'点失分题查看解析，再从题目下方进入对应考点。':'本卷已全部答对，可回顾自己的答题依据。'}</p>
       <div class="chapters">${list}</div>`;
   }
-  function jump(id) {
-    const block=$(id);
-    if(!block)return;
-    block.scrollIntoView({block:id==='report'?'start':'center'});
-    const first=block.querySelector('input:not(:disabled),textarea:not(:disabled)');
-    if(id==='report'||!first) {block.tabIndex=-1;block.focus({preventScroll:true});}
-    else first.focus({preventScroll:true});
+  // 屏幕一次看一组。题号、原来的四个纸面页码及自评入口都能定位到所在题组。
+  function show(id,scroll=true) {
+    const target=$(id);
+    const group=target?.closest('.set')||target?.querySelector('.set');
+    const index=groups.indexOf(group);
+    current=index<0 && state.submitted ? -1 : Math.max(index,0);
+    const report=current<0;
+    $('report').hidden=!report;
+    $('part').value=report?'report':groups[current].id;
+    $('previous').disabled=current<=0;
+    $('next').disabled=current===groups.length-1;
+    $('turn').hidden=report;
+    groups.forEach((g,i)=>g.classList.toggle('inactive',current!==i));
+    document.querySelectorAll('#book .sheet:not(.answer)').forEach(sheet=>{
+      sheet.classList.toggle('inactive',!sheet.querySelector('.set:not(.inactive)'));
+    });
+    const next=current<groups.length-1?'下一组':state.submitted?'成绩报告':'交卷';
+    $('turn').innerHTML=(current>0?'<button type="button" data-turn="-1">← 上一组</button>':'<span></span>')+
+      `<span>${current+1} / ${groups.length}</span><button type="button" data-turn="1">${next} →</button>`;
+    if (state.submitted) {
+      $('submit').textContent=report?'回看试卷':'看报告';
+      const area=groups[current]?.querySelector('textarea');
+      if(area) {area.style.height='auto';area.style.height=area.scrollHeight+8+'px';}
+    }
+    if(!scroll)return;
+    const pinpoint=index>=0&&target.matches('.question,fieldset');
+    const block=pinpoint?target:report?$('report'):groups[current];
+    (pinpoint?block:$('groups')).scrollIntoView({block:pinpoint?'center':'start'});
+    const focus=pinpoint&&block.querySelector('input:not(:disabled),textarea:not(:disabled)');
+    if(!focus)block.tabIndex=-1;
+    (focus||block).focus({preventScroll:true});
   }
+  function jump(id) {
+    history.replaceState(null,'','#'+id);
+    show(id);
+    save();
+  }
+  function move(step){
+    const target=groups[current+step];
+    if(target)jump(target.id);
+    else if(state.submitted)jump('report');
+    else confirmAction(false);
+  }
+  $('previous').onclick=()=>move(-1);
+  $('next').onclick=()=>move(1);
+  $('part').onchange=e=>jump(e.target.value);
+  $('turn').onclick=e=>{if(e.target.dataset.turn)move(Number(e.target.dataset.turn));};
+  $('report').onclick=e=>{
+    const link=e.target.closest('.lost');
+    if(link){e.preventDefault();jump(link.hash.slice(1));}
+  };
   $('book').addEventListener('input',e=>{
     const el=e.target, id=el.name.slice(1);
     if(!state.submitted && el.name.startsWith('q') && byId.has(id)) state.answers[id]=el.value;
@@ -157,14 +206,13 @@
       if(dialog.returnValue!=='yes')return;
       if(clear) state=restore();
       else state.submitted=true;
-      save();
       render();
-      if(clear) {history.replaceState(null,'',location.href.split('#')[0]); window.scrollTo(0,0);}
+      if(clear) {history.replaceState(null,'',location.href.split('#')[0]);show('part-1',false);save();window.scrollTo(0,0);}
       else jump('report');
     };
     dialog.showModal();
   }
-  $('submit').onclick=()=>state.submitted?jump('report'):confirmAction(false);
+  $('submit').onclick=()=>state.submitted?jump(current<0?'part-1':'report'):confirmAction(false);
   $('reset').onclick=()=>confirmAction(true);
   function printing() {
     const choice=$('range').value;
@@ -178,5 +226,7 @@
   render();
   if(Object.keys(state.answers).length||state.submitted) $('saved').textContent='已恢复本机记录';
   else $('saved').textContent='独立于练习中心';
-  if(location.hash) $(location.hash.slice(1))?.scrollIntoView();
+  const last=Number.isInteger(saved?.part)?groups[saved.part]:null;
+  show(location.hash.slice(1)||(state.submitted?'report':last?.id||'part-1'),Boolean(location.hash));
+  window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 })();

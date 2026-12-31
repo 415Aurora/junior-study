@@ -24,8 +24,9 @@
       <div>
         <p>湘教版七年级上册　·　2025 秋</p>
         <h1>期末综合自测</h1>
-        <p>6 章 16 节　·　满分 100 分　·　建议用时 60 分钟</p>
+        <p>满分 100 分　·　建议用时 60 分钟</p>
       </div>
+      <details class="paper-options"><summary>打印 / PDF</summary>
       <div class="print">
         <label for="range">打印范围</label>
         <select id="range">
@@ -33,23 +34,25 @@
           <option value="key">答案与评分点</option>
           <option value="all">试卷与答案</option>
         </select>
-        <button type="button" id="print">打印 / 存为 PDF</button>
-      </div>
+        <button type="button" id="print">打印所选内容</button>
+      </div></details>
     </section>
-    <div id="advice">先选出每题唯一的正确答案，再完成四道综合题。填空可以只写数值。交卷后核对简答评分点，查看各章得分和复习建议。</div>
-    <nav aria-label="按题号定位">
-      <a href="#page1">1—10 题</a><a href="#page2">11—20 题</a>
-      <a href="#page3">21—22 题</a><a href="#page4">23—24 题</a>
+    <nav id="groups" aria-label="按题组定位">
+      <button id="previous" class="subtle" type="button" aria-label="上一组">←</button>
+      <select id="part" aria-label="切换题组"></select>
+      <button id="next" class="subtle" type="button" aria-label="下一组">→</button>
     </nav>
     <div id="report" tabindex="-1" hidden></div>
     <div id="book"></div>
-    <section class="references">
-      <h2>试卷说明</h2>
+    <div class="paper-turn" id="turn"></div>
+    <details class="references">
+      <summary>答题说明与资料来源</summary>
+      <p>全卷覆盖 6 章 16 节。20 道单选题后有 4 道综合题，填空可以只写数值。交卷后对照简答评分点自评，再查看各章得分和复习建议。</p>
       <p>本卷由本站编写，参考<a href="https://zy.21cnjy.com/24523294">湘教版七年级上册全册训练</a>的材料题形式。题目与评分办法供自测使用，独立于练习中心的成绩和错题记录。</p>
       <p>第 22 题使用日本气象厅 ClimatView 的<a href="https://www.data.jma.go.jp/tcc/tcc/products/climate/climatview/graph_mkhtml_nrm.php?n=43057">孟买站</a>和<a href="https://www.data.jma.go.jp/tcc/tcc/products/climate/climatview/graph_mkhtml_nrm.php?n=94120">达尔文站</a>数据。做完后可在<a href="geo-climate.html#43057-94120">世界气候对照图</a>核对全年降水分布，也可以继续做<a href="geo-review.html">分章读图卷</a>。</p>
       <p>本卷只在当前浏览器中保存一份记录，清除网站数据或更换浏览器会丢失进度。打印空白试卷不会带出已填的答案。</p>
-      <button class="subtle" id="reset" type="button">清空本卷重做</button>
-    </section>
+    </details>
+    <button class="subtle" id="reset" type="button">清空本卷重做</button>
   </main>
   <footer><div class="bar">
     <div><strong id="progress" aria-live="polite"></strong><small id="saved"></small></div>

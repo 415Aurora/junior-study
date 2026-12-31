@@ -54,12 +54,25 @@
   range.onchange=select;
   select();
   document.getElementById('print').onclick=()=>{select();window.print();};
-  function jump(){
-    const key=location.hash.slice(1);
-    if(!sheets.some(s=>s.id===key))return;
-    nav.querySelectorAll('a').forEach(link=>link.toggleAttribute('data-current',link.hash===location.hash));
-    document.getElementById(key).scrollIntoView();
+  // 只切换屏幕上的章节。打印范围独立控制，保留分章印刷和完整答案。
+  function jump(event){
+    const i=Math.max(0,sheets.findIndex(s=>s.id===location.hash.slice(1)));
+    const turn=(s,name)=>s?`<a href="#${s.id}">${name}</a>`:'<span></span>';
+    nav.querySelectorAll('a').forEach((link,j)=>{
+      if(i===j)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    });
+    sheets.forEach((s,j)=>document.getElementById(s.id).classList.toggle('inactive',i!==j));
+    document.getElementById('turn').innerHTML=turn(sheets[i-1],'← 上一章')+
+      `<span>${i+1} / ${sheets.length}</span>`+turn(sheets[i+1],'下一章 →');
+    if(event||location.hash){
+      nav.scrollIntoView({block:'start'});
+      nav.children[i].focus({preventScroll:true});
+    }
   }
+  nav.onclick=e=>{
+    if(e.target.closest('a')?.hash===location.hash){e.preventDefault();jump(e);}
+  };
   window.addEventListener('hashchange',jump);
   jump();
 })();

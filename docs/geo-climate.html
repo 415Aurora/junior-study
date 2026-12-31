@@ -19,7 +19,7 @@
     <div class="banner">
       <div><p class="overline">湘教版七上　/　第五章　世界的气候</p>
         <h1>世界气候对照图</h1>
-        <p>从 14 个气象站中任选两地。点选月份，看两条气温曲线与降水柱怎样变化。</p>
+        <p>任选两站，点选月份，对比气温和降水。</p>
       </div>
       <svg viewBox="0 0 240 130" width="204" aria-hidden="true" fill="none" stroke-linejoin="round">
         <circle cx="147" cy="50" r="34" fill="#fac562"/>
@@ -32,9 +32,9 @@
         <path d="M195 50l-5 10m17-10-5 10m17-10-5 10" stroke="#419ab1" stroke-width="4" stroke-linecap="round"/>
       </svg>
     </div>
-    <nav id="pairs" aria-label="选一组对比"></nav>
     <section class="chart-space" aria-label="比较气候">
       <div class="tools">
+        <label class="theme">对比主题<select id="pairs"></select></label>
         <div class="legend"><span class="red">月均温 · 左轴</span><span class="blue">月降水量 · 右轴</span></div>
         <button id="align" type="button" aria-pressed="false" title="南北半球相差约半年的季节">按季节对齐</button>
       </div>
@@ -50,11 +50,12 @@
       <div><p class="overline">读图小测　·　不计入课程成绩</p><h2 id="question-title"></h2><p id="hint"></p></div>
       <div id="challenge"></div>
     </section>
-    <section class="notes"><h2>从两地各找一条证据</h2><div class="two" id="takeaways"></div></section>
+    <details class="notes"><summary>查看两站的气候特点</summary><div class="two" id="takeaways"></div></details>
     <footer>
+      <details><summary>数据来源与读图说明</summary>
       <p>据<a href="https://www.data.jma.go.jp/tcc/tcc/products/climate/climatview/outline.html" target="_blank" rel="noopener noreferrer">日本气象厅东京气候中心 ClimatView</a> 整理绘制。图中为各站 1991—2020 年月常年值，反映多年平均状况。年降水量按所列 12 个月的数据求和，可能与单独发布的年值略有差异。</p>
       <p>两图使用相同刻度，切换站点后坐标范围会自动调整。气象站只代表所在地点，站名可在逐月数据下方核对。</p>
-      <a href="index.html#/geo7a/quiz/case~climates">做第五章读图题 →</a>
+      </details><a href="index.html#/geo7a/quiz/case~climates">做第五章读图题 →</a>
     </footer>
   </main>
 </body>
