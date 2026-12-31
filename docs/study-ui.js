@@ -28,8 +28,7 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
       : scope === 'all'
         ? '全册'
         : byLesson.get(scope)?.name || chapters.find((c) => 'ch' + c.i === scope)?.name;
-  function dailyPanel(compact = false) {
-    const atlas = model.atlasStatus(state);
+  function dailyPanel(report = false) {
     const { answers } = activeDay(),
       remaining = Math.max(0, state.goal - answers);
     const tasks = model.daily(state);
@@ -58,23 +57,34 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         : due.length
           ? ['quiz', 'due', '回访练习']
           : ['practice', '', '自由练习'];
-    const links = `${atlas.total && !compact ? `<a class="link atlas-entry" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 18)}${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '识图 ' + atlas.passed + '/' + atlas.figures.length}</a>` : ''}
-        <a class="link deck-entry" href="${cardCount ? href('recall', 'daily') : dueCards ? href('recall', 'due') : href('cards')}">${icon('flip', 18)}${cards >= 5 && dueCards ? '到期 ' + dueCards + ' 张' : '背卡 ' + cards + '/5'}</a>
-        ${!compact ? `<a class="link report-entry" href="${href('report')}">${icon('chart', 18)}学习报告</a>` : ''}`;
-    if (course.id === 'geo7a' && !compact)
-      return `<section class="geo-day" aria-label="每日学习计划">
-        <details><summary>${icon(remaining ? 'bolt' : 'check', 17)}${remaining ? '今日目标' : '今日达标'}
-          <span>${answers} / ${state.goal} 题</span>${icon('down', 15)}</summary>
-          <div><p>${desc}</p><button class="link" data-act="plan">${icon('tune', 17)}设置目标</button>${links}</div>
+    const deck = cardCount ? href('recall', 'daily') : dueCards ? href('recall', 'due') : href('cards');
+    if (!report) {
+      const atlas = model.atlasStatus(state);
+      return `<section class="day-line" aria-label="每日学习计划">
+        <details>
+          <summary class="day-goal" title="查看学习计划和报告">
+            ${icon(remaining ? 'bolt' : 'check', 17)}
+            ${remaining ? '今日' : '达标'} ${answers}/${state.goal} 题 ${icon('down', 15)}
+          </summary>
+          <div class="day-more">
+            <p>${desc}</p>
+            <button type="button" class="link" data-act="plan">${icon('tune', 16)}设置目标</button>
+            ${atlas.total ? `<a class="link atlas-entry" href="${href('atlas', atlas.missed ? 'missed' : '')}">${icon('leaf', 16)}${atlas.missed ? '重练 ' + atlas.missed + ' 处' : '识图 ' + atlas.passed + '/' + atlas.figures.length}</a>` : ''}
+            <a class="link report-entry" href="${href('report')}">${icon('chart', 16)}学习报告</a>
+          </div>
         </details>
-        <a class="link" href="${href(action[0], action[1])}">${action[2]}${icon('arrow', 16)}</a>
+        <div class="daily-tools">
+          <a class="link deck-entry" href="${deck}" title="今日已背 ${cards} 张卡片">${dueCards ? '复习 ' + dueCards + ' 张' : '背卡'}</a>
+          <a class="btn" href="${href(action[0], action[1])}" title="${desc}">${action[2]}${icon('arrow', 16)}</a>
+        </div>
       </section>`;
+    }
     return `<section class="panel daily-plan" aria-label="每日学习计划">
       <div class="goal-ring" style="--progress:${Math.min(100, pct(answers, state.goal))}%">${icon(remaining ? 'bolt' : 'check', 23)}</div>
       <div class="daily-copy"><h2>${remaining ? '今日目标' : '今日达标'} <span><b>${answers}</b> / ${state.goal} 题</span><button data-act="plan" title="设置每日目标" aria-label="设置每日目标">${icon('tune', 17)}</button></h2>
       <p>${desc}</p></div>
       <div class="daily-tools">
-        ${links}
+        <a class="link deck-entry" href="${deck}">${icon('flip', 18)}${cards >= 5 && dueCards ? '到期 ' + dueCards + ' 张' : '背卡 ' + cards + '/5'}</a>
         <a class="btn ${remaining ? 'primary' : 'tinted'}" href="${href(action[0], action[1])}">${action[2]}${icon('arrow', 17)}</a>
       </div></section>`;
   }
@@ -165,6 +175,11 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     const tab = selectedTab(param),
       sets = model.reviews(state);
     const list = reviewList(tab, filters);
+    const size = 5;
+    const pages = Math.ceil(list.length / size);
+    const page = Math.max(0, Math.min(pages - 1, filters.page || 0));
+    const start = page * size;
+    const hasRecords = Object.values(sets).some((set) => set.length);
     const empties = {
       open: ['暂时没有错题', '答错的题目会出现在这里，订正后自动安排回访。'],
       due: [
@@ -178,27 +193,30 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     };
     const action = tab === 'open' ? 'errors' : 'due';
     return (
-      pageTitle(
-        'errors',
-        '错题本',
-        '先订正，隔 1 天、3 天、7 天再回访。提前练对不跳级，回访答错会重新安排。',
-      ) +
-      `<div role="navigation" class="review-tabs" aria-label="复习进度">${Object.entries(tabs)
+      pageTitle('errors', '错题本') +
+      (hasRecords ? `<div role="navigation" class="review-tabs" aria-label="复习进度">${Object.entries(tabs)
         .map(
           ([key, t]) =>
-            `<a ${tab === key ? 'aria-current="page"' : ''} href="${href('mistakes', key === 'open' ? '' : key)}">${t} <b>${sets[key].length}</b></a>`,
+            `<a ${tab === key ? 'aria-current="page"' : ''} href="${href('mistakes', key === 'open' ? '' : key)}">${t}${sets[key].length ? ` <b>${sets[key].length}</b>` : ''}</a>`,
         )
-        .join('')}</div>
-      <div class="review-filters">
+        .join('')}</div>` : '') +
+      (sets[tab].length ? `<div class="review-filters">
         <select id="review-scope" aria-label="筛选错题章节"><option value="all">全部章节</option>${courseOptions(filters.scope)}</select>
         <select id="review-cause" aria-label="筛选错因"><option value="">全部错因</option>${causes.map((c) => `<option ${filters.cause === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
         ${list.length && ['open', 'due'].includes(tab) ? `<a class="btn primary" href="${href('quiz', action)}">${icon('retry', 18)}${tab === 'open' ? '集中订正' : '开始回访'} · ${list.length} 题</a>` : ''}
-      </div>` +
+      </div>` : '') +
       (list.length
-        ? list.map((q) => mistakeCard(q, tab)).join('')
+        ? list.slice(start, start + size).map((q) => mistakeCard(q, tab)).join('')
         : sets[tab].length
           ? `<div class="panel empty"><h2>当前筛选条件下没有题目</h2><button class="btn tinted" data-act="clearFilters">清除筛选</button></div>`
-          : empty('check', ...empties[tab], href('practice'), '去练习'))
+          : empty('check', ...empties[tab], href('practice'), '去练习')) +
+      (pages > 1 ? `<div class="review-pages" role="group" aria-label="错题翻页">
+        <button class="link" data-act="reviewPage" data-id="${page - 1}" ${!page ? 'disabled' : ''}>${icon('left', 16)}上一页</button>
+        <span aria-live="polite">${start + 1}–${Math.min(list.length, start + size)} / ${list.length} 题</span>
+        <button class="link" data-act="reviewPage" data-id="${page + 1}" ${page + 1 === pages ? 'disabled' : ''}>下一页${icon('right', 16)}</button>
+      </div>` : '') +
+      `<details class="reading-index practice-note"><summary>如何安排回访${icon('down', 16)}</summary>
+        <p>订正后，隔 1 天、3 天、7 天各复习一次。提前练对不跳级，回访答错会重新安排。</p></details>`
     );
   }
   function chart() {
@@ -206,10 +224,12 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     const answers = days.reduce((n, d) => n + d.answers, 0),
       correct = days.reduce((n, d) => n + d.correct, 0);
     const active = days.filter((d) => d.answers || d.cards).length;
-    const top = Math.max(state.goal, ...days.map((d) => d.answers));
+    if (!active) return '';
+    const metric = answers ? 'answers' : 'cards';
+    const top = Math.max(answers ? state.goal : 5, ...days.map((d) => d[metric]));
     return `<section class="panel report-section week-report"><div class="report-title"><h2>近 7 天</h2><span>练习或背卡 ${active} 天</span></div>
-      <div class="week-chart">${days.map((d, i) => `<div aria-label="${shortDate(d.date)}答题 ${d.answers} 道，答对 ${d.correct} 道，背卡 ${d.cards} 张"><b>${d.answers}</b><div class="column"><i style="height:${d.answers ? Math.max(3, pct(d.answers, top)) : 0}%"></i></div><small>${i === 6 ? '今天' : Number(d.date.slice(5, 7)) + '/' + Number(d.date.slice(8))}</small></div>`).join('')}</div>
-      <div class="week-totals"><span>答题 <b>${answers}</b></span><span>正确率 <b>${rate(correct, answers)}</b></span><span>背卡 <b>${days.reduce((n, d) => n + d.cards, 0)}</b></span></div></section>`;
+      <div class="week-chart" aria-label="${answers ? '每日答题数' : '每日背卡数'}">${days.map((d, i) => `<div aria-label="${shortDate(d.date)}答题 ${d.answers} 道，答对 ${d.correct} 道，背卡 ${d.cards} 张"><b>${d[metric] || ''}</b><div class="column"><i style="height:${d[metric] ? Math.max(3, pct(d[metric], top)) : 0}%"></i></div><small>${i === 6 ? '今天' : Number(d.date.slice(5, 7)) + '/' + Number(d.date.slice(8))}</small></div>`).join('')}</div>
+      <div class="week-totals">${answers ? `<span>答题 <b>${answers}</b></span><span>正确率 <b>${rate(correct, answers)}</b></span>` : ''}<span>背卡 <b>${days.reduce((n, d) => n + d.cards, 0)}</b></span></div></section>`;
   }
   function weakItem(g) {
     const { topic: p, l } = g;
@@ -288,19 +308,20 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
   }
   function atlasReport() {
     const s = model.atlasStatus(state);
-    if (!s.total) return '';
+    if (!s.total || !(s.known || s.missed || s.passed)) return '';
     const pending = s.figures.filter((f) => f.missed.length);
     return `<section class="report-section atlas-report">
       <div class="report-title"><h2>识图进度</h2><a class="link" href="${href('atlas', pending.length ? 'missed' : '')}">${pending.length ? '重练易错处' : '查看地图'}${icon('right', 16)}</a></div>
       <p>通过 ${s.passed} / ${s.figures.length} 幅　已掌握 ${s.known} / ${s.total} 处　待重练 ${s.missed} 处</p>
-      <div class="atlas-bars">${chapters
+      <details class="report-breakdown"><summary>各章识图情况${icon('down',16)}</summary><div class="atlas-bars">${chapters
         .map((ch) => {
           const status = model.atlasStatus(state, ch.lessons);
           return `<a href="${href('atlas', 'ch' + ch.i)}"><span>${ch.station || label(ch.i)}</span>${status.known} / ${status.total}${bar(status.known, status.total)}</a>`;
         })
         .join('')}</div>
+        <p>每处按本轮第一次点选记录，和答题正确率、背卡进度分开计算。</p></details>
       ${pending.length ? `<div class="atlas-pending">${pending.map(({ l, missed }) => `<a href="${href('lesson', l.id)}/atlas-missed">${l.plate.title} · ${missed.length} 处${icon('right', 15)}</a>`).join('')}</div>` : ''}
-      <p>每处按本轮第一次点选记录，和答题正确率、背卡进度分开计算。</p></section>`;
+      </section>`;
   }
   function report() {
     const groups = model.weak(state);
@@ -315,11 +336,16 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
     const hardCards = [...flags.difficult]
       .map((id) => byConcept.get(id))
       .filter((p) => p && state.recall[p.id] && state.recall[p.id].grade !== 'good');
-    return (
-      pageTitle('chart', '学习报告', '看一看最近的练习情况，选一个知识点巩固。') +
-      dailyPanel(true) +
-      `<div class="report-top">${chart()}
-      <section class="panel report-section"><div class="report-title"><h2>错题与回访</h2><a class="link" href="${href('mistakes')}">错题本${icon('right', 16)}</a></div>
+    const activity = chart();
+    const hasReviews = Object.values(sets).some((items) => items.length);
+    const seen = Object.keys(state.attempts).length;
+    const atlas = atlasReport();
+    const activities = (state.labs.length || tasks) ? labs.report() : '';
+    const sessions = recent();
+    const showWelcome = !activity && !seen && !hasReviews && !groups.length &&
+      !activities && !atlas && !sessions && !hardCards.length && !flags.due.size;
+    const reviews = hasReviews ? `<section class="panel report-section">
+      <div class="report-title"><h2>错题与回访</h2><a class="link" href="${href('mistakes')}">错题本${icon('right', 16)}</a></div>
       <div class="review-metrics">${Object.entries(tabs)
         .map(
           ([k, t]) =>
@@ -327,18 +353,18 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
         )
         .join('')}</div>
       ${causesUsed.length ? `<p class="cause-stats">待订正错因　${causesUsed.map(([c, n]) => c + ' ' + n).join('　')}</p>` : ''}
-      <p>${tasks ? `今天有 ${tasks} 道题可以订正或回访。` : sets.later.length ? `下次回访在 ${shortDate(state.log[sets.later[0].id].due)}，提前练对不改变安排。` : '答对但没把握？在解析下方标记，明天再试。'}</p>
-      </section></div>
-      <section class="panel report-section weak-report">
-        <div class="report-title"><h2>重点巩固 <small>${groups.length}</small></h2>${groups.length ? `<a class="link" href="${href('quiz', 'weak')}">集中练习${icon('arrow', 17)}</a>` : ''}</div>
-        ${
-          groups.length
-            ? `<p>根据待订正题、到期回访和主动标记排列。点知识点名称看讲解，点右侧按钮练相关题。</p>
-          ${groups.slice(0, 5).map(weakItem).join('')}
-          ${groups.length > 5 ? `<details class="weak-more"><summary>更多考点（${groups.length - 5}）${icon('down', 16)}</summary>${groups.slice(5).map(weakItem).join('')}</details>` : ''}`
-            : `<div class="no-weak"><div>${icon('leaf', 26)}<b>${state.answered ? '暂时没有需要回访的知识点' : '做完第一组题，就能看到要巩固的考点'}</b></div><a class="btn tinted" href="${href('practice')}">自选练习</a></div>`
-        }
-      </section>
+      ${!tasks && sets.later.length ? `<p>下次回访在 ${shortDate(state.log[sets.later[0].id].due)}，提前练对不改变安排。</p>` : ''}
+      </section>` : '';
+    return (
+      pageTitle('chart', '学习报告') +
+      dailyPanel(true) +
+      (showWelcome ? `<p class="report-welcome">${icon('leaf', 22)}完成练习后，这里会显示答题趋势和需要巩固的考点。</p>` : '') +
+      (activity || reviews ? `<div class="report-top">${activity}${reviews}</div>` : '') +
+      `${groups.length ? `<section class="panel report-section weak-report">
+        <div class="report-title"><h2>重点巩固 <small>${groups.length}</small></h2><a class="link" href="${href('quiz', 'weak')}">集中练习${icon('arrow', 17)}</a></div>
+        ${groups.slice(0, 3).map(weakItem).join('')}
+        ${groups.length > 3 ? `<details class="weak-more"><summary>其余 ${groups.length - 3} 个考点${icon('down', 16)}</summary>${groups.slice(3).map(weakItem).join('')}</details>` : ''}
+      </section>` : ''}
       ${
         hardCards.length || flags.due.size
           ? `<section class="panel report-section memory-report">
@@ -350,16 +376,14 @@ window.studyUI = ({ model, state, chapters, icon, href, label, pct, bar, empty, 
           .join('')}</div></section>`
           : ''
       }
-      ${labs.report()}
-      ${atlasReport()}
-      ${recent()}
-      <section class="panel report-section chapter-report">
-        <div class="report-title"><h2>章节表现</h2><span>已练 ${Object.keys(state.attempts).length} / ${questions.length} 道</span></div>
+      ${activities}${atlas}${sessions}
+      ${seen ? `<details class="report-section chapter-report">
+        <summary class="report-title"><h2>章节表现</h2><span>已练 ${seen} / ${questions.length} 道</span>${icon('down', 16)}</summary>
         <div class="metric-head"><span>点击展开课节</span><span>已练题数</span><span>正确率</span></div>
         ${chapters.map(chapterSection).join('')}
         <p>已练题数按不同题目计算。正确率计入每次提交，含简答自评。${state.answered > totalKnown ? '升级前的 ' + (state.answered - totalKnown) + ' 次作答缺少单题对错记录，仅计入累计成绩。' : ''}</p>
-      </section>
-      <div class="report-foot"><span>累计答题 ${state.answered} 次 · 正确率 ${rate(state.correct, state.answered)}</span><button class="link" data-act="backup">${icon('file', 17)}备份与恢复</button></div>`
+      </details>` : ''}
+      <div class="report-foot"><span>${state.answered ? `累计答题 ${state.answered} 次 · 正确率 ${rate(state.correct, state.answered)}` : state.done.length ? `已学 ${state.done.length} 节` : ''}</span><button class="link" data-act="backup">${icon('file', 17)}备份与恢复</button></div>`
     );
   }
   return {

@@ -262,19 +262,29 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
           reply(false);
         }
         await go('mistakes');
-        if (qa('.mistake').length !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
-        qa('.review > details > summary').forEach((s) => s.click());
-        if (qa('.choice-review > .choice-reason').length < 2 || !get('.choice-missing'))
-          throw Error('missing previous selection review');
-        const record = get('.mistake[data-question="' + reading.id + '"]');
-        if (
-          !record ||
-          ![reading.passage, ...reading.questions, ...reading.solutions].every((t) =>
-            record.innerText.includes(t),
-          )
-        )
-          throw Error('Incomplete case review');
-        if (document.body.scrollWidth > innerWidth) throw Error('mistakes overflow');
+        const mistakes = new Set();
+        let caseReview = false, reasons = 0, missing = false;
+        for (;;) {
+          if (qa('.mistake').length > 5) throw Error('oversized review page');
+          for (const el of qa('.mistake')) {
+            if (mistakes.has(el.dataset.question)) throw Error('repeated page');
+            mistakes.add(el.dataset.question);
+          }
+          qa('.review > details > summary').forEach((s) => s.click());
+          reasons += qa('.choice-review > .choice-reason').length;
+          missing ||= !!get('.choice-missing');
+          const record = get('.mistake[data-question="' + reading.id + '"]');
+          if (record) caseReview = [reading.passage, ...reading.questions, ...reading.solutions].every((t) => record.innerText.includes(t));
+          if (document.body.scrollWidth > innerWidth) throw Error('mistakes overflow');
+          const next = get('.review-pages button:last-child:not(:disabled)');
+          if (!next) break;
+          next.click();
+        }
+        if (mistakes.size !== Object.keys(Practice.kinds).length) throw Error('mistakes missing');
+        if (reasons < 2 || !missing) throw Error('missing previous selection review');
+        if (!caseReview) throw Error('Incomplete case review');
+        get('.review-pages button:first-child').click();
+        if (!get('.review-pages button:last-child:not(:disabled)')) throw Error('previous review page');
         await go('quiz/errors');
         for (let i = 0; i < Object.keys(Practice.kinds).length; i++) reply(true);
         await go('mistakes');
@@ -333,7 +343,8 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
       if (!get('.result') || !get('.score').innerText.includes('8')) throw Error('legacy result');
       await go('lesson/scope');
     });
-    await p.click('.lesson-tools a[href$="focus~scope"]');
+    await p.click('.lesson-more > summary');
+    await p.click('.lesson-more a[href$="focus~scope"]');
     await p.waitForSelector('.quiz');
     const nextId = await p.evaluate(() => {
       reply(true);
@@ -375,6 +386,8 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await p.evaluate(() => go('cards'));
     assert.equal(await p.locator('.card-chapter').count(), 6);
     assert.equal(await p.locator('.card-lesson').count(), 15);
+    assert.equal(await p.locator('.card-outline[open]').count(), 0);
+    await p.locator('.card-outline > summary').first().click();
     await p.click('[data-act="jumpLesson"][data-id="plant-cell"]');
     assert.ok(
       await p
@@ -406,6 +419,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     assert.equal(await p.locator('[data-concept][open]').count(), 6);
     await p.click('[data-act="openAll"]');
     assert.equal(await p.locator('[data-concept][open]').count(), 0);
+    await p.click('.card-outline > summary');
     await row.locator(':scope > summary').click();
     assert.equal(await row.locator('details[open]').count(), 2);
     await p.selectOption('#chapter', 'ch0');
@@ -511,6 +525,7 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await p.reload();
     await install();
     await p.setViewportSize({ width: 360, height: 740 });
+    await p.click('.day-line summary');
     await p.click('[data-act=plan]');
     await p.check('input[name=goal][value="5"]');
     await p.selectOption('select[name=scope]', 'seed');

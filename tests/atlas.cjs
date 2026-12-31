@@ -182,6 +182,9 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
               fits();
             }
             const cover = one('[data-act=hideMeanings]');
+            check(many('.meaning[hidden]').length === 13, 'first note open');
+            cover.click();
+            check(!one('.meaning[hidden]'), 'expand from outline');
             cover.click();
             check(many('.meaning[hidden]').length === 14, 'all notes covered');
             one('.point-name').click();
@@ -274,6 +277,8 @@ const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../docs/in
     await page.waitForSelector('[data-label="flagellum"][aria-pressed=true]');
     await page.tap('.notes-jump');
     await page.waitForFunction(() => document.activeElement.id === 'notes');
+    await page.tap('[data-act="hideMeanings"]');
+    assert.equal(await page.locator('.meaning[hidden]').count(), 0);
     await page.tap('[data-act="hideMeanings"]');
     assert.equal(await page.locator('.meaning[hidden]').count(), 14);
     await page.evaluate(() => moveToRoute('lesson/microbes/atlas-flagellum'));

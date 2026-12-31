@@ -77,8 +77,6 @@
 [data-course="english"] .page-home .hero .edition { display: none; }
 [data-course="english"] .page-home .hero { min-height: 282px; }
 [data-course="english"] .page-home .hero h1 { margin-top: 0; }
-[data-course="english"] .page-home .daily-plan { margin-block: 0; }
-[data-course="english"] .page-home .daily-plan + .catalog { margin-top: 22px; }
 [data-course="english"] .catalog .section-head { gap: 16px; margin-bottom: 0; }
 .en-directory { display: flex; gap: clamp(18px, 3vw, 36px); align-items: center; }
 .en-directory a {
@@ -124,13 +122,8 @@
   [data-course="english"] .grid .chapter .art { width: min(70%, 86px); }
   [data-course="english"] .grid .chapter h3 { font-size: 16px; }
   [data-course="english"] .page-home .hero { min-height: 232px; }
-  [data-course="english"] .page-home .daily-plan + .catalog { margin-top: 12px; }
 }
 @media (max-width: 740px) {
-  [data-course="english"] .page-home .daily-plan { display: flex; justify-content: space-between; gap: 8px; padding-block: 15px; }
-  [data-course="english"] .page-home .daily-copy { flex: 1; }
-  [data-course="english"] .page-home .daily-tools .link { display: none; }
-  [data-course="english"] .page-home .daily-tools .btn { min-width: 0; padding-inline: 14px; }
   [data-course="english"] .catalog .section-head { gap: 10px; }
   [data-course="english"] .catalog .overall .bar { display: none; }
   [data-course="english"] .catalog .grid { padding-top: 8px; gap: 2px 6px; }
@@ -139,13 +132,10 @@
 }
 @media (max-width: 540px) {
   [data-course="english"] .page-home .hero { min-height: 244px; }
-  [data-course="english"] .page-home .daily-copy p { display: none; }
-  [data-course="english"] .page-home .daily-plan { padding-inline: 0; }
   [data-course="english"] .catalog .overall { display: none; }
   [data-course="english"] .catalog .switch { margin-left: auto; }
 }
 @media (max-width: 379px) {
-  [data-course="english"] .page-home .daily-plan .goal-ring { display: none; }
   [data-course="english"] .grid .chapter h3 { font-size: 15px; }
   .en-directory { gap: 14px; }
   .en-directory a { font-size: 16px; }

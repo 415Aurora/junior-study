@@ -24,7 +24,7 @@ const widths = [320, 350, 390, 480, 540, 640, 700, 768, 900, 1024, 1280, 1440];
         const issues = await p.evaluate(() => {
           const out = [];
           if (document.documentElement.scrollWidth > innerWidth) out.push('页面溢出');
-          for (const el of document.querySelectorAll('.geo-chapter summary,.geo-day summary,.geo-resources a,.practice-line a,.point-name,.lesson-actions a')) {
+          for (const el of document.querySelectorAll('.geo-chapter summary,.day-line summary,.geo-resources a,.practice-line a,.point-name,.lesson-actions a')) {
             if (!el.clientWidth) continue;
             const rect = el.getBoundingClientRect();
             if (rect.right > innerWidth+1 || el.scrollWidth > el.clientWidth+1) out.push(el.textContent.trim());
@@ -44,7 +44,7 @@ const widths = [320, 350, 390, 480, 540, 640, 700, 768, 900, 1024, 1280, 1440];
       return document.querySelector('.chapter').getBoundingClientRect().bottom < bottom &&
         document.querySelector('.catalog').getBoundingClientRect().bottom < document.querySelector('.geo-resources').getBoundingClientRect().top;
     }));
-    await p.click('.geo-day summary');
+    await p.click('.day-line summary');
     await p.click('[data-act="plan"]');
     await p.waitForSelector('#plan-form');
     await p.keyboard.press('Escape');

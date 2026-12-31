@@ -71,9 +71,14 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       return priority(a) - priority(b);
     });
     const first = select[0];
-    const second = select.find(([id]) => sources[id].brand !== sources[first[0]].brand) || select[1];
-    return `<div class="zh-match"><b>配套选页</b>${[first, second].filter(Boolean).map(([id, pos]) =>
-      openPage(id, pos, shortLocation(id, pos))).join('')}</div>`;
+    const second = select.find(([id]) => sources[id].brand !== sources[first[0]].brand)
+      || select.find(([id]) => id !== first[0]) || select[1];
+    const sameLabel = second && shortLocation(...first) === shortLocation(...second);
+    const links = [first, second].filter(Boolean).map(([id, pos]) => {
+      const label = shortLocation(id, pos) + (sameLabel ? ` · 第 ${pos} 页` : '');
+      return openPage(id, pos, label);
+    });
+    return `<div class="zh-match"><b>配套选页</b>${links.join('')}</div>`;
   }
   function citation(c, id) {
     const s = sources[id];
@@ -102,37 +107,42 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
     const nMethod = filtered('method').length;
     const ongoing = state.pending;
     const last = lessons.find(l => l.id === state.last);
-    const actions = `<a class="btn primary" href="${ongoing ? href('quiz', 'resume') : quiz('all', 'all', 10)}">${ongoing ? '继续练习' : '先练 10 题'}${icon('arrow', 18)}</a>
-        <a class="btn secondary" href="${sheet('all', 'method')}">${icon('cards', 18)}看答题模板</a>`;
+    const actions = `<a class="btn primary" href="${ongoing ? href('quiz', 'resume') : last ? lesson(last.id) : quiz('all', 'all', 10)}">${ongoing ? '继续练习' : last ? '继续学习' : '先练 10 题'}${icon('arrow', 18)}</a>
+        <a class="secondary" href="${sheet('all', 'method')}">答题模板${icon('right',16)}</a>`;
     main.innerHTML = hero(actions) + `
+    <section class="zh-topics">
+      <div class="section-head"><h2>${icon('layers', 24)}按题型学习</h2>
+        <span>共 ${lessons.length} 节</span></div>
+      <div class="zh-grid zh-columns">${[chapters.slice(0,3), chapters.slice(3)].map(group => `<div>${group.map(chapter).join('')}</div>`).join('')}</div>
+    </section>
+    <details class="zh-home-library reading-index">
+    <summary>${icon('book',20)}期末资料<small>原卷、教辅与模板</small>${icon('down',17)}</summary>
     <div class="zh-paths">
       ${labs.enabled ? `<a href="${href('lab')}">${icon(labs.symbol,23)}<div><strong>${labs.title}</strong><span>圈点、断句、理思路 · ${state.labs.length}/${lessons.length}</span></div>${icon('right',18)}</a>` : ''}
       <a href="${papersURL('exams')}">${icon('file', 23)}<div><strong>期末原卷</strong><span>${exams.length} 份试卷与选段</span></div>${icon('right', 18)}</a>
       <a href="${papersURL('books')}">${icon('book', 23)}<div><strong>教材教辅</strong><span>必刷题、上分卷与答案</span></div>${icon('right', 18)}</a>
       <a href="${papersURL('methods')}">${icon('search', 23)}<div><strong>原文模板</strong><span>${course.originals.length} 处原文与页码</span></div>${icon('right', 18)}</a>
     </div>
-    <section class="zh-topics">
-      <div class="section-head"><h2>${icon('layers', 24)}按题型突破</h2>
-        <span>${concepts.length} 张题型卡 · ${questions.length} 道练习</span>
-        ${last ? link(lesson(last.id), '上次看到 · ' + last.name) : ''}</div>
-      <div class="zh-fast"><a class="zh-brand-home" href="${appendix()}">53 与名师测控 · 期末专项</a>${quick.map(([name, id]) => `<a href="${lesson(id)}">${name}</a>`).join('')}</div>
-      <div class="zh-grid">${chapters.map(chapter).join('')}</div>
-    </section>
-    <div class="zh-bottom"><span>${nMethod} 张卡转述资料中明确总结的方法，其余按原题解析或考点整理。配套练习为另编。</span>
-      ${link(papersURL('index'), '查全部出处')}${link(papersURL('score'), '对照原卷评分')}${link(href('report'), '查看练习报告')}</div>`;
+    <div class="zh-bottom">
+      <a class="zh-brand-home link" href="${appendix()}">53 与名师测控 · 期末专项</a>
+      ${link(papersURL('index'), '查全部出处')}${link(papersURL('score'), '对照原卷评分')}
+      <div class="zh-quick-links">${quick.map(([name, id]) => `<a href="${lesson(id)}">${name}</a>`).join('')}</div>
+      <span>${nMethod} 张题型卡整理自原资料中的方法，其余按考点和例题解析编写。习题为本站另编。</span></div>
+    </details>`;
   }
   function chapter(ch) {
     const scope = 'ch' + ch.i;
     const done = questions.filter(q => q.l.i === ch.i && state.attempts[q.id]).length;
     const n = ch.lessons.reduce((sum, l) => sum + l.quiz.length, 0);
-    return `<section class="zh-unit zh-${ch.id}">
-      <div class="zh-unit-head"><span>${pad(ch.i + 1)}</span><h3>${ch.name}</h3>
-      <a class="link" href="${quiz(scope, 'all', 10)}">练 10 题${icon('arrow', 15)}</a></div>
+    return `<details class="zh-unit zh-${ch.id}" name="zh-topic">
+      <summary class="zh-unit-head"><span>${pad(ch.i + 1)}</span><h3>${ch.name}</h3>
+      <small>${ch.lessons.length} 节</small>${icon('down', 17)}</summary>
       <p>${ch.summary}</p><div class="zh-list">${ch.lessons.map(l =>
         `<a href="${lesson(l.id)}"><span>${state.done.includes(l.id) ? icon('check',15) : ''}${l.name}</span>
         <small>${l.cards.length} 卡</small>${icon('right', 15)}</a>`).join('')}</div>
-      <div class="zh-tally"><span>已练 ${done} / ${n} 题</span>${link(sheet(scope), '按卡片看')}</div>
-    </section>`;
+      <div class="zh-tally">${done ? `<span>已练 ${done} / ${n} 题</span>` : ''}
+        ${link(sheet(scope), '看卡片')}${link(quiz(scope, 'all', 10), '练 10 题')}</div>
+    </details>`;
   }
   function options(list, active) {
     const opt = key => {
@@ -151,11 +161,12 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
   }
   function intro(l) {
     const sources = course.originals.filter(item => item[4] === l.id);
-    return `<section class="zh-intro">
+    return `<details class="zh-intro reading-index">
+      <summary>${icon('book',18)}本节提纲与资料<small>含打印</small>${icon('down',16)}</summary>
       <div class="zh-fast">${l.cards.map((c,i) => `<a href="${lesson(l.id)}/point-${i}">${c.name}</a>`).join('')}</div>
       <div class="zh-meta zh-read-original"><b>读原资料</b>${sources.map(item => methodLink(item, item[1])).join('')}</div>
       <div class="zh-meta">${print('本节')}${link(papersURL('index', l.id), '本节原资料')}${course.rubrics.some(r => r[3] === l.id) ? link(papersURL('score', l.id), '查评分细则') : ''}${explain}</div>
-    </section>`;
+    </details>`;
   }
   function detail(p, lessonMode = false) {
     const c = card(p);
@@ -172,11 +183,20 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       ${lessonMode ? `<a class="link zh-target" href="${href('quiz', 'topic~' + p.id)}">${icon('pen', 15)}练这类题 · ${c.drills.length} 题${icon('right', 15)}</a>` : ''}
     </div>`;
   }
+  function topicGroup(ch, count, body, open) {
+    return `<details class="zh-card-chapter zh-${ch.id}" data-chapter="${ch.i}" ${open ? 'open' : ''}>
+      <summary class="zh-unit-head"><span>${pad(ch.i + 1)}</span><h3>${ch.name}</h3>
+        <small>${count} 张</small>${icon('down', 17)}</summary>
+      ${body}</details>`;
+  }
   function cardIntro(mode, scope, filter, count) {
     const group = mode + '~' + scope + '~' + filter;
-    return `<div class="page-title"><h1>${icon('cards', 27)}答题模板与考点</h1>
-      <p>点开题型看框架、易错点、示范和原资料位置。</p></div>
-      <div class="zh-card-tools">${link(papersURL('methods'), '读资料原文')}${link(appendix(), '53 与名师测控')}${explain}${count ? `<div class="zh-meta">${print('筛选结果')}<a class="btn primary" href="${href('recall', group)}">${icon('flip',17)}自测 ${Math.min(count,5)} 张</a></div>` : ''}</div>`;
+    return `<div class="page-title"><h1>${icon('cards', 27)}答题模板</h1></div>
+      <div class="zh-card-tools">${count ? `<a class="btn primary" href="${href('recall', group)}">自测 ${Math.min(count,5)} 张${icon('arrow',17)}</a>` : ''}</div>
+      <details class="zh-card-options reading-index">
+        <summary>${icon('book',18)}资料与打印${icon('down',16)}</summary>
+        <div class="zh-meta">${link(papersURL('methods'), '读资料原文')}${link(appendix(), '53 与名师测控')}${count ? print('筛选结果') : ''}${explain}</div>
+      </details>`;
   }
   function practice() {
     return `<div class="zh-packs">${packs.map(([title,n,url]) => `<a href="${url}"><strong>${title}</strong><span>${n}</span>${icon('arrow', 17)}</a>`).join('')}</div>
@@ -189,15 +209,55 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       ${isBook(id) ? link(papersURL('index', id), '教辅定位') : see(id)}</div>`;
   }
 
+  // Search the full selection. Pagination only changes the screen view, never the printed set.
+  function paginate(container, count, noun = '条') {
+    const rows = Array.from(container.children);
+    const size = 8;
+    const total = rows.length;
+    const pages = Math.ceil(total / size);
+    const pager = container.nextElementSibling;
+    if (!pager?.matches('.zh-pager')) return;
+    pager.replaceChildren();
+    if (count) count.textContent = `${total} ${noun}`;
+    if (pages <= 1) {
+      rows.forEach(row => row.removeAttribute('data-zh-rest'));
+      return;
+    }
+    pager.innerHTML = `<button type="button">${icon('left',15)}上一页</button>
+      <select aria-label="切换结果页">${Array.from({length:pages}, (_,i) =>
+        `<option value="${i}">第 ${i + 1} / ${pages} 页</option>`).join('')}<option value="-1">全部显示</option></select>
+      <button type="button">下一页${icon('right',15)}</button>`;
+    const select = pager.querySelector('select');
+    const [prev, next] = pager.querySelectorAll('button');
+    function show(page, jump = true) {
+      const start = page < 0 ? 0 : page * size;
+      const end = page < 0 ? total : Math.min(total, start + size);
+      rows.forEach((row, i) => row.toggleAttribute('data-zh-rest', i < start || i >= end));
+      select.value = String(page);
+      prev.disabled = start === 0;
+      next.disabled = end === total;
+      if (count) count.textContent = `${start + 1}–${end} / ${total} ${noun}`;
+      if (jump) {
+        rows[start].querySelector('summary, a')?.focus({ preventScroll: true });
+        container.scrollIntoView({block:'start'});
+      }
+    }
+    select.onchange = () => show(+select.value);
+    prev.onclick = () => show(+select.value - 1);
+    next.onclick = () => show(+select.value + 1);
+    show(0, false);
+  }
+  const pagerSlot = '<div class="zh-pager" role="group" aria-label="结果分页"></div>';
+  const guideNote = (title, text) => `<details class="zh-shelf-guide"><summary>${title}${icon('down',14)}</summary><p class="zh-note">${text}</p></details>`;
   function examList() {
     return `<div class="zh-shelf-head"><h2>按卷练习</h2>${print('选卷清单')}</div>
-      <p class="zh-note">2025—2026 学年第一学期期末，部分地区卷面标为 2026 年。PDF 可直接打开，网页预览可能缺图，完整附件以原站权限为准。${archive ? '“先做后看”打开本地题面，点绿色条可展开原资料答案。' : ''}题型练习是另编题。</p>
-      <div class="zh-exams">${exams.map(([id, name, format, note, section, page]) => {
+      ${guideNote('原卷与答案说明', `2025—2026 学年第一学期期末，部分卷面标为 2026 年。网页预览可能缺图，附件以原站权限为准。${archive ? '“先做后看”打开本地题面，点绿色条可展开原资料答案。' : ''}站内题型练习为另编题。`)}
+      <div class="zh-exams zh-files">${exams.map(([id, name, format, note, section, page]) => {
         const source = sources[id];
         const intro = lookup[id].notes;
         const hasPDF = format.startsWith('PDF');
-        return `<article class="zh-exam"><div class="zh-row"><h3>${name}</h3>
-          <small class="${format.includes('无答案') || format.includes('节选') ? 'zh-alert' : ''}">${format}</small></div>
+        return `<details class="zh-folder zh-exam"><summary><strong>${name}</strong>
+          <small class="${format.includes('无答案') || format.includes('节选') ? 'zh-alert' : ''}">${format}</small>${icon('down',16)}</summary>
           <p>${note}</p>
           ${id === 'p01' ? `<p class="zh-caution">题号提示　${source.note}</p>` : ''}
           <details><summary>${source.site} · 资料说明${icon('down', 14)}</summary>${intro.map(n => `<p>${n}</p>`).join('')}</details>
@@ -205,25 +265,26 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
             ${page ? external(source.url + '#page=' + page, '答案第 ' + page + ' 页') : ''}
             ${id === 'p01' ? external(source.url + '#page=11', '作文评分表') : ''}
             ${link(lesson(section), '看题型')}${link(sheet('all', 'from-' + id), '相关卡片')}</div>
-        </article>`;
+        </details>`;
       }).join('')}</div>`;
   }
   function bookList() {
     return `<div class="zh-shelf-head"><h2>教材与配套资料</h2>${print('教辅索引')}</div>
-      <p class="zh-note">按人教版统编语文六三学制修订本核对范围。《朝花夕拾》为重点导读，《西游记》为自主阅读。${original('t02', '人教社修订说明')}</p>
-      <div class="zh-exams">${books.map((b, i) =>
-        `<article class="zh-exam"><h3>${b.title}</h3><p>${b.note}</p>
+      ${guideNote('教材与阅读范围', `以人教版统编语文六三学制修订本为准。《朝花夕拾》为重点导读，《西游记》为自主阅读。${original('t02', '人教社修订说明')}`)}
+      <div class="zh-exams zh-files">${books.map((b, i) =>
+        `<details class="zh-exam zh-folder"><summary><strong>${b.title}</strong>${icon('down',16)}</summary><p>${b.note}</p>
          <div class="zh-meta">${b.url ? external(b.url, b.label) : `<small>${b.label}</small>`}
-         ${b.brand ? link(appendix(b.brand), '查原页与期末专项') + link(sheet('all',b.brand), '关联题型卡') : ''}${b.more ? external(b.more[1], b.more[0]) : ''}${b.catalog ? external(b.catalog[1], b.catalog[0]) : ''}${i === 2 ? link(papersURL('score'), '逐题查给分') : ''}</div></article>`).join('')}</div>
-      <section class="zh-brush"><div class="zh-shelf-head"><h2>《上分卷》期末复习突破</h2>
-        ${link(papersURL('score'), '10 道题评分细则')}</div>
+         ${b.brand ? link(appendix(b.brand), '查原页与期末专项') + link(sheet('all',b.brand), '关联题型卡') : ''}${b.more ? external(b.more[1], b.more[0]) : ''}${b.catalog ? external(b.catalog[1], b.catalog[0]) : ''}${i === 2 ? link(papersURL('score'), '逐题查给分') : ''}</div></details>`).join('')}</div>
+      <div class="zh-shelf-head"><h2>期末查页</h2></div>
+      <details class="zh-folder zh-brush"><summary><strong>《上分卷》期末复习突破</strong>${icon('down',16)}</summary>
+        ${link(papersURL('score'), '10 道题评分细则')}
         <div class="zh-meta">${external(books[2].url,'下载官方答案包 · ZIP')}${link(sheet('all','score'), '上分卷关联卡')}${link(quiz('all','all',10,'score'),'同考点练 10 题')}</div>
         <div class="zh-pages">${['u01','u02','u03'].map((id,i) =>
           `<div><b>${['期末','拓展','单元'][i]}</b><div><strong>${sources[id].title.split(' · ').at(-1)}</strong><p>${sources[id].note}</p></div>
             <div class="zh-meta">${direct(id)}${see(id,'看定位')}</div></div>`).join('')}</div>
-      </section>
-      <section class="zh-brush"><div class="zh-shelf-head"><h2>《必刷题》期末专项页码表</h2>
-          ${link(sheet('all', 'from-b01'), '相关题型卡')}</div>
+      </details>
+      <details class="zh-folder zh-brush"><summary><strong>《必刷题》期末专项页码表</strong>${icon('down',16)}</summary>
+          ${link(sheet('all', 'from-b01'), '相关题型卡')}
         <p class="zh-note">官方图书答案包内打开《期末专项+新考向》PDF，按印刷页 D59—D64 查找。先在书上做题，再对照答案里的分步解析。</p>
         <div class="zh-meta">${external(books[1].url, '下载官方答案包 · ZIP')}${direct('b01')}${link(quiz('all','all',10,'from-b01'), '同考点练 10 题')}</div>
         <div class="zh-pages">${brushPages.map(([code, name, desc, sid], i) =>
@@ -234,7 +295,7 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
         <div class="zh-list">${library.filter(s => s.id[0] === 'b' && s.id !== 'b01').map(s =>
           `<div class="zh-row"><div><strong>${s.title.split(' · ').at(-1)}</strong><p>${s.note}</p></div>
           <div class="zh-meta">${direct(s.id)}${see(s.id, '资料说明')}</div></div>`).join('')}</div>
-      </section>`;
+      </details>`;
   }
   const searchKey = text => text.normalize('NFKC').toLowerCase().replace(/[\s《》()·，。、—-]/g, '');
   function sourceEntry(s, selected) {
@@ -244,8 +305,10 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
     const notes = s.notes.map(n => `<p>${n}</p>`).join('');
     const primary = isBook(s.id) ? '官方书库' : s.file?.endsWith('.pdf') ? '打开 PDF' : '打开原文';
     return `<article class="zh-source" id="zh-${s.id}">
-      <div class="zh-row"><div><small>${s.ids.join(' / ').toUpperCase()} · ${s.site} · ${s.scope}</small><h3>${s.title}</h3></div>
-        <span>${s.file ? s.file.split('.').pop().toUpperCase() : '在线'}</span></div>
+      <details class="zh-folder" ${selected ? 'open' : ''}>
+      <summary><span><small>${s.ids.join(' / ').toUpperCase()} · ${s.site}</small><strong>${s.title}</strong></span>
+        <small>${s.file ? s.file.split('.').pop().toUpperCase() : '在线'}</small>${icon('down',16)}</summary>
+      <small>${s.scope}</small>
       ${notes}
       <div class="zh-meta">${direct(s.id)}${original(s.id, primary)}
       ${s.brand ? link(appendix(s.brand), editionNames[s.brand] + '专栏') : ''}${isBook(s.id) ? link(papersURL('books'), '官方答案下载') : ''}
@@ -254,7 +317,7 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       ${matching.length ? `<details ${selected ? 'open' : ''}><summary>定位到考点与原题号${icon('down',14)}</summary>
         <div class="zh-locations">${matching.map(p => `<a href="${lesson(p.l.id)}/refs-${p.i}"><b>${p.name}</b><span>${supplementLocation(card(p),s.id)}</span>${icon('right', 14)}</a>`).join('')}</div>
       </details>` : ''}
-    </article>`;
+    </details></article>`;
   }
   function libraryIndex(anchor) {
     const item = Object.hasOwn(lookup, anchor) ? lookup[anchor] : null;
@@ -270,8 +333,8 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
          <label>${icon('search', 17)}<input type="search" id="zh-query" placeholder="输入题型、地区、来源代码或页码" aria-label="检索资料"></label>
          <select id="zh-group" aria-label="按专题筛选资料">${facet}</select>
          <span aria-live="polite" id="zh-count"></span></div>` : ''}
-       <p class="zh-note">同一网址的多处题型定位合并展示。两套理想树教辅按配套 PDF 分册展示。通用复习讲义只取适用的方法，教材范围以本册为准。</p>
-       <div id="zh-results"></div>`);
+       ${!item ? guideNote('资料收录说明', '同一网址的多处定位合并展示，理想树教辅按 PDF 分册展示。通用讲义只取适用的方法，教材范围以本册为准。') : ''}
+       <div id="zh-results" class="zh-results"></div>${pagerSlot}`);
     const query = main.querySelector('#zh-query');
     const group = main.querySelector('#zh-group');
     const count = main.querySelector('#zh-count');
@@ -300,9 +363,11 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       const shown = data.filter(row =>
         (!item || row.s === item) && (!section || row.ps.some(p => p.l.id === section.id)) &&
         row.text.includes(kw) && (filter === 'all' || row.groups.has(filter)));
-      if (count) count.textContent = shown.length + ' / ' + data.length + ' 条';
-      main.querySelector('#zh-results').innerHTML = shown.map(row => row.html).join('') ||
-        '<p class="zh-note">没有匹配资料。可缩短关键词，或将专题改为“全部资料”。</p>';
+      const results = main.querySelector('#zh-results');
+      results.innerHTML = shown.map(row => row.html).join('');
+      paginate(results, count);
+      if (kw && shown.length === 1) results.querySelector('.zh-folder').open = true;
+      if (!shown.length) results.innerHTML = '<p class="zh-note">没有匹配资料。可缩短关键词，或将专题改为“全部资料”。</p>';
     }
     if (query) query.oninput = update;
     if (group) group.onchange = update;
@@ -322,19 +387,42 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
   }
   function originalList() {
     const groups = ['现代文阅读', '古诗文', '积累与名著', '考场作文', '教辅方法与分层示例'];
-    return `<div class="zh-shelf-head"><h2>查原文方法、考点表和例题</h2>${link(appendix(), '53 与名师测控 · 方法配练')}${print('原文索引')}</div>
-      <p class="zh-note">在资料中查原有的栏目、表格和例题。${archive ? '点“直达原文”可读保存的网页段落，PDF 可直达文件内页。' : '网页若未自动跳转，请在原文中查找列出的栏目名。教辅请先从官方答案包打开对应分册。'}“看题型”进入本站的转述与练习。</p>
-      ${groups.map((title, n) => {
+    return `<div class="zh-shelf-head"><h2>原文方法与例题</h2>${print('原文索引')}</div>
+      ${guideNote('如何定位原文', `${archive ? '点“直达原文”可读保存的网页段落，PDF 可直达文件内页。' : '网页若未自动跳转，请在原文中查找列出的栏目名。教辅请先从官方答案包打开对应分册。'}“看题型”进入本站的转述与练习。 ${link(appendix(), '53 与名师测控 · 方法配练')}`)}
+      <div class="zh-discover">
+        <label>${icon('search',17)}<input type="search" id="zh-method-query" placeholder="搜标题、词语、作文……" aria-label="检索原文方法"></label>
+        <select id="zh-method-group" aria-label="按原文类别筛选"><option value="">全部类别</option>${groups.map((title,i)=>`<option value="${i}">${title}</option>`).join('')}</select>
+        <span id="zh-method-count" aria-live="polite"></span>
+      </div>
+      <div class="zh-methods zh-results">${groups.map((title, n) => {
         const list = course.originals.filter(([id]) => isBook(id) ? n === 4 : id[0] === 'rclw'[n]);
-        return `<section class="zh-originals"><h3>${title}</h3>
-          ${list.map(item => {
+        return list.map(item => {
             const [id, name, locate, , section] = item;
             const src = sources[id];
-            return `<div class="zh-origin"><div><b>${name}</b><small>${src.scope}</small></div>
+            return `<div class="zh-origin" data-group="${n}"><div><b>${name}</b><small>${src.scope}</small></div>
               <div><span>${locate}</span><small>${src.title}</small></div>
               <div class="zh-meta">${methodLink(item)}${link(lesson(section), '看题型')}${see(id, '出处')}</div></div>`;
-          }).join('')}</section>`;
-      }).join('')}`;
+        }).join('');
+      }).join('')}</div>${pagerSlot}`;
+  }
+  function methodFilter() {
+    const results = main.querySelector('.zh-methods');
+    const records = Array.from(results.children, row => ({
+      row, text: searchKey(row.textContent), group: row.dataset.group,
+    }));
+    const query = main.querySelector('#zh-method-query');
+    const group = main.querySelector('#zh-method-group');
+    const count = main.querySelector('#zh-method-count');
+    function update() {
+      const kw = searchKey(query.value);
+      const shown = records.filter(r => (!group.value || group.value === r.group) && r.text.includes(kw));
+      results.replaceChildren(...shown.map(r=>r.row));
+      paginate(results, count);
+      if (!shown.length) results.innerHTML = '<p class="zh-note">没有匹配的原文，请缩短关键词或选择其他类别。</p>';
+    }
+    query.oninput = update;
+    group.onchange = update;
+    update();
   }
   function scoring(anchor) {
     const list = course.rubrics;
@@ -406,14 +494,15 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
     const links = s.labels ? `<details><summary>逐页定位 ${icon('down',14)}</summary>
       <div class="zh-leaves">${s.labels.map((title,i) => openPage(s.id, i + 1, title)).join('')}</div></details>` : '';
     const kind = s.extract ? '看导学' : s.hasKey && archive ? '先做后看' : '打开选页';
-    return `<article class="zh-exam zh-extra-item" data-material="${s.id}"><div class="zh-row"><small>${pos}</small><small>${label}</small></div>
-        <h3>${s.short}</h3><p>${s.note}</p>${links}
-        <div class="zh-meta">${openPage(s.id, 1, kind)}${see(s.id,'查出处与题型')}${link(sheet('all','from-'+s.id),'看关联卡')}</div></article>`;
+    return `<details class="zh-folder zh-exam zh-extra-item" data-material="${s.id}">
+        <summary><span><small>${pos}</small><strong>${s.short}</strong></span><small>${label}</small>${icon('down',16)}</summary>
+        <p>${s.note}</p>${links}
+        <div class="zh-meta">${openPage(s.id, 1, kind)}${see(s.id,'查出处与题型')}${link(sheet('all','from-'+s.id),'看关联卡')}</div></details>`;
   }
   function companionList(anchor) {
     const { pairs, listings } = supplements;
     const key = Object.hasOwn(editionNames, anchor) ? anchor : 'pairs';
-    const modes = [['pairs','按题型配练'],['five3','53 · 选页与页码'],['msck','名师测控 · 分区专项']];
+    const modes = [['pairs','按题型配练'],['five3','53 查页'],['msck','名师测控']];
     const items = library.filter(s => s.brand === key);
     const title = key === 'pairs' ? '读方法，再做同类题' : key === 'msck' ? '名师测控 · 期末专项与导学' : '53 · 试读与解析选页';
     const tips = {
@@ -432,8 +521,8 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       ${[...new Set(entries)].map(v=>`<option>${v}</option>`).join('')}</select>`;
     main.insertAdjacentHTML('beforeend', `<section class="zh-companion">
       <div class="zh-modes">${modes.map(([id,name]) => `<a href="${appendix(id)}" ${key===id?'aria-current="page"':''}>${name}</a>`).join('')}</div>
-      <div class="zh-shelf-head"><h2>${title}</h2>${print('本页')}</div>
-      <p class="zh-note">${tips[key]}${archive ? ' 链接优先打开本机选页。' : ' 链接打开来源网页，按题号或页脚定位。'}</p>
+      <div class="zh-shelf-head"><h2>${title}</h2>${print('本栏')}</div>
+      ${guideNote('教辅版本与用法', tips[key] + (archive ? ' 链接优先打开本机选页。' : ' 链接打开来源网页，按题号或页脚定位。'))}
       <div class="zh-meta zh-addons">${key==='pairs' ? '' : link(sheet('all',key),'关联题型卡') + link(quiz('all','all',10,key),'站内同类题 10 道')}
       ${archive ? external(offline+'教辅专项.html','本地教辅目录')+external(offline+'打印版/53与名师测控期末查题表.pdf','打印查题表 PDF') : ''}</div>
       <div class="zh-discover zh-companion-filters">
@@ -442,7 +531,7 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
         ${menu('zh-supplement-type',key==='pairs'?'方法与例题':key==='five3'?'全部分册':'全部地区',allRows.map(r=>r.type))}
         <span id="zh-supplement-count" aria-live="polite"></span>
       </div>
-      <div id="zh-companion-items" class="${key==='pairs'?'zh-pairs':'zh-exams'}"></div>
+      <div id="zh-companion-items" class="zh-results ${key==='pairs'?'zh-pairs':'zh-exams zh-files'}"></div>${pagerSlot}
       ${key==='five3'?syncDirectory():''}
       ${key==='msck'?`<details class="zh-pointers"><summary>另有 ${listings.length} 条目录线索 · 仅在线</summary>
         <p class="zh-note">学科网标注为 2025—2026 学年七上统编版。只核到题名，正文可能需要登录或验证，未计入本地资料。</p>
@@ -455,9 +544,11 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
       const kw = searchKey(input.value);
       const selected = allRows.filter(row => (!group?.value || group.value === row.group)
         && (!type.value || type.value === row.type) && searchKey(row.words.join(' ')).includes(kw));
-      main.querySelector('#zh-supplement-count').textContent = `${selected.length} / ${allRows.length} ${key === 'pairs' ? '组' : '条'}`;
-      main.querySelector('#zh-companion-items').innerHTML = selected.map(r => r.html).join('') ||
-        '<p class="zh-note">没有匹配项。请缩短关键词或放宽筛选范围。</p>';
+      const results = main.querySelector('#zh-companion-items');
+      results.innerHTML = selected.map(r => r.html).join('');
+      paginate(results, main.querySelector('#zh-supplement-count'), key === 'pairs' ? '组' : '条');
+      if (kw && selected.length === 1 && key !== 'pairs') results.querySelector('.zh-folder').open = true;
+      if (!selected.length) results.innerHTML = '<p class="zh-note">没有匹配项。请缩短关键词或放宽筛选范围。</p>';
     }
     input.oninput = refresh;
     if (group) group.onchange = refresh;
@@ -475,8 +566,16 @@ window.ChineseSprint = ({ course, chapters, lessons, main, model, ui, icon, href
     if (current === 'companion') companionList(anchor);
     if (current === 'index') libraryIndex(anchor);
     if (current === 'score') scoring(anchor);
+    if (current === 'methods') methodFilter();
+    const sectionPicker = document.createElement('select');
+    sectionPicker.className = 'zh-section-picker';
+    sectionPicker.setAttribute('aria-label', '切换资料栏目');
+    for (const [id, name] of tabs) sectionPicker.add(new Option(name, id));
+    sectionPicker.value = current;
+    sectionPicker.onchange = () => { location.hash = papersURL(sectionPicker.value); };
+    main.querySelector('.page-title').append(sectionPicker);
   }
-  return { nav, home, detail, badge, intro, cardIntro, practice, provenance, papers,
+  return { nav, home, detail, badge, intro, cardIntro, topicGroup, practice, provenance, papers,
     filterLabel: '资料来源', names, options, picker };
 };
 // 其他学科的搜索也可定位语文题型，不改变当前学习进度。
@@ -496,7 +595,7 @@ window.ChineseSprint.search = (course, p, contains) => {
   let reset = null;
   function beforePrint() {
     if (!isChinese() || reset) return;
-    const open = Array.from(document.querySelectorAll('#main details[data-concept]:not([open]), #main .explain-case:not([open])'));
+    const open = Array.from(document.querySelectorAll('#main .zh-card-chapter:not([open]), #main details[data-concept]:not([open]), #main .explain-case:not([open]), #main .zh-folder:not([open])'));
     const show = Array.from(document.querySelectorAll('#main .meaning[hidden]'));
     open.forEach(d => { d.open = true; });
     show.forEach(d => { d.hidden = false; });

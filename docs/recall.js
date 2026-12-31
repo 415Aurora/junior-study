@@ -24,11 +24,9 @@ window.studyRecall = ({ state, model, main, ui, icon, label, bar, href, star, sa
     const available = model.cardQueue(state);
     const next = available.length ? 'daily' : due ? 'due' : 'all';
     return `<section class="recall-entry">
-      <div><h2>每日背卡 <span>${goal} / 5 张</span></h2>
-      ${bar(Math.min(goal, 5), 5)}
-      ${due || goal >= 5 ? `<p>${due ? `${due} 张到期` : '今日已达标'}</p>` : ''}</div>
+      ${due || goal ? `<p>${due ? `${due} 张到期` : `今日已背 ${goal} 张`}</p>` : ''}
       <div class="actions">
-      ${n && mode !== 'all~all' ? `<a class="btn secondary" href="${href('recall', mode)}">背筛选结果 · ${Math.min(n, 5)} 张</a>` : ''}
+      ${n && mode !== 'all~all' ? `<a class="link" href="${href('recall', mode)}">背筛选结果 · ${Math.min(n, 5)} 张</a>` : ''}
       <a class="btn primary" href="${href('recall', next)}">${available.length ? (goal ? '继续背卡' : '开始背卡') : due ? '复习到期卡' : '再背一组'}${icon('arrow', 16)}</a>
       </div></section>`;
   }

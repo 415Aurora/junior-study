@@ -176,7 +176,9 @@
     const last = lessons.find((l) => l.id === state.last && !completed(l)) || nextLesson(lessons);
     const finished = doneCount(lessons) === lessons.length;
     const start = `<a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a>`;
-    const explore = labs.enabled ? `<a class="btn secondary" href="${href('lab')}">${icon(labs.symbol,18)}${labs.title}</a>` : `<a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a>`;
+    const explore = labs.enabled
+        ? `<a class="secondary" href="${href('lab')}">${labs.title}${icon('right', 16)}</a>`
+        : `<a class="secondary" href="${href('quiz', 'random')}">随机练习${icon('right', 16)}</a>`;
     const sentences = course.id === 'english' && window.Phrases ? window.Phrases.entry(lessons, state, icon) : '';
     const dialogue = sentences && param === 'dialogue';
     const directory = sentences ? `<div class="en-directory" role="group" aria-label="英语目录">
@@ -188,10 +190,11 @@
       main.innerHTML = top + window.EnglishDialogue.index(lessons, lessonLink, icon, directory);
       return;
     }
+    const learned = doneCount(lessons);
     main.innerHTML = top + `<section class="catalog">
     <div class="section-head">
       ${directory}
-      <div class="overall">已学 <strong>${doneCount(lessons)}</strong> / ${lessons.length} 节 ${bar(doneCount(lessons), lessons.length)}</div>
+      <div class="overall">${learned ? `已学 ${learned} / ${lessons.length} 节` : `共 ${lessons.length} 节`}</div>
       <div class="switch">${['grid', 'list'].map((v, i) => `<button title="${i ? '列表' : '网格'}视图" aria-label="${i ? '列表' : '网格'}视图" aria-pressed="${v === state.view}" data-act="view" data-id="${v}">${icon(v, 18)}</button>`).join('')}</div>
     </div>
     <div class="chapters ${state.view}">${chapters.map(chapterCard).join('')}</div>
@@ -203,11 +206,11 @@
     const target = ch.lessons.find((l) => l.id === state.last && !completed(l)) || nextLesson(ch.lessons);
     return `<a class="chapter c${ch.i}" href="${lessonLink(target.id)}">
     ${art(ch.i)}<div class="chapter-text">
-    <span class="tag">${label(ch.i)}</span>
+    <span class="tag">${label(ch.i)}<small> · ${total} 节</small></span>
     <h3 class="${ch.name.length > 9 ? 'long' : ''}">${ch.name}</h3>
-    <div class="meta">${icon('book', 15)}${total} 节课程<span>·</span>${questions.filter((q) => q.l.i === ch.i).length} 道练习</div></div>
-    <div class="chap-progress ${done === total ? 'complete' : ''}">${bar(done, total)}<span>${pct(done, total)}%</span></div>
-    ${icon('right', 18)}
+    </div>
+    ${done ? `<div class="chap-progress ${done === total ? 'complete' : ''}">${bar(done, total)}<span>${pct(done, total)}%</span></div>`
+      : `<div class="chap-progress unstarted">${icon('right', 17)}</div>`}
   </a>`;
   }
   const bundles = (l) =>
@@ -222,7 +225,7 @@
       }));
   const bundleLinks = (l, location) =>
     bundles(l)
-      .filter((_, i) => !geography || location === 'practice' || (location === 'bottom' ? i === 0 : i > 0))
+      .filter((_, i) => location === 'practice' || (location === 'bottom' ? i === 0 : i > 0))
       .map(({ title, name, id, total, ico }, i) => {
         const url = href('quiz', id);
         if (geography && location === 'practice')
@@ -267,8 +270,13 @@
   function renderLesson(l, part, anchor) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
-    const compact = geography || !!l.scene;
-    const target = Number(anchor?.match(/^(?:point|example|refs)-(\d+)$/)?.[1] || 0);
+    const index = Number(anchor?.match(/^(?:point|example|refs)-(\d+)$/)?.[1] || 0);
+    const target = index < l.points.length ? index : 0;
+    const drills = (geography ? ui.guide.quizLink(l.id, '3') : '') + bundleLinks(l, 'top');
+    const workbook = l.reference?.workbook
+      ? `<p>《初中必刷题 · 狂K重点》 第 ${l.reference.workbook} 页<br>《53 初中同步 · 吃透重难点》 ${l.reference.review} 页</p>
+         <small>${l.reference.topics}</small>`
+      : '';
     const references = l.sources?.length ? `<details class="lesson-refs"><summary>本节资料与出处 ${icon('down',15)}</summary>${geography ? `<small>${l.reference.topics}</small>` : ''}<ul class="lesson-links">${l.sources.map(readingLink).join('')}</ul></details>` : '';
     state.last = l.id;
     save();
@@ -304,13 +312,12 @@
       ${l.compare ? `<a class="link geo-compare" href="${l.compare}">${icon('chart',18)}世界气候对照图 · 选两站比一比${icon('right',16)}</a>` : ''}
       ${
         l.reference
-          ? `<div class="sources">${geography ? '' : `<strong>${icon('book', 17)}对照复习</strong>`}
-      ${l.reference.workbook ? `<p>《初中必刷题 · 狂K重点》 第 ${l.reference.workbook} 页<br>《53 初中同步 · 吃透重难点》 ${l.reference.review} 页</p>` : ''}
-      ${!geography ? `<small>${l.reference.topics}</small>` : ''}
-      ${geography ? '' : references}
+          ? `<div class="sources">
+      ${!l.summary && workbook ? workbook : !workbook && !geography ? `<small>${l.reference.topics}</small>` : ''}
       ${
         l.summary
-          ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查${geography ? '' : ' · '+l.summary.title}${icon('down', 16)}</summary>
+          ? `<details class="summary-table"><summary>${icon('grid', 17)}考点速查${workbook ? '与教辅页码' : geography ? '' : ' · '+l.summary.title}${icon('down', 16)}</summary>
+        ${workbook ? `<strong>${l.summary.title}</strong>${workbook}` : ''}
         ${geography ? `<div class="geo-priority"><b>优先掌握</b>${l.points.map(([name],i) =>
           l.guide[i].level === 3 ? `<a href="${lessonLink(l.id)}/point-${i}">${name}</a>` : '').join('')}</div>` : ''}
         <div class="study-table"><table><thead><tr>${l.summary.rows[0].map((s) => `<th scope="col">${s}</th>`).join('')}</tr></thead>
@@ -320,33 +327,42 @@
           .join('')}</tbody></table></div>
         <button type="button" data-act="cover" aria-pressed="false" class="link">遮住答案自测</button></details>`
           : ''
-      }${geography ? references : ''}</div>`
+      }${references}</div>`
           : ''
       }
       ${l.scene ? '</details>' : ''}
-      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="${compact}">${compact ? '全部展开' : icon('hide', 17) + (sprint ? '遮住方法' : '遮住释义')}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}${geography ? '背卡片' : '背本节卡片'}</a></div>
-      ${compact ? '' : `<div class="lesson-drills">${bundleLinks(l, 'top')}</div>`}</div>
-      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i), !compact || i === target)).join('')}
+      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions">
+        <strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong>
+        <button class="link" data-act="hideMeanings" aria-expanded="false">全部展开</button>
+        <a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}背卡片</a></div></div>
+      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i), i === target)).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       ${sprint ? '' : `<details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>`}
       ${fieldwork(l.activity)}
-      ${geography ? `<details class="geo-more"><summary>更多练习${icon('down',16)}</summary>
-        <div class="lesson-drills">${ui.guide.quizLink(l.id, '3')}${bundleLinks(l,'top')}</div></details>` : ''}
+      ${drills ? `<details class="lesson-more${geography ? ' geo-more' : ''}"><summary>更多练习${icon('down',16)}</summary>
+        <div class="lesson-drills">${drills}</div></details>` : ''}
       <div class="lesson-actions"><button class="btn ${completed(l) ? 'tinted' : 'secondary'}" data-act="finish" data-id="${l.id}" aria-pressed="${completed(l)}">${icon('check', 18)}${completed(l) ? '已学完' : '标记学完'}</button>
       ${bundleLinks(l, 'bottom')}</div>
       <a class="next" href="${next ? lessonLink(next.id) : href()}">${next ? '下一节　' + next.name : sprint ? '返回冲刺首页' : '返回章节学习'}${icon('arrow', 18)}</a>
     </article>
   </div>`;
+    updateNotesToggle();
     if (l.plate) window.drawPlate($('widget'), l, part, { model, state, save, href, icon, ui });
     if (l.widget) window.renderWidget($('experiment'), l.widget);
     if (l.scene) window.EnglishDialogue.render($('dialogue'), l.scene, { icon, shuffle, art: art(l.i) });
+  }
+  function updateNotesToggle() {
+    const all = main.querySelector('[data-act="hideMeanings"]');
+    const expanded = !main.querySelector('.meaning[hidden]');
+    all.setAttribute('aria-expanded', String(expanded));
+    all.textContent = expanded ? '全部收起' : '全部展开';
   }
   function star(id) {
     const active = state.fav.includes(id);
     return `<button class="star" data-act="star" data-id="${id}" aria-pressed="${active}" aria-label="${active ? '取消收藏' : '收藏知识点'}" title="${active ? '取消收藏' : '收藏知识点'}">${icon('star', 20)}</button>`;
   }
   function pageTitle(ico, title, desc) {
-    return `<div class="page-title"><h1>${icon(ico, 28)}${title}</h1><p>${desc}</p></div>`;
+    return `<div class="page-title"><h1>${icon(ico, 28)}${title}</h1>${desc ? `<p>${desc}</p>` : ''}</div>`;
   }
   function empty(ico, title, desc, link, text) {
     return `<div class="panel empty">${icon(ico, 44)}<h2>${title}</h2><p>${desc}</p><a class="btn primary" href="${link}">${text}${icon('arrow', 18)}</a></div>`;
@@ -409,18 +425,24 @@
         </section>`,
           )
           .join('')}</div>`;
-        if (geography) return geographyChapter(ch, count+' 张', body, singleChapter || allOpen || list.length <= 12);
-        if (course.id === 'english') return englishChapter(ch, body, count, singleChapter || allOpen || list.length <= 12);
-        return `<section class="card-chapter c${ch.i}" aria-labelledby="chapter-${ch.i}">
-        <div class="card-index">
-          ${art(ch.i)}
-          <div><small>${label(ch.i)}　·　${count} 个知识点</small><h2 id="chapter-${ch.i}">${ch.name}</h2></div>
+        const open = singleChapter || allOpen || list.length <= 12;
+        if (sprint) return sprint.topicGroup(ch, count, body, open);
+        if (geography) return geographyChapter(ch, count + ' 张', body, open);
+        if (course.id === 'english') return englishChapter(ch, body, count, open);
+        return `<details class="card-outline practice-chapter c${ch.i}" data-chapter="${ch.i}" ${open ? 'open' : ''}>
+          <summary class="practice-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
+          <small>${count} 张</small>${icon('down', 17)}</summary>
+          <div class="card-chapter${shown.length === 1 ? ' one-lesson' : ''}">
+          <div class="card-index">
           ${shown.length > 1 ? `<div class="section-jumps">${shown.map((l) => `<button data-act="jumpLesson" data-id="${l.id}" aria-controls="cards-${l.id}"><span>${l.j + 1}</span>${l.name}</button>`).join('')}</div>` : ''}
         </div>
         ${body}
-      </section>`;
+          </div></details>`;
       })
       .join('');
+  }
+  function favouriteLabel(n) {
+    return icon('star', 17) + (n ? '已收藏 ' + n : '我的收藏');
   }
   function renderCards() {
     const { difficult, due } = model.cardFlags(state);
@@ -441,17 +463,21 @@
       ['weak', '需巩固'],
       ['due', '到期'],
       ['notes', '有笔记'],
-    ];
+    ].map(([id, title]) => [id, title, available.filter(filters[id]).length])
+      .filter(([id, , count]) => count || mode === id);
     main.innerHTML =
       '<div class="card-intro">' +
       (sprint ? sprint.cardIntro(mode, scope, guideFilter, list.length)
-        : pageTitle('cards', '知识卡片', '试着用自己的话解释，再点开知识点核对。') +
+        : pageTitle('cards', '知识卡片') +
           recall.entry(mode + '~' + scope + (guideFilter === 'all' ? '' : '~' + guideFilter), list.length)) +
       `</div><div class="card-browser"><div class="filters card-filters"><select id="chapter" aria-label="按章节筛选"><option value="all">全部章节</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}" ${cardScope === 'ch' + c.i ? 'selected' : ''}>${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}" ${cardScope === l.id ? 'selected' : ''}>${l.name}</option>`).join('')}</optgroup>`).join('')}</select>
         ${(sprint || ui.guide).picker(chapterCards, guideFilter)}
-        <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${icon('star', 17)}已收藏 ${available.filter(filters.fav).length}</button>
+        <button class="filter" data-act="onlyFav" aria-pressed="${onlyFav}">${favouriteLabel(available.filter(filters.fav).length)}</button>
         <button class="link end" data-act="openAll" ${list.length ? '' : 'disabled'}>${allOpen ? '全部收起' : '全部展开'} (${list.length})</button></div>
-        <div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title]) => `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title} <span>${available.filter(filters[id]).length}</span></button>`).join('')}</div></div>` +
+        ${entries.length > 1 ?
+          `<div class="card-modes" role="group" aria-label="按复习情况筛选">${entries.map(([id, title, count]) => {
+            return `<button aria-pressed="${mode === id}" data-act="cardFilter" data-id="${id}">${title}${count ? ` <span>${count}</span>` : ''}</button>`;
+          }).join('')}</div>` : ''}</div>` +
       cardChapters(list, due, difficult) +
       (list.length
         ? ''
@@ -471,31 +497,28 @@
   }
   function renderPractice() {
     const done = questions.filter((q) => state.attempts[q.id]).length;
-    const typeCount = new Set(questions.map((q) => q.kind)).size;
+    const quick = sprint ? sprint.practice() : ui.guide.quick();
     const index = chapters.map((ch) => {
       const lessonRows = ch.lessons.map(l => `<div class="practice-line"><a href="${lessonLink(l.id)}"><em>${String(l.j + 1).padStart(2, '0')}</em>${l.name}</a>
         <div>${bundleLinks(l, 'practice')}</div></div>`).join('');
       const total = questions.filter((q) => q.l.i === ch.i).length;
-      const chapterLink = `<a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${total} 题${icon('arrow', 15)}</a>`;
+      const chapterLink = `<a class="link" href="${href('quiz', 'ch' + ch.i)}">${sprint ? '整组' : '整章'}练习 · ${total} 题${icon('arrow', 15)}</a>`;
       if (geography) return geographyChapter(ch, ch.lessons.length+' 节', lessonRows + chapterLink);
       if (course.id === 'english') return englishChapter(ch, lessonRows + chapterLink);
-      return `<section class="practice-chapter c${ch.i}">
-        <div class="practice-title">${art(ch.i)}<div><span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
-        ${chapterLink}</div></div><div>${lessonRows}</div></section>`;
+      return `<details class="practice-chapter c${ch.i}" name="drill-chapter">
+        <summary class="practice-title">${art(ch.i)}<span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
+        <small>${ch.lessons.length} 节</small>${icon('down',17)}</summary>
+        <div class="practice-groups">${lessonRows}${chapterLink}</div>
+      </details>`;
     }).join('');
     main.innerHTML =
-      pageTitle(
-        'pen',
-        sprint ? '专题练习' : '练习中心',
-        geography ? '客观题自动判分，简答题按得分点自评。' :
-          `共 ${questions.length} 道${sprint ? '配套自编' : ''}题，${typeCount} 种题型。客观题自动判分，简答题对照得分点自评。`,
-      ) +
-      (sprint ? sprint.practice() : ui.dailyPanel()) +
+      pageTitle('pen', sprint ? '专题练习' : '练习中心') +
+      ui.dailyPanel() +
       (state.pending
         ? `<a class="continue panel" href="${href('quiz', 'resume')}">${icon('retry', 18)} 继续上次练习 <span>已完成 ${state.pending.index} / ${state.pending.ids.length} 题</span>${icon('arrow', 18)}</a>`
         : '') +
       `<section class="builder">
-      <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2><span>已练 ${done} / ${questions.length} 题</span></div>
+      <div class="builder-head"><h2>${icon('shuffle', 21)} 自选练习</h2>${done ? `<span>已练 ${done} / ${questions.length} 题</span>` : ''}</div>
       <div class="builder-fields ${sprint || concepts.some((c) => c.guide) ? 'with-guide' : ''}">
       <label>练习范围<select id="range"><option value="all">全册</option>${chapters.map((c) => `<optgroup label="${label(c.i)} · ${c.name}"><option value="ch${c.i}">${label(c.i)} · 整章</option>${c.lessons.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</optgroup>`).join('')}</select></label>
       ${sprint || concepts.some((c) => c.guide) ? `<label>${(sprint || ui.guide).filterLabel}<select id="quiz-guide"></select></label>` : ''}
@@ -504,13 +527,16 @@
       <a id="begin" class="btn primary">开始练习${icon('arrow', 18)}</a>
       </div>
       <p id="pool-info" aria-live="polite"></p>
-      ${ui.guide.quick()}
+      ${quick ? `<details class="reading-index extra-practice">
+        <summary>${icon('book', 18)}${sprint ? '期末题组' : '按教辅主题练习'}<small>${sprint ? '默写、阅读、作文' : '53 · 必刷题'}</small>${icon('down',16)}</summary>
+        ${quick}</details>` : ''}
     </section>
     <div class="section-head"><h2>${icon('book', 23)}${sprint ? '按题型练习' : '同步练习'}</h2></div>
-    ${!geography && lessons.some((l) => l.focus?.length) ? `<p class="focus-hint">${course.focusHint || '“加练”集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。'}</p>` : ''}
-    <div class="practice-index">${index}</div>
-    ${geography ? `<details class="geo-help"><summary>加练与读图说明${icon('down',15)}</summary><p>${course.focusHint}</p></details>` : ''}
-    ${resources()}`;
+    <div class="practice-index">${index}</div>${resources()}
+      <details class="reading-index practice-note"><summary>${icon('file',18)}练习与计分说明${icon('down',16)}</summary>
+        <p>客观题自动判分，简答题对照得分点自评。自选练习优先抽取练得少的题。</p>
+        ${lessons.some((l) => l.focus?.length) ? `<p>${course.focusHint || '加练集中练优先考点和教辅标记主题。成绩计入学习报告，完成后不会自动将整节标为学完。'}</p>` : ''}
+      </details>`;
     const range = $('range'),
       guide = $('quiz-guide'),
       kind = $('kind'),
@@ -550,9 +576,8 @@
       }
       begin.removeAttribute('aria-disabled');
       const total = new Set(pool.map((q) => q.topic?.id).filter(Boolean)).size;
-      $('pool-info').textContent = geography
-        ? `${total} 个考点 · ${n} 道题${unseen === n ? '' : ' · '+unseen+' 道未练'}`
-        : `${total ? total + ' 个考点，' : ''}可练 ${n} 题，其中 ${unseen} 题未练。优先抽取练习次数少的题目。`;
+      $('pool-info').textContent =
+        `${total ? total + ' 个考点，' : ''}可练 ${n} 题${unseen === n ? '' : ` · ${unseen} 题未练`}`;
       const parts = ['mix', range.value, kind.value, amount.value];
       if (selected !== 'all') parts.push(selected);
       begin.href = href('quiz', parts.join('~'));
@@ -989,7 +1014,79 @@
     save();
     return i === -1;
   }
-  function navigate() {
+  // Filters can remove a card or a corrected question. Keep folds with the item, not its old row.
+  function outlineSections() {
+    const sections = new Map();
+    main.querySelectorAll('details').forEach((el, index) => {
+      const card = el.closest('[data-concept]');
+      const question = el.closest('[data-question]');
+      const key = card
+        ? 'card/' + card.dataset.concept + '/' + (card === el ? 'main' : el.classList[0])
+        : question
+          ? 'question/' + question.dataset.question
+          : el.dataset.chapter !== undefined
+            ? 'chapter/' + el.dataset.chapter
+            : 'section/' + index;
+      sections.set(key, el);
+    });
+    return sections;
+  }
+  function openSections(sections) {
+    return [...sections].filter(([, el]) => el.open).map(([key]) => key);
+  }
+  function restoreSections(open) {
+    const expanded = new Set(open);
+    const sections = outlineSections();
+    for (const [key, el] of sections) el.open = expanded.has(key);
+    return sections;
+  }
+  // Keep the reading position on this history entry only. New visits start with a clean outline.
+  function rememberReading(link) {
+    if (!['home', 'practice', 'cards', 'lesson', 'mistakes', 'report'].includes(route)) return;
+    const sections = outlineSections();
+    const source = link.closest('details');
+    const reading = {
+      hash: location.hash,
+      y: window.scrollY,
+      link: main.contains(link) ? link.hash : '',
+      top: link.getBoundingClientRect().top,
+      section: source && [...sections].find(([, el]) => el === source)?.[0],
+      linkClass: link.getAttribute('class'),
+      open: openSections(sections),
+    };
+    if (route === 'cards') reading.filters = { cardScope, cardMode, guideFilter, onlyFav, allOpen };
+    if (route === 'mistakes') reading.review = reviewFilters;
+    if (route === 'practice')
+      reading.selects = Array.from(main.querySelectorAll('.builder select'), (el) => el.value);
+    if (route === 'lesson')
+      reading.notes = Array.from(main.querySelectorAll('.meaning'), (el) => !el.hidden);
+    history.replaceState({ ...history.state, reading }, '');
+  }
+  function resumeReading(reading) {
+    const sections = restoreSections(reading.open);
+    if (reading.selects) main.querySelectorAll('.builder select').forEach((el, i) => {
+      const value = reading.selects[i];
+      if (value === el.value || !Array.from(el.options).some((opt) => opt.value === value)) return;
+      el.value = value;
+      el.onchange();
+    });
+    if (reading.notes) {
+      main.querySelectorAll('.point-name').forEach((btn, i) => {
+        const show = !!reading.notes[i];
+        $(btn.getAttribute('aria-controls')).hidden = !show;
+        btn.setAttribute('aria-expanded', String(show));
+      });
+      updateNotesToggle();
+    }
+    // The hero can now point to the same lesson as a link further down in the chapter list.
+    const scope = sections.get(reading.section) || main;
+    const link = reading.link && Array.from(scope.querySelectorAll('a')).find(
+      (el) => el.hash === reading.link && el.getAttribute('class') === reading.linkClass && el.getClientRects().length,
+    );
+    if (link) link.focus({ preventScroll: true });
+    window.scrollTo(0, link ? link.getBoundingClientRect().top + window.scrollY - reading.top : reading.y);
+  }
+  function navigate(event) {
     if (typeof releaseLab === 'function') releaseLab();
     releaseLab = null;
     if ($('dialogue') || route === 'phrases') window.EnglishDialogue.stop();
@@ -1017,6 +1114,8 @@
       reviewFilters = { scope: 'all', cause: '' };
     route = page;
     param = id;
+    const reading = event && history.state?.reading?.hash === location.hash ? history.state.reading : null;
+    if (route === 'mistakes') reviewFilters = reading?.review || { ...reviewFilters, page: 0 };
     const l = lessons.find((l) => l.id === id);
     const pages = new Map((sprint?.nav || nav).map(([key,title])=>[key,title]));
     if (!trail.enabled) pages.delete('atlas');
@@ -1054,6 +1153,7 @@
         cardMode = 'all';
         onlyFav = allOpen = false;
       }
+      if (reading?.filters) ({ cardScope, cardMode, guideFilter, onlyFav, allOpen } = reading.filters);
       renderCards();
     }
     else if (route === 'practice') renderPractice();
@@ -1062,6 +1162,7 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (reading) return resumeReading(reading);
     if (directoryFocus && main.querySelector('.en-directory')) {
       window.scrollTo(0, previousY);
       main.querySelector('.en-directory [aria-current]').focus({ preventScroll: true });
@@ -1107,37 +1208,24 @@
   }
   // A note edit or a removed favourite should not collapse the explanations being compared.
   function refreshCardNotes() {
-    const openedChapters = new Set(Array.from(main.querySelectorAll('details[data-chapter][open]'), el => el.dataset.chapter));
-    const expanded = Array.from(main.querySelectorAll('details[data-concept][open]'), (el) => ({
-      id: el.dataset.concept,
-      example: !!el.querySelector('.explain-case[open]'),
-      refs: !!el.querySelector('.guide-refs[open]'),
-    }));
+    const expanded = openSections(outlineSections());
     const y = window.scrollY;
     renderCards();
-    for (const group of main.querySelectorAll('details[data-chapter]'))
-      group.open = openedChapters.has(group.dataset.chapter);
-    for (const item of expanded) {
-      const row = main.querySelector(`[data-concept="${item.id}"]`);
-      if (!row) continue;
-      row.open = true;
-      if (item.example) row.querySelector('.explain-case').open = true;
-      if (item.refs) row.querySelector('.guide-refs').open = true;
-    }
+    restoreSections(expanded);
     window.scrollTo(0, y);
   }
   let pendingToggle = false;
   main.addEventListener(
     'toggle',
     (event) => {
-      if (!event.target.matches('details[data-concept]') || pendingToggle) return;
+      if (route !== 'cards' || !event.target.matches('details[data-concept],details[data-chapter]') || pendingToggle) return;
       pendingToggle = true;
       requestAnimationFrame(() => {
         pendingToggle = false;
         if (route !== 'cards') return;
         const rows = main.querySelectorAll('[data-concept]');
         if (!rows.length) return;
-        const expanded = !main.querySelector('[data-concept]:not([open])');
+        const expanded = !main.querySelector('[data-concept]:not([open]),details[data-chapter]:not([open])');
         if (expanded === allOpen) return;
         allOpen = expanded;
         main.querySelector('[data-act="openAll"]').textContent =
@@ -1150,6 +1238,8 @@
     const a = e.target.closest('a');
     if (a) {
       const target = a.getAttribute('href');
+      if (target?.startsWith('#/') && target !== location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey)
+        rememberReading(a);
       modal.close();
       if (target === href('cards') && !a.hasAttribute('data-keep')) {
         cardScope = 'all';
@@ -1185,17 +1275,14 @@
       case 'meaning':
       case 'hideMeanings': {
         const all = main.querySelector('[data-act="hideMeanings"]');
-        const hide = all.getAttribute('aria-pressed') !== 'true';
+        const hide = all.getAttribute('aria-expanded') === 'true';
         for (const toggle of main.querySelectorAll('[data-act="meaning"]')) {
           if (act === 'meaning' && toggle !== btn) continue;
           const body = $(toggle.getAttribute('aria-controls'));
           body.hidden = act === 'meaning' ? !body.hidden : hide;
           toggle.setAttribute('aria-expanded', String(!body.hidden));
         }
-        const covered = !!main.querySelector('.meaning[hidden]');
-        all.setAttribute('aria-pressed', String(covered));
-        if (geography || course.id === 'english') all.textContent = covered ? '全部展开' : '全部收起';
-        else all.innerHTML = (covered ? icon('eye', 17) + '显示全部' : icon('hide', 17) + '遮住') + (sprint ? '方法' : '释义');
+        updateNotesToggle();
         break;
       }
       case 'cover': {
@@ -1212,6 +1299,13 @@
       case 'plan':
         showModal('每日计划', ui.planForm());
         break;
+      case 'reviewPage': {
+        reviewFilters.page = Number(id);
+        renderMistakes();
+        main.querySelector('.mistake-meta a')?.focus({ preventScroll: true });
+        main.querySelector('.mistake')?.scrollIntoView({ block: 'start' });
+        break;
+      }
       case 'clearFilters':
         reviewFilters = { scope: 'all', cause: '' };
         renderMistakes();
@@ -1273,20 +1367,17 @@
         btn.title = updated ? '取消收藏' : '收藏知识点';
         btn.setAttribute('aria-label', btn.title);
         const filter = main.querySelector('.filter');
-        if (filter)
-          filter.innerHTML =
-            icon('star', 17) +
-            '已收藏 ' +
-            concepts.filter(
-              (p) =>
-                state.fav.includes(p.id) &&
-                model.guideMatches(p, guideFilter) &&
-                model.matches(p, cardScope),
-            ).length;
+        if (filter) {
+          const count = concepts.filter((p) =>
+            state.fav.includes(p.id) && model.guideMatches(p, guideFilter) && model.matches(p, cardScope),
+          ).length;
+          filter.innerHTML = favouriteLabel(count);
+        }
         break;
       }
       case 'cardFilter':
         onlyFav = false;
+        allOpen = false;
         cardMode = id;
         renderCards();
         main.querySelector('.card-modes [aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -1312,6 +1403,7 @@
         break;
       case 'onlyFav':
         cardMode = 'all';
+        allOpen = false;
         onlyFav = !onlyFav;
         renderCards();
         main.querySelector('.filter')?.focus({ preventScroll: true });
@@ -1346,6 +1438,7 @@
       $(e.target.id)?.focus({ preventScroll: true });
     }
     if (['chapter', 'guide-filter'].includes(e.target.id)) {
+      allOpen = false;
       if (e.target.id === 'chapter') cardScope = e.target.value;
       else guideFilter = e.target.value;
       renderCards();
@@ -1372,8 +1465,13 @@
       state.scope = data.get('scope');
       save();
       modal.close();
-      if (route === 'home') renderHome();
-      if (route === 'practice') renderPractice();
+      if (route === 'home' || route === 'practice') {
+        const line = main.querySelector('.day-line');
+        const open = line.querySelector('details').open;
+        line.outerHTML = ui.dailyPanel();
+        main.querySelector('.day-line details').open = open;
+        main.querySelector('.day-goal').focus({ preventScroll: true });
+      }
       if (route === 'report') main.innerHTML = ui.report();
       showToast('每日计划已更新');
     } else if (form.id === 'point-form') {

@@ -67,13 +67,13 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
     if (!l.guide) return '';
     const points = topics.filter((p) => p.l === l && p.guide.level === 3);
     const hasRefs = l.guide.some((g) => g.refs.length);
-    return `<section class="guide-start" aria-label="本节学习建议"><strong>${icon('bolt', 18)}先掌握这 ${points.length} 个考点</strong>
+    return `<details class="guide-start reading-index" aria-label="本节学习建议"><summary>${icon('bolt', 18)}优先掌握 ${points.length} 个考点${icon('down',16)}</summary>
     <div class="guide-index">${points.map((p) => `<a href="${pointURL(p)}"><span>${String(p.i + 1).padStart(2, '0')}</span>${p.name}</a>`).join('')}</div>
     <div class="guide-drill">${l.walkthrough ? `<a href="${href('lesson', l.id)}/worked">例题精讲${icon('down', 14)}</a>` : ''}${quizLink(l.id, '3')}${quizLink(l.id, 'freq')}</div>
     ${hasBooks ? `<details><summary>复习分级与教辅标记怎么读？${icon('down', 15)}</summary>
     <p>本站按苏教版学习顺序给出建议。先学“优先掌握”，再用“巩固理解”练应用，有余力时看“拓展了解”。</p>
     <p>${hasRefs ? '《53》的“高频、重点、难点、重难”和《必刷题》的“技巧点拨、归纳总结、易错警示”等沿用人教版教辅的主题标记。点开页码可查主题。高频不代表本校考查概率。' : '本节没有匹配到《53》或《必刷题》的明确主题标记，按苏教版教材内容安排复习。'}</p></details>`
-      : '<small>先学优先考点，再用变式题巩固理解。复习等级是本站的学习建议。</small>'}</section>`;
+      : '<small>复习等级是本站的学习建议。</small>'}</details>`;
   }
   function worked(l) {
     const w = l.walkthrough;
@@ -165,7 +165,7 @@ window.studyGuide = ({ model, icon, href, pointURL }) => {
       .map(([filter, size]) => quizLink('all', filter, size))
       .join('');
     return sets
-      ? `<div class="guide-quick" aria-label="全册教辅主题练习"><strong>${icon('book', 17)}全册教辅主题</strong>${sets}</div><small class="source-disclaimer">标签沿用人教版教辅的主题标记。习题由本站编写，答题后可在“回看考点”里查页码。</small>`
+      ? `<div class="guide-quick" aria-label="全册教辅主题练习">${sets}</div><small class="source-disclaimer">标签沿用人教版教辅的主题标记。习题由本站编写，答题后可在“回看考点”里查页码。</small>`
       : '';
   }
   function search(p, contains) {
