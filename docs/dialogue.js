@@ -197,14 +197,13 @@ window.EnglishDialogue = (() => {
     start();
     draw();
   }
-  function index(lessons, lessonLink, icon) {
+  function index(lessons, lessonLink, icon, directory) {
     const scenes = lessons.filter(l => l.scene);
-    return `<section class="en-index">
+    return `<section class="catalog en-index">
       <div class="section-head">
-        <h2>${icon('flip', 24)}情景对话</h2>
+        ${directory}
         <a class="link" href="english-print.html">${icon('file', 17)}打印练习册</a>
       </div>
-      <p>点喇叭听示范，再遮住台词跟读。设备缺少英语语音时自动使用离线语音包。对话练习不计入成绩。</p>
       <div class="en-scenes">${scenes.map((l, i) => `
         <a href="${lessonLink(l.id)}/dialogue">
           <span>${String(i + 1).padStart(2, '0')}</span>

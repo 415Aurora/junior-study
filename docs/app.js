@@ -178,14 +178,24 @@
     const start = `<a class="btn primary" href="${lessonLink(last.id)}">${finished ? '重新复习' : state.last || state.done.length ? '继续学习' : '开始学习'}${icon('arrow', 19)}</a>`;
     const explore = labs.enabled ? `<a class="btn secondary" href="${href('lab')}">${icon(labs.symbol,18)}${labs.title}</a>` : `<a class="btn secondary" href="${href('quiz', 'random')}">${icon('shuffle', 18)}随机练习</a>`;
     const sentences = course.id === 'english' && window.Phrases ? window.Phrases.entry(lessons, state, icon) : '';
-    main.innerHTML = hero(geography ? start : start + explore) + sentences + `<section class="catalog">
+    const dialogue = sentences && param === 'dialogue';
+    const directory = sentences ? `<div class="en-directory" role="group" aria-label="英语目录">
+      <a href="${href()}" ${dialogue ? '' : 'aria-current="page"'}>章节学习</a>
+      <a href="${href('home', 'dialogue')}" ${dialogue ? 'aria-current="page"' : ''}>情景对话</a>
+    </div>` : `<h2>${icon('book', 26)}章节学习</h2>`;
+    const top = hero(geography ? start : start + (sentences || explore));
+    if (dialogue) {
+      main.innerHTML = top + window.EnglishDialogue.index(lessons, lessonLink, icon, directory);
+      return;
+    }
+    main.innerHTML = top + `<section class="catalog">
     <div class="section-head">
-      <h2>${icon('book', 26)}章节学习</h2>
+      ${directory}
       <div class="overall">已学 <strong>${doneCount(lessons)}</strong> / ${lessons.length} 节 ${bar(doneCount(lessons), lessons.length)}</div>
       <div class="switch">${['grid', 'list'].map((v, i) => `<button title="${i ? '列表' : '网格'}视图" aria-label="${i ? '列表' : '网格'}视图" aria-pressed="${v === state.view}" data-act="view" data-id="${v}">${icon(v, 18)}</button>`).join('')}</div>
     </div>
     <div class="chapters ${state.view}">${chapters.map(chapterCard).join('')}</div>
-  </section>${resources()}${fieldworkIndex()}${lessons.some(l => l.scene) ? window.EnglishDialogue.index(lessons, lessonLink, icon) : ''}`;
+  </section>${resources()}${fieldworkIndex()}`;
   }
   function chapterCard(ch) {
     const total = ch.lessons.length,
@@ -235,7 +245,7 @@
             : i === 12
               ? ['grid', '综合拓展']
               : null;
-    return `${!geography && !sprint && section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
+    return `${!geography && !sprint && !l.scene && section && (!i || l.reference) ? `<h2>${icon(section[0], 22)}${section[1]}</h2>` : ''}
       <section id="point-${i}" class="point">
         <h3><span>${String(i + 1).padStart(2, '0')}</span>
           <button class="point-name${p.guide?.level === 3 ? ' underlined' : ''}" aria-expanded="${expanded}" aria-controls="meaning-${i}" data-act="meaning" data-id="${i}"><strong>${name}</strong>${icon('down', 15)}</button>
@@ -257,6 +267,7 @@
   function renderLesson(l, part, anchor) {
     const ch = chapters[l.i],
       next = lessons[lessons.indexOf(l) + 1];
+    const compact = geography || !!l.scene;
     const target = Number(anchor?.match(/^(?:point|example|refs)-(\d+)$/)?.[1] || 0);
     const references = l.sources?.length ? `<details class="lesson-refs"><summary>本节资料与出处 ${icon('down',15)}</summary>${geography ? `<small>${l.reference.topics}</small>` : ''}<ul class="lesson-links">${l.sources.map(readingLink).join('')}</ul></details>` : '';
     state.last = l.id;
@@ -280,11 +291,14 @@
       <div class="lesson-heading"><div class="meta">${label(l.i)} · 第${cn(l.j + 1)}节 <span> / </span> ${l.subtitle || `${course.edition}教材 第 ${l.page} 页`}</div>
       <h1>${l.name}</h1></div>
       <p class="lead">${l.lead}</p>
+      ${l.scene ? '<div class="en-shortcuts">' : ''}
       ${l.phrases?.length && window.Phrases ? window.Phrases.lesson(l, state, icon) : ''}
       ${geography ? '' : labs.entry(l)}
+      ${l.scene ? '</div>' : ''}
       ${l.plate ? '<div id="widget"></div>' : ''}
       ${l.widget ? '<div id="experiment"></div>' : ''}
       ${l.scene ? '<section id="dialogue" aria-label="情景对话" tabindex="-1"></section>' : ''}
+      ${l.scene ? `<details class="en-guide"${['worked', 'solution'].includes(anchor) ? ' open' : ''}><summary>本节重点、例题与资料${icon('down', 16)}</summary>` : ''}
       ${geography ? labs.entry(l) : sprint ? sprint.intro(l) : ui.guide.intro(l)}
       ${ui.guide.worked(l)}
       ${l.compare ? `<a class="link geo-compare" href="${l.compare}">${icon('chart',18)}世界气候对照图 · 选两站比一比${icon('right',16)}</a>` : ''}
@@ -309,9 +323,10 @@
       }${geography ? references : ''}</div>`
           : ''
       }
-      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="${geography}">${geography ? '全部展开' : icon('hide', 17) + (sprint ? '遮住方法' : '遮住释义')}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}${geography ? '背卡片' : '背本节卡片'}</a></div>
-      ${geography ? '' : `<div class="lesson-drills">${bundleLinks(l, 'top')}</div>`}</div>
-      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i), !geography || i === target)).join('')}
+      ${l.scene ? '</details>' : ''}
+      <div class="lesson-tools" id="notes" tabindex="-1"><div class="notebook-actions"><strong>${l.points.length} ${sprint ? '张题型卡' : '个知识点'}</strong><button class="link" data-act="hideMeanings" aria-pressed="${compact}">${compact ? '全部展开' : icon('hide', 17) + (sprint ? '遮住方法' : '遮住释义')}</button><a class="link" href="${href('recall', 'all~' + l.id)}">${icon('flip', 17)}${geography ? '背卡片' : '背本节卡片'}</a></div>
+      ${compact ? '' : `<div class="lesson-drills">${bundleLinks(l, 'top')}</div>`}</div>
+      ${l.points.map((_, i) => lessonPoint(model.byConcept.get(l.id + '-' + i), !compact || i === target)).join('')}
       <div class="tip"><b>${icon('bulb', 18)}易错提醒</b>${l.tip}</div>
       ${sprint ? '' : `<details class="think"><summary><b>想一想</b>${l.think[0]}${icon('down', 18)}</summary><p>${l.think[1]}</p></details>`}
       ${fieldwork(l.activity)}
@@ -363,6 +378,13 @@
         <small>${count}</small>${icon('down', 17)}</summary>
       <div class="geo-chapter-body">${body}</div></details>`;
   }
+  function englishChapter(ch, body, count, open = false) {
+    const group = count ? `data-chapter="${ch.i}"` : 'name="en-practice"';
+    return `<details class="en-chapter" ${group} ${open ? 'open' : ''}>
+      <summary>${art(ch.i)}<span>${label(ch.i)}</span><strong>${ch.name}</strong>
+        ${count ? `<small>${count} 张</small>` : ''}${icon('down', 17)}</summary>
+      ${body}</details>`;
+  }
   function cardChapters(list, due, difficult) {
     const groups = new Map();
     for (const p of list) {
@@ -388,6 +410,7 @@
           )
           .join('')}</div>`;
         if (geography) return geographyChapter(ch, count+' 张', body, singleChapter || allOpen || list.length <= 12);
+        if (course.id === 'english') return englishChapter(ch, body, count, singleChapter || allOpen || list.length <= 12);
         return `<section class="card-chapter c${ch.i}" aria-labelledby="chapter-${ch.i}">
         <div class="card-index">
           ${art(ch.i)}
@@ -455,6 +478,7 @@
       const total = questions.filter((q) => q.l.i === ch.i).length;
       const chapterLink = `<a class="link" href="${href('quiz', 'ch' + ch.i)}">整章练习 · ${total} 题${icon('arrow', 15)}</a>`;
       if (geography) return geographyChapter(ch, ch.lessons.length+' 节', lessonRows + chapterLink);
+      if (course.id === 'english') return englishChapter(ch, lessonRows + chapterLink);
       return `<section class="practice-chapter c${ch.i}">
         <div class="practice-title">${art(ch.i)}<div><span class="tag">${label(ch.i)}</span><h3>${ch.name}</h3>
         ${chapterLink}</div></div><div>${lessonRows}</div></section>`;
@@ -974,6 +998,7 @@
       main.querySelector('.trail-map') &&
       location.hash.startsWith(href(route) + '/');
     const previousY = window.scrollY;
+    const directoryFocus = document.activeElement?.closest('.en-directory a');
     const mapFocus = withinMap && document.activeElement?.closest('.trail-filter a,.trail-map a');
     modal.close();
     let [, cid, page = 'home', id, anchor] = location.hash.split('/');
@@ -1037,6 +1062,10 @@
     else renderHome();
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    if (directoryFocus && main.querySelector('.en-directory')) {
+      window.scrollTo(0, previousY);
+      main.querySelector('.en-directory [aria-current]').focus({ preventScroll: true });
+    }
     if (withinMap && main.querySelector('.trail-map')) {
       window.scrollTo(0, Math.min(previousY, main.querySelector('.trail-map').offsetTop));
       if (mapFocus)
@@ -1078,7 +1107,7 @@
   }
   // A note edit or a removed favourite should not collapse the explanations being compared.
   function refreshCardNotes() {
-    const openedChapters = new Set(Array.from(main.querySelectorAll('.geo-chapter[open]'), el => el.dataset.chapter));
+    const openedChapters = new Set(Array.from(main.querySelectorAll('details[data-chapter][open]'), el => el.dataset.chapter));
     const expanded = Array.from(main.querySelectorAll('details[data-concept][open]'), (el) => ({
       id: el.dataset.concept,
       example: !!el.querySelector('.explain-case[open]'),
@@ -1086,7 +1115,7 @@
     }));
     const y = window.scrollY;
     renderCards();
-    for (const group of main.querySelectorAll('.geo-chapter'))
+    for (const group of main.querySelectorAll('details[data-chapter]'))
       group.open = openedChapters.has(group.dataset.chapter);
     for (const item of expanded) {
       const row = main.querySelector(`[data-concept="${item.id}"]`);
@@ -1165,7 +1194,7 @@
         }
         const covered = !!main.querySelector('.meaning[hidden]');
         all.setAttribute('aria-pressed', String(covered));
-        if (geography) all.textContent = covered ? '全部展开' : '全部收起';
+        if (geography || course.id === 'english') all.textContent = covered ? '全部展开' : '全部收起';
         else all.innerHTML = (covered ? icon('eye', 17) + '显示全部' : icon('hide', 17) + '遮住') + (sprint ? '方法' : '释义');
         break;
       }
@@ -1289,7 +1318,7 @@
         break;
       case 'openAll': {
         allOpen = !allOpen;
-        for (const group of main.querySelectorAll('.geo-chapter')) group.open = allOpen;
+        for (const group of main.querySelectorAll('details[data-chapter]')) group.open = allOpen;
         const rows = main.querySelectorAll('details[data-concept]');
         for (const row of rows) row.open = allOpen;
         btn.textContent = (allOpen ? '全部收起' : '全部展开') + ' (' + rows.length + ')';
